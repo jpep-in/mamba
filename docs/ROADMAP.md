@@ -204,7 +204,7 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 - [ ] Ouvrir le témoin depuis une application classique via les services normaux du système.
 - [ ] Tester démontage, montage répété, fichier ouvert, mémoire insuffisante et coexistence AppleShare.
 
-**Exécuté en émulation le 16 octobre 2026** (Snow, Plus, image « 6.0.8 » annoncée `$0607`) : montage du volume « Mamba » sur un lecteur à `dQFSID` non nul, énumération, ouverture, lecture, EOF, fermeture, refus d'écriture et démontage, 13 contrôles sur 13 ([détail](notes/interface-externe-system6.md#m1--volume-en-mémoire-servi-en-lecture-seule)). Restent l'application classique, le Finder, la désinstallation, AppleShare, System 6.0.7 et le matériel.
+**Exécuté en émulation le 16 octobre 2026** (Snow, Plus, image « 6.0.8 » annoncée `$0607`) : montage du volume « Mamba » sur un lecteur à `dQFSID` non nul, énumération, ouverture, lecture, EOF, fermeture, refus d'écriture et démontage, 15 contrôles de MambaTest, puis volume affiché et ouvert par le vrai Finder et « Lisez-moi » lu par TeachText 1.2 ([détail](notes/interface-externe-system6.md#finder-réel)). Restent la désinstallation, la coexistence avec AppleShare, System 6.0.7 et le matériel.
 
 **Acceptation :** volume réellement visible et lisible sous **System 6.0.7**, appels tracés et cycle de vie compris. Volumes locaux intacts après les scénarios. C'est le premier verrou de faisabilité ; aucune intégration libsmb2 avant son franchissement.
 

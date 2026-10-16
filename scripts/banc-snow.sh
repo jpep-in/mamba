@@ -8,7 +8,7 @@
 # Usage : scripts/banc-snow.sh [application.bin | --finder] [options de snow-runner…]
 # --finder garde le vrai Finder et n'attend aucun marqueur : l'essai dure
 # MAMBA_SECONDS secondes (60 par défaut).
-# Variables : MAMBA_ROM, MAMBA_SYSTEM (image SCSI d'origine), MAMBA_EXTENSIONS,
+# Variables : MAMBA_ROM, MAMBA_SYSTEM (image SCSI d'origine), MAMBA_APPLICATIONS, MAMBA_EXTENSIONS,
 # MAMBA_RETIRER, RETRO68_ROOT.
 set -euo pipefail
 
@@ -53,6 +53,11 @@ if [ "$FINDER" = 0 ]; then
     hfs hrename ":System Folder:Finder" ":System Folder:Finder.orig"
     hfs hcopy -m "$APP" ":System Folder:Finder"
 fi
+# MAMBA_APPLICATIONS : applications MacBinary à copier à la racine, séparées par « , ».
+IFS=',' read -r -a applications <<< "${MAMBA_APPLICATIONS:-}"
+for f in "${applications[@]}"; do
+    [ -n "$f" ] && hfs hcopy -m "$f" ":" && echo "application : $(basename "$f")"
+done
 # MAMBA_EXTENSIONS : extensions MacBinary à copier dans le Dossier Système, séparées par « , ».
 IFS=',' read -r -a extensions <<< "${MAMBA_EXTENSIONS:-}"
 for f in "${extensions[@]}"; do

@@ -166,7 +166,24 @@ Enseignements :
 - Il cherche l'application du document dans ses listes en mémoire (liste `APPL` des fichiers Desktop) sans interroger le volume.
 - Sur ce Finder, sélectionner une icône par la frappe ne fonctionne pas ; la souris reste nécessaire, le clavier sert aux commandes (⌘O).
 
-Non observé : ouverture du témoin par une application classique. Aucune image disponible ne contient TeachText ni un éditeur assez petit pour les 478 Ko libres du disque de démarrage ; THINK C 5.0 et ResEdit sont trop gros.
+### Ouverture du témoin par TeachText
+
+TeachText 1.2 (30 avril 1988, `APPL`/`ttxt`), extrait de l'image MacPack de l'utilisateur (`MacPack-20240825-RC1/boot.dsk`, `:Utilities:Text/PDF:TeachText:`) vers `build/snow/applications/`, hors Git, et installé à la racine du disque de démarrage par `MAMBA_APPLICATIONS`. Constaté le 16 octobre 2026 :
+
+```bash
+MAMBA_APPLICATIONS=build/snow/applications/TeachText-1.2.bin MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=25 scripts/banc-snow.sh --finder --double-click 472,103,25000 --double-click 120,123,30000 --click 113,167,38000 --click 149,219,44000 --screenshot-at 50000 --dump-deref 3F2,-4,FD0
+```
+
+| Étape | Requêtes au volume | Écran |
+| --- | --- | --- |
+| Double-clic sur « Lisez-moi » (Finder) | `FlushVol` ×2, `Close` du Desktop | Alerte du Finder « The document "Lisez-moi" is locked; you will not be able to save any changes. » |
+| Lancement de TeachText | `GetFileInfo` « Lisez-moi » ; `Open` en écriture (-44) | Alerte de TeachText « This document or its disk is locked… » |
+| Ouverture en lecture | `Open` (`ioRefNum` 378), `GetEOF`, **un seul `Read`** du fichier entier | Fenêtre « Lisez-moi » avec le texte du témoin |
+| Ressources du document | `OpenRF`, `GetEOF` (0), `Close`, deux fois | — |
+
+Le texte s'affiche correctement ; les fins de ligne LF du motif apparaissent comme des carrés, le Macintosh attendant CR. Le Finder ferme son fichier Desktop avant de lancer l'application, et tous les `Close` passent par le code System 6 en RAM (retour `$E21C`).
+
+**M1 est donc constaté en émulation de bout en bout :** volume monté au démarrage, affiché et ouvert par le Finder, document lu par une application tierce de 1988 par les appels normaux du File Manager.
 
 ## Blocage du montage par `NoMacDskErr`
 
