@@ -124,6 +124,7 @@ short mamba_deferred_result;
 extern void mamba_vbl(void);
 static VBLTask gVBL;
 static int gDeferNext;
+static int gRemoved; /* retiré : crochet transparent */
 
 /* Délai de démonstration avant la fin d'un Read asynchrone (ticks). */
 enum { kAsyncDelayTicks = 30, kAsyncBit = 0x0400 };
@@ -610,6 +611,10 @@ int mamba_hook_c(long d0, char *pb, long d1, long ret, long *result)
 {
     short trap = rd16(pb + 6);
 
+    if (gRemoved) {
+        record(d0, pb, ret, 1);
+        return 0;
+    }
     /* MountVol sur notre lecteur : FindDrive a vu dQFSID non nul. */
     if (d0 == kExtFSErr && (trap & 0xFF) == kMountVolTrap && rd16(pb + 22) == gDriveNum) {
         if (!gMounted)
@@ -691,9 +696,38 @@ static struct {
     unsigned char where[32];
 } gMediaIcon;
 
+/*
+ * Retrait : refusé tant que le volume est monté ou qu'une fin de commande est
+ * en attente. Le lecteur quitte la file des lecteurs et la tâche VBL celle du
+ * VBL. ToExtFS ne retrouve son ancienne valeur que si MambaTrace est en tête
+ * de chaîne (comme NetBoot, BootUtils.a) ; sinon le crochet suivant garde
+ * notre adresse et MambaTrace transmet désormais tout. Code et données
+ * restent résidents : un crochet chaîné au-dessus peut encore nous appeler.
+ */
+static short remove_self(char *pb)
+{
+    int unhooked = 0;
+
+    if (gMounted || mamba_cmddone != 0)
+        return fBsyErr;
+    if (!gRemoved) {
+        gRemoved = 1;
+        Dequeue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
+        VRemove(&gVBL);
+    }
+    if (*(volatile long *)kToExtFS == (long)mamba_hook) {
+        *(volatile long *)kToExtFS = mamba_old_hook;
+        unhooked = 1;
+    }
+    wr16(pb + 28, (int16_t)unhooked);                       /* csParam[0] */
+    return noErr;
+}
+
 int mamba_drvr_control(char *pb)
 {
     switch (rd16(pb + 26)) {                                /* csCode */
+    case kMambaCsRemove:
+        return remove_self(pb);
     case 21:                                                /* icône du support */
     case 22:                                                /* icône du lecteur */
         wr32(pb + 28, (int32_t)&gMediaIcon);                /* csParam */

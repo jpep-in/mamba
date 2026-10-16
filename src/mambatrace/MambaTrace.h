@@ -16,6 +16,12 @@
 #define kMambaTraceMax 96
 #define kMambaFSID 0x4D4D /* 'MM', dQFSID et vcbFSID */
 
+/* Control du pilote .Mamba : retrait de MambaTrace (volume démonté). En
+ * retour, csParam[0] vaut 1 si ToExtFS a retrouvé son ancienne valeur, 0 si
+ * un autre crochet a été chaîné au-dessus : MambaTrace reste alors dans la
+ * chaîne et transmet toute requête. Le code reste résident dans les deux cas. */
+#define kMambaCsRemove 128
+
 typedef struct MambaTraceEntry {
     uint16_t seq;
     int16_t trap;     /* ioTrap du bloc */

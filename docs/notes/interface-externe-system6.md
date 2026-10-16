@@ -208,7 +208,32 @@ Le texte s'affiche correctement ; les fins de ligne LF du motif apparaissent com
 
 **Constaté le 16 octobre 2026** (Snow, Plus, image « 6.0.8 », AppleShare retiré, MambaTest) : `PBReadAsync` de 100 octets du témoin rend `noErr` avec `ioResult` = 1 ; `ioResult` passe à 0 après **31 ticks** ; la routine de fin est appelée une fois avec `ioResult` = 0 ; 100 octets justes. Le journal montre l'appel `$A402` arrivé par `$402A26` et un compteur de fins différées à 1. Les **16 contrôles** de MambaTest passent, dont les 15 précédents.
 
-Limites : seul `Read` est différé ; aucune requête concurrente sur un autre volume pendant le délai, aucune annulation, aucun essai avec le Finder ni sous System 6.0.7.
+**Requête locale pendant l'attente** (même essai) : un `PBHGetVInfoSync` sur le volume de démarrage, lancé juste après le `PBReadAsync`, rend `noErr` au bout de 31 à 32 ticks, la lecture Mamba étant déjà terminée. Le choix de garder le File Manager occupé fait donc attendre les volumes locaux pendant toute la fin différée : acceptable pour un délai court et borné, pas pour une attente réseau.
+
+Limites : seul `Read` est différé ; aucune annulation, aucun essai avec le Finder ni sous System 6.0.7.
+
+## Retrait et coexistence avec AppleShare
+
+**Sources** (lecture seule) :
+- `OS/HFS/FileMgrHooks.a` : la chaîne des systèmes externes n'admet qu'une adresse au sommet de la pile. Un crochet qui appelle le précédent par `bsr` « casse le système » ; il faut lui **sauter** dessus avec la pile intacte. MambaTrace le fait depuis le début : il écrit l'ancien crochet dans une case sous ses registres, les restaure, puis `rts`.
+- `OS/NetBoot/NetBootUtil.a` et `BootUtils.a` : NetBoot se retire en recopiant l'ancienne valeur dans `ToExtFS`, sans vérifier qu'il est en tête. C'est sûr au démarrage seulement. Aucun mécanisme du système ne retire un maillon du milieu de la chaîne : chaque crochet ne connaît que son prédécesseur.
+
+**Ordre d'installation constaté** : avec AppleShare présent dans le Dossier Système, `ToExtFS` vaut `$3F8482` avant MambaTrace (code d'AppleShare au-dessus de `BufPtr`). MambaTrace s'installe donc au-dessus d'AppleShare, et les contrôles M1 passent avec AppleShare dans la chaîne.
+
+**Mise en œuvre du retrait** (proposé puis exécuté en émulation) : `Control` du pilote `.Mamba` avec `csCode` 128 (`kMambaCsRemove`, MambaTrace.h).
+- Il est refusé avec `fBsyErr` si le volume est monté ou si une fin de commande est en attente.
+- Sinon, le lecteur quitte la file des lecteurs et la tâche VBL est retirée.
+- `ToExtFS` ne retrouve son ancienne valeur que si `ToExtFS` désigne encore MambaTrace. Sinon un autre crochet a été chaîné au-dessus et garde notre adresse : MambaTrace reste dans la chaîne et transmet toute requête sans la servir ni la journaliser comme sienne.
+- `csParam[0]` dit lequel des deux cas s'est produit. Le code, le journal, le DCE et le pilote restent résidents dans les deux cas.
+
+**Constaté le 16 octobre 2026** (Snow, Plus, image « 6.0.8 », MambaTest, avec et sans AppleShare) :
+- retrait refusé (`-47`) tant que le volume est monté, lecteur toujours présent ;
+- requête étrangère : `MountVol` sur un faux lecteur à `dQFSID` `'XX'` rend `extFSErr` après avoir traversé MambaTrace (réponse journalisée « transmis »), puis AppleShare quand il est là ;
+- retrait sous un crochet témoin chaîné au-dessus : `noErr`, `ToExtFS` inchangé, lecteur absent, `MountVol` du lecteur 9 rend `nsDrvErr`, requête étrangère encore transmise ;
+- crochet témoin retiré puis second retrait : `noErr`, `ToExtFS` revenu à l'ancienne valeur (`$FFFFFFFF` sans AppleShare, `$3F8482` avec), requête étrangère rendue `extFSErr` sans passer par MambaTrace ;
+- **21 contrôles** sur 21 dans les deux configurations.
+
+Limites : retrait demandé par l'application de test seulement, sans interface utilisateur ; aucune réinstallation ; AppleShare présent mais sans volume AFP monté ; Finder non relancé après retrait ; System 6.0.7 non essayé.
 
 ## Blocage du montage par `NoMacDskErr`
 
@@ -227,7 +252,8 @@ Hypothèse principale, non prouvée : le code System 6 en `$E1CE` range son adre
 ## À vérifier
 
 - Code de la ROM autour de `$00402A26` : table de répartition, registres transmis en plus de D0 et A0, traitement d'un résultat différent de -58.
-- Appels asynchrones : requête concurrente sur un volume local pendant une fin différée ; schéma d'AppleShare (bloc retiré de la file, `FSBusy` libéré) et réentrance de la fin de commande.
+- Appels asynchrones : schéma d'AppleShare (bloc retiré de la file, `FSBusy` libéré) et réentrance de la fin de commande.
+- Coexistence avec un volume AFP réellement monté par AppleShare (serveur Netatalk) pendant que le volume Mamba est servi.
 - Appels non transmis : liste complète de ce que le File Manager sert lui-même depuis le VCB ou les FCB.
 - Rôle de `$3EE`, du crochet interne en `$E1CA`, et origine exacte du code en `$E1CE` (ressource du fichier System).
 - Registres préservés attendus et différences sur System 6.0.7 réel, SE/30 et System 7.

@@ -204,7 +204,7 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 - [ ] Ouvrir le témoin depuis une application classique via les services normaux du système.
 - [ ] Tester démontage, montage répété, fichier ouvert, mémoire insuffisante et coexistence AppleShare.
 
-**Exécuté en émulation le 16 octobre 2026** (Snow, Plus, image « 6.0.8 » annoncée `$0607`) : montage du volume « Mamba » sur un lecteur à `dQFSID` non nul, énumération, ouverture, lecture, EOF, fermeture, refus d'écriture et démontage, 15 contrôles de MambaTest, puis volume affiché et ouvert par le vrai Finder et « Lisez-moi » lu par TeachText 1.2 ([détail](notes/interface-externe-system6.md#finder-réel)). Restent la désinstallation, la coexistence avec AppleShare, System 6.0.7 et le matériel.
+**Exécuté en émulation le 16 octobre 2026** (Snow, Plus, image « 6.0.8 » annoncée `$0607`) : montage du volume « Mamba » sur un lecteur à `dQFSID` non nul, énumération, ouverture, lecture, EOF, fermeture, refus d'écriture et démontage, 15 contrôles de MambaTest, puis volume affiché et ouvert par le vrai Finder et « Lisez-moi » lu par TeachText 1.2 ([détail](notes/interface-externe-system6.md#finder-réel)). Ensuite : retrait refusé tant que le volume est monté, retrait en tête ou sous un autre crochet, requête étrangère transmise, avec et sans AppleShare, 21 contrôles ([détail](notes/interface-externe-system6.md#retrait-et-coexistence-avec-appleshare)). Restent montage répété, mémoire insuffisante, un volume AFP monté en même temps, System 6.0.7 et le matériel.
 
 **Acceptation :** volume réellement visible et lisible sous **System 6.0.7**, appels tracés et cycle de vie compris. Volumes locaux intacts après les scénarios. C'est le premier verrou de faisabilité ; aucune intégration libsmb2 avant son franchissement.
 
@@ -216,7 +216,7 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 - [ ] Mesurer mémoire résidente, pile, coût des lectures et croissance après montages répétés.
 - [ ] Injecter erreurs et délais artificiels pour préparer la future liaison réseau.
 
-Exécuté en émulation le 16 octobre 2026 : un `Read` asynchrone terminé 31 ticks plus tard par une fin de commande différée, routine de fin appelée une fois ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-fin-de-commande-différée)). La case reste ouverte : autres appels, concurrence et annulation.
+Exécuté en émulation le 16 octobre 2026 : un `Read` asynchrone terminé 31 ticks plus tard par une fin de commande différée, routine de fin appelée une fois ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-fin-de-commande-différée)). Une requête synchrone sur le volume de démarrage attend la fin différée (31 ticks). La case reste ouverte : autres appels et annulation.
 
 **Acceptation :** document lu par une application tierce, erreurs attendues, absence de fuite croissante et aucune altération locale. La stratégie pour faire progresser une requête lente est démontrée avant le couplage SMB.
 

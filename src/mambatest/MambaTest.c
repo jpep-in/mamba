@@ -182,6 +182,74 @@ static void read_done(void)
     gCompletions++;
 }
 
+/* Crochet témoin chaîné au-dessus de MambaTrace : saute à l'ancien crochet,
+ * rangé dans le long qui le précède, sans toucher pile ni registres. */
+__asm__(
+    "    .text\n"
+    "    .align 2\n"
+    "    .globl test_hook_old\n"
+    "test_hook_old:\n"
+    "    .long 0\n"
+    "    .globl test_hook\n"
+    "test_hook:\n"
+    "    move.l test_hook_old(%pc),-(%sp)\n"
+    "    rts\n");
+extern void test_hook(void);
+extern long test_hook_old;
+
+/* Lecteur étranger : dQFSID ni nul ni 'MM', sans pilote. */
+static struct {
+    char flags[4];
+    DrvQEl q;
+} gForeign;
+
+/* MountVol sur le lecteur étranger : FindDrive rend extFSErr et la requête
+ * parcourt la chaîne ToExtFS, que personne ne revendique. */
+static OSErr foreign_mount(void)
+{
+    ParamBlockRec pb;
+    OSErr err;
+
+    gForeign.q.qType = 3;
+    gForeign.q.dQDrive = 30;
+    gForeign.q.dQFSID = 0x5858; /* 'XX' */
+    Enqueue((QElemPtr)&gForeign.q, (QHdrPtr)kDrvQHdr);
+    memset(&pb, 0, sizeof(pb));
+    pb.volumeParam.ioVRefNum = gForeign.q.dQDrive;
+    err = PBMountVol(&pb);
+    Dequeue((QElemPtr)&gForeign.q, (QHdrPtr)kDrvQHdr);
+    return err;
+}
+
+/* Control kMambaCsRemove au pilote .Mamba ; *unhooked reçoit csParam[0]. */
+static OSErr mamba_remove(short *unhooked)
+{
+    CntrlParam cp;
+    short ref;
+    OSErr err;
+
+    *unhooked = -1;
+    err = OpenDriver("\p.Mamba", &ref);
+    if (err != noErr)
+        return err;
+    memset(&cp, 0, sizeof(cp));
+    cp.ioCRefNum = ref;
+    cp.csCode = kMambaCsRemove;
+    err = PBControlSync((ParmBlkPtr)&cp);
+    *unhooked = cp.csParam[0];
+    return err;
+}
+
+/* Lecteur Mamba encore inscrit dans la file des lecteurs ? */
+static int mamba_drive_present(void)
+{
+    DrvQEl *q = (DrvQEl *)((QHdr *)kDrvQHdr)->qHead;
+
+    for (; q != NULL && q->dQFSID != kMambaFSID; q = (DrvQEl *)q->qLink)
+        ;
+    return q != NULL;
+}
+
 static void check(int ok, const char *what, OSErr err)
 {
     gChecks++;
@@ -382,6 +450,23 @@ static void external_probes(void)
         start = TickCount();
         err = PBReadAsync(&pb);
         pending = pb.ioParam.ioResult;
+        /* Requête synchrone sur le volume de démarrage pendant l'attente :
+         * MambaTrace garde le File Manager occupé, elle passe après. */
+        {
+            HParamBlockRec vpb;
+            OSErr local;
+            long local_ticks;
+            short done_before;
+
+            memset(&vpb, 0, sizeof(vpb));
+            local = PBHGetVInfoSync(&vpb);
+            local_ticks = TickCount() - start;
+            done_before = pb.ioParam.ioResult;
+            line("asynchrone : requete locale err=%d apres %ld ticks, ioResult Mamba=%d",
+                 local, local_ticks, done_before);
+            check(local == noErr && done_before == noErr && local_ticks >= 25,
+                  "requete locale servie apres la fin differee", local);
+        }
         while (pb.ioParam.ioResult > 0 && TickCount() - start < 600)
             ;
         waited = TickCount() - start;
@@ -414,10 +499,65 @@ static void external_probes(void)
     err = PBCloseSync(&pb);
     check(err == noErr, "fermeture", err);
 
+    {
+        short unhooked;
+
+        err = mamba_remove(&unhooked);
+        check(err == fBsyErr && mamba_drive_present(), "retrait refuse volume monte", err);
+    }
+
     memset(&hpb, 0, sizeof(hpb));
     hpb.ioParam.ioVRefNum = vref;
     err = PBUnmountVol((ParmBlkPtr)&hpb);
     check(err == noErr && external_vcb() == NULL, "demontage", err);
+
+    /* Coexistence : requête étrangère transmise à l'ancien crochet. */
+    if (log != NULL) {
+        short before = log->count;
+
+        err = foreign_mount();
+        line("etranger : MountVol err=%d, reponse journalisee=%d", err,
+             log->count > before ? log->entries[log->count - 1].answer : 0);
+        check(err == extFSErr && log->count == before + 1 &&
+                  log->entries[log->count - 1].answer == 1,
+              "requete etrangere transmise", err);
+    }
+
+    /* Retrait sous un crochet chaîné au-dessus : MambaTrace reste transparent. */
+    {
+        long mamba_entry = LM_LONG(kToExtFS), after;
+        short unhooked, before = log != NULL ? log->count : 0;
+        ParamBlockRec mpb;
+        OSErr mount_err, fe;
+
+        test_hook_old = mamba_entry;
+        LM_LONG(kToExtFS) = (long)test_hook;
+        err = mamba_remove(&unhooked);
+        memset(&mpb, 0, sizeof(mpb));
+        mpb.volumeParam.ioVRefNum = 9;
+        mount_err = PBMountVol(&mpb);
+        fe = foreign_mount();
+        after = LM_LONG(kToExtFS);
+        line("retrait sous crochet : err=%d decroche=%d ToExtFS=%08lX lecteur=%d "
+             "MountVol(9)=%d etranger=%d",
+             err, unhooked, after, mamba_drive_present(), mount_err, fe);
+        check(err == noErr && unhooked == 0 && after == (long)test_hook &&
+                  !mamba_drive_present() && mount_err == nsDrvErr && fe == extFSErr &&
+                  (log == NULL || log->count == before + 1),
+              "retrait sous un crochet chaine, transmission", err);
+
+        /* Le crochet témoin se retire, puis MambaTrace se décroche. */
+        LM_LONG(kToExtFS) = mamba_entry;
+        err = mamba_remove(&unhooked);
+        after = LM_LONG(kToExtFS);
+        before = log != NULL ? log->count : 0;
+        fe = foreign_mount();
+        line("retrait en tete : err=%d decroche=%d ToExtFS=%08lX etranger=%d", err, unhooked,
+             after, fe);
+        check(err == noErr && unhooked == 1 && log != NULL && after == log->old_hook &&
+                  fe == extFSErr && log->count == before,
+              "retrait en tete de chaine", err);
+    }
 
 trace:
     line("bilan M1 %d controles, %d echecs", gChecks, gFailures);

@@ -44,7 +44,7 @@ build/snow-runner/release/snow-runner --rom ROM --hdd 0=image.img --work-dir bui
 | `--keys MS,SÉQUENCE` | Frappe à l'instant MS : lettres, chiffres, ponctuation simple, `{return}`, `{tab}`, `{delete}`, `{cmd-X}` ; codes de touches virtuels Macintosh, traduits par Snow pour le clavier du modèle |
 | `--screenshot-at MS` | Capture intermédiaire `ecran-MS.png` |
 | `--dump adresse,longueur` | Vidage mémoire en fin d'exécution dans `memoire-ADRESSE.bin` (valeurs hexadécimales) |
-| `--dump-deref adresse,décalage,longueur` | Vidage indirect : pointeur lu à l'adresse, second pointeur au décalage signé, puis la zone ; `3F2,-4,FD0` lit le journal de MambaTrace |
+| `--dump-deref adresse,décalage,longueur` | Vidage indirect : pointeur lu à l'adresse, second pointeur au décalage signé, puis la zone ; `3F2,-4,FD0` lit le journal de MambaTrace ; rien n'est écrit si le pointeur est illisible (crochet retiré) |
 
 La sortie des deux ports série est écrite dans `serie-a.log` et `serie-b.log` du dossier de travail. Codes de sortie : 0 marqueur trouvé ou limite atteinte sans marqueur demandé, 2 délai dépassé sans marqueur, 3 émulateur arrêté, 1 erreur. Les disques modifiés restent lisibles après l'exécution, par exemple avec `hcopy`.
 

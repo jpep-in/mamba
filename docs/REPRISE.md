@@ -35,9 +35,11 @@ Fait : M1 de bout en bout en émulation. Volume « Mamba » monté au démarrage
 
 Fait aussi : un `Read` asynchrone est terminé 30 ticks plus tard par une tâche VBL qui saute à la fin de commande gardée, d'après la convention d'AppleShare ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-fin-de-commande-différée)) ; 16 contrôles MambaTest.
 
-1. **Désinstallation et coexistence avec AppleShare**, y compris une requête sur un volume local pendant une fin différée.
-2. **Arborescence et noms** : sous-dossiers (`OpenWD` réel, dirID), noms accentués MacRoman, fichiers plus gros que la mémoire disponible.
-3. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
+Fait ensuite : retrait par `Control` du pilote `.Mamba`, refusé quand le volume est monté, transparent si un autre crochet est chaîné au-dessus ; requête étrangère transmise ; requête locale servie après la fin différée ; 21 contrôles avec et sans AppleShare ([détail](notes/interface-externe-system6.md#retrait-et-coexistence-avec-appleshare)).
+
+1. **Arborescence et noms** : sous-dossiers (`OpenWD` réel, dirID), noms accentués MacRoman, fichiers plus gros que la mémoire disponible.
+2. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
+3. **Coexistence avec un volume AFP monté** par AppleShare (Netatalk), quand le banc réseau sera prêt.
 
 Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `MAMBA_APPLICATIONS` installe des applications (par exemple `build/snow/applications/TeachText-1.2.bin`, extrait de l'image MacPack de l'utilisateur : `/Users/john/Mac Classic/macpack/MacPack-20240825-RC1/boot.dsk`, dossier `:Utilities:`, où d'autres logiciels sont disponibles) ; `--double-click X,Y,MS`, `--click`, `--keys MS,SÉQUENCE` et `--screenshot-at MS` pilotent et photographient ; `--dump-deref 3F2,-4,FD0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace.
 

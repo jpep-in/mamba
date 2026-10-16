@@ -383,8 +383,14 @@ fn run(args: Args) -> Result<Outcome> {
     }
     for (addr, off, len) in &args.derefs {
         let p = be32(&read_memory(&mut emulator, &cmd, &events, *addr, 4)?) & 0x00FF_FFFF;
-        let q = be32(&read_memory(&mut emulator, &cmd, &events, p.wrapping_add(*off as u32), 4)?)
-            & 0x00FF_FFFF;
+        let at = p.wrapping_add(*off as u32) & 0x00FF_FFFF;
+        let qb = read_memory(&mut emulator, &cmd, &events, at, 4)?;
+        if qb.len() < 4 {
+            // Pointeur hors de la mémoire lisible, par exemple ToExtFS rendu à $FFFFFFFF.
+            println!("mémoire : ${addr:06X} → ${p:06X}, ${at:06X} illisible : rien d'écrit");
+            continue;
+        }
+        let q = be32(&qb) & 0x00FF_FFFF;
         let bytes = read_memory(&mut emulator, &cmd, &events, q, *len)?;
         let path = args.work_dir.join(format!("memoire-deref-{addr:06X}.bin"));
         fs::write(&path, &bytes)?;
