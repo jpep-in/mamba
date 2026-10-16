@@ -46,6 +46,13 @@ Fait aussi : matrice Plus et SE/30 × 6.0.8, 6.0.7 et 7.0.1, 36 contrôles parto
 Fait aussi : écriture sur le volume en mémoire. Création, écriture, EOF, renommage, déplacement, suppression, verrous et disque plein ; 51 contrôles dans les six cases. Dans le vrai Finder : copie de TeachText vers Mamba, TeachText lancé depuis Mamba, document enregistré, rouvert et recopié ([détail](notes/interface-externe-system6.md#écriture-sur-le-volume-en-mémoire)).
 
 1. **Transport MacTCP (M3)** : MacTCP sous Snow sur DaynaPORT, échange TCP avec le Samba témoin.
+   Fait le 17 octobre 2026, en émulation (Plus, 6.0.8), hors Git dans `build/snow/reseau/` :
+   - `system608-20m.hda` : image de 20 Mo construite par [scripts/agrandir-image.py](../scripts/agrandir-image.py) à partir de `boot608.hda`, trop petite pour MacTCP ;
+   - `installation.hda` : la même avec MacTCP 2.0.6 (`build/snow/applications/MacTCP-2-0.6.dsk`) et l'archive DaynaPORT 7.5.3 (PiSCSI) ;
+   - `dayna.hda` : le dossier extrait de l'archive, sur un second disque SCSI, car l'Installer 3.4 refuse d'installer sur son propre disque ;
+   - `etape2.hda` : installation réussie avec `--ethernet 3 --hdd 1=dayna.hda`. L'Installer détecte la carte et pose DaynaPORT SCSI/Link 1.2.2, AppleTalk 58, Network et EtherTalk Phase 2 ; « Installer Temp » reste à nettoyer au redémarrage.
+
+   Reste à faire : configurer MacTCP (Ethernet, adresse par « Server », c'est-à-dire le RARP de Snow), écrire les déclarations MacTCP de Mamba (absentes de la toolchain ; repère : `../Retro68/LaunchAPPL/Server/MacTCPStream.cc`), puis faire un premier échange TCP vers un serveur de l'hôte, joint par son adresse réelle, car le NAT ne traduit pas `10.0.0.1`.
 2. **Coexistence avec un volume AFP monté** par AppleShare (Netatalk), quand le banc réseau sera prêt.
 
 Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `MAMBA_APPLICATIONS` installe des applications (par exemple `build/snow/applications/TeachText-1.2.bin`, extrait de l'image MacPack de l'utilisateur : `/Users/john/Mac Classic/macpack/MacPack-20240825-RC1/boot.dsk`, dossier `:Utilities:`, où d'autres logiciels sont disponibles) ; `--double-click X,Y,MS`, `--click`, `--keys MS,SÉQUENCE` et `--screenshot-at MS` pilotent et photographient ; `--dump-deref 3F2,-4,41D0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace.
