@@ -1,0 +1,4 @@
+# Même chaîne que Snow v1.5.0 (rust-toolchain.toml amont).
+[toolchain]
+channel = "1.95.0"
+profile = "minimal"

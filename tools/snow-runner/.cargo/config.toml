@@ -1,0 +1,3 @@
+# Produits hors arbre source, dans build/ ignoré par Git.
+[build]
+target-dir = "../../build/snow-runner"

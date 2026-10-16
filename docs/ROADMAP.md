@@ -167,6 +167,8 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 
 **Acceptation :** configuration/build reproductibles avec commandes et sorties conservées, diagnostic démarré sous 6.0.7, méthode de déploiement décrite, hypothèse de montage suffisamment précise pour coder M1. Un lancement uniquement sous 6.0.8 laisse la validation 6.0.7 ouverte.
 
+**Banc retenu : Snow v1.5.0**, piloté sans fenêtre par [snow-runner](../tools/snow-runner/README.md), un exécutant fondé sur `snow_core`. Raisons : Plus, SE et SE/30 émulés au niveau matériel, erreurs d'adresse du 68000 émulées (absentes, d'après ses sources, de Mini vMac), carte DaynaPORT en NAT avec capture pcap, port série lisible par l'hôte, historique des traps, points d'arrêt et sauvegardes d'état. Constaté le 16 octobre 2026 : ROM Plus v3 et System 6.0.8 démarrent jusqu'au Finder sans intervention, environ 9 fois plus vite qu'un Plus réel. Restent à établir : System 6.0.7, SE/30, RAM émulée, sortie de l'application de test par le port série, MacTCP sur DaynaPORT et transfert vers le matériel. Mini vMac reste un secours sans réseau ; QEMU `q800` est réservé aux essais System 7.
+
 ### M1 — VirtualFS sans réseau
 
 - [ ] Développer la plus petite installation réversible du gestionnaire et de ses données résidentes.
