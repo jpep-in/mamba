@@ -35,7 +35,7 @@ Fait : M1 de bout en bout en émulation. Volume « Mamba » monté au démarrage
 
 Fait aussi : un `Read` asynchrone est terminé 30 ticks plus tard par une VBL task qui saute à l'adresse de CmdDone gardée, d'après la convention d'AppleShare ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)) ; 16 contrôles MambaTest.
 
-Fait ensuite : retrait par `Control` du driver `.Mamba`, refusé quand le volume est monté, transparent si un autre hook est chaîné au-dessus ; requête étrangère transmise ; requête locale servie après le CmdDone différé ; 21 contrôles avec et sans AppleShare ([détail](notes/interface-externe-system6.md#retrait-et-coexistence-avec-appleshare)).
+Fait ensuite : uninstall par `Control` du driver `.Mamba`, refusé quand le volume est monté, transparent si un autre hook est chaîné au-dessus ; requête étrangère transmise ; requête locale servie après le CmdDone différé ; 21 contrôles avec et sans AppleShare ([détail](notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)).
 
 1. **Arborescence et noms** : sous-dossiers (`OpenWD` réel, dirID), noms accentués MacRoman, fichiers plus gros que la mémoire disponible.
 2. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).

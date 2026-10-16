@@ -16,11 +16,11 @@
 #define kMambaTraceMax 96
 #define kMambaFSID 0x4D4D /* 'MM', dQFSID et vcbFSID */
 
-/* Control du driver .Mamba : retrait de MambaTrace (volume démonté). En
- * retour, csParam[0] vaut 1 si ToExtFS a retrouvé son ancienne valeur, 0 si
- * un autre hook a été chaîné au-dessus : MambaTrace reste alors dans la
- * chaîne et transmet toute requête. Le code reste résident dans les deux cas. */
-#define kMambaCsRemove 128
+/* Control du driver .Mamba : uninstall de MambaTrace (volume unmounted). En
+ * retour, csParam[0] vaut 1 si MambaTrace s'est unhook (ancienne valeur rendue
+ * à ToExtFS), 0 si un autre hook est chaîné au-dessus : MambaTrace reste alors
+ * dans la chaîne et transmet toute requête. Le code reste résident dans les deux cas. */
+#define kMambaCsUninstall 128
 
 typedef struct MambaTraceEntry {
     uint16_t seq;

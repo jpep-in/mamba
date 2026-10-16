@@ -182,7 +182,7 @@ static void read_done(void)
     gCompletions++;
 }
 
-/* Hook témoin chaîné au-dessus de MambaTrace : saute à l'ancien hook,
+/* Hook de test chaîné au-dessus de MambaTrace : saute à l'ancien hook,
  * rangé dans le long qui le précède, sans toucher pile ni registres. */
 __asm__(
     "    .text\n"
@@ -221,8 +221,8 @@ static OSErr foreign_mount(void)
     return err;
 }
 
-/* Control kMambaCsRemove au driver .Mamba ; *unhooked reçoit csParam[0]. */
-static OSErr mamba_remove(short *unhooked)
+/* Control kMambaCsUninstall au driver .Mamba ; *unhooked reçoit csParam[0]. */
+static OSErr mamba_uninstall(short *unhooked)
 {
     CntrlParam cp;
     short ref;
@@ -234,7 +234,7 @@ static OSErr mamba_remove(short *unhooked)
         return err;
     memset(&cp, 0, sizeof(cp));
     cp.ioCRefNum = ref;
-    cp.csCode = kMambaCsRemove;
+    cp.csCode = kMambaCsUninstall;
     err = PBControlSync((ParmBlkPtr)&cp);
     *unhooked = cp.csParam[0];
     return err;
@@ -502,8 +502,8 @@ static void external_probes(void)
     {
         short unhooked;
 
-        err = mamba_remove(&unhooked);
-        check(err == fBsyErr && mamba_drive_present(), "retrait refuse volume monte", err);
+        err = mamba_uninstall(&unhooked);
+        check(err == fBsyErr && mamba_drive_present(), "uninstall refuse volume monte", err);
     }
 
     memset(&hpb, 0, sizeof(hpb));
@@ -523,7 +523,7 @@ static void external_probes(void)
               "requete etrangere transmise", err);
     }
 
-    /* Retrait sous un hook chaîné au-dessus : MambaTrace reste transparent. */
+    /* Uninstall sous un hook chaîné au-dessus : pas d'unhook, MambaTrace reste transparent. */
     {
         long mamba_entry = LM_LONG(kToExtFS), after;
         short unhooked, before = log != NULL ? log->count : 0;
@@ -532,31 +532,31 @@ static void external_probes(void)
 
         test_hook_old = mamba_entry;
         LM_LONG(kToExtFS) = (long)test_hook;
-        err = mamba_remove(&unhooked);
+        err = mamba_uninstall(&unhooked);
         memset(&mpb, 0, sizeof(mpb));
         mpb.volumeParam.ioVRefNum = 9;
         mount_err = PBMountVol(&mpb);
         fe = foreign_mount();
         after = LM_LONG(kToExtFS);
-        line("retrait sous hook : err=%d decroche=%d ToExtFS=%08lX drive=%d "
+        line("uninstall sous hook : err=%d unhook=%d ToExtFS=%08lX drive=%d "
              "MountVol(9)=%d etranger=%d",
              err, unhooked, after, mamba_drive_present(), mount_err, fe);
         check(err == noErr && unhooked == 0 && after == (long)test_hook &&
                   !mamba_drive_present() && mount_err == nsDrvErr && fe == extFSErr &&
                   (log == NULL || log->count == before + 1),
-              "retrait sous un hook chaine, transmission", err);
+              "uninstall sous un hook chaine, transmission", err);
 
-        /* Le hook témoin se retire, puis MambaTrace se décroche. */
+        /* Le hook de test s'enlève, puis MambaTrace se unhook. */
         LM_LONG(kToExtFS) = mamba_entry;
-        err = mamba_remove(&unhooked);
+        err = mamba_uninstall(&unhooked);
         after = LM_LONG(kToExtFS);
         before = log != NULL ? log->count : 0;
         fe = foreign_mount();
-        line("retrait en tete : err=%d decroche=%d ToExtFS=%08lX etranger=%d", err, unhooked,
+        line("uninstall en tete : err=%d unhook=%d ToExtFS=%08lX etranger=%d", err, unhooked,
              after, fe);
         check(err == noErr && unhooked == 1 && log != NULL && after == log->old_hook &&
                   fe == extFSErr && log->count == before,
-              "retrait en tete de chaine", err);
+              "uninstall en tete de chaine", err);
     }
 
 trace:

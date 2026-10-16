@@ -204,7 +204,7 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 - [ ] Ouvrir le témoin depuis une application classique via les services normaux du système.
 - [ ] Tester démontage, montage répété, fichier ouvert, mémoire insuffisante et coexistence AppleShare.
 
-**Exécuté en émulation le 16 octobre 2026** (Snow, Plus, image « 6.0.8 » annoncée `$0607`) : montage du volume « Mamba » sur un drive à `dQFSID` non nul, énumération, ouverture, lecture, EOF, fermeture, refus d'écriture et démontage, 15 contrôles de MambaTest, puis volume affiché et ouvert par le vrai Finder et « Lisez-moi » lu par TeachText 1.2 ([détail](notes/interface-externe-system6.md#finder-réel)). Ensuite : retrait refusé tant que le volume est monté, retrait en tête ou sous un autre hook, requête étrangère transmise, avec et sans AppleShare, 21 contrôles ([détail](notes/interface-externe-system6.md#retrait-et-coexistence-avec-appleshare)). Restent montage répété, mémoire insuffisante, un volume AFP monté en même temps, System 6.0.7 et le matériel.
+**Exécuté en émulation le 16 octobre 2026** (Snow, Plus, image « 6.0.8 » annoncée `$0607`) : montage du volume « Mamba » sur un drive à `dQFSID` non nul, énumération, ouverture, lecture, EOF, fermeture, refus d'écriture et démontage, 15 contrôles de MambaTest, puis volume affiché et ouvert par le vrai Finder et « Lisez-moi » lu par TeachText 1.2 ([détail](notes/interface-externe-system6.md#finder-réel)). Ensuite : uninstall refusé tant que le volume est monté, uninstall avec unhook en tête de chaîne ou sans unhook sous un autre hook, requête étrangère transmise, avec et sans AppleShare, 21 contrôles ([détail](notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)). Restent montage répété, mémoire insuffisante, un volume AFP monté en même temps, System 6.0.7 et le matériel.
 
 **Acceptation :** volume réellement visible et lisible sous **System 6.0.7**, appels tracés et cycle de vie compris. Volumes locaux intacts après les scénarios. C'est le premier verrou de faisabilité ; aucune intégration libsmb2 avant son franchissement.
 
@@ -278,7 +278,7 @@ Exécuté en émulation le 16 octobre 2026 : un `Read` asynchrone terminé 31 ti
 - [ ] Tester System 7 dans un profil distinct et documenter les différences sans relever le minimum System 6.
 - [ ] Préparer installation, désinstallation et récupération après échec ; vérifier redémarrage avec AppleShare.
 
-**Acceptation :** essais prolongés sur matériel, mesures publiées avec leur configuration, installation et retrait reproductibles. Aucun engagement chiffré de débit ou de RAM avant mesure.
+**Acceptation :** essais prolongés sur matériel, mesures publiées avec leur configuration, install et uninstall reproductibles. Aucun engagement chiffré de débit ou de RAM avant mesure.
 
 ## 7. Matrice de validation à constituer
 

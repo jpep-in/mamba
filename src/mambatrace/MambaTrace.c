@@ -124,7 +124,7 @@ short mamba_deferred_result;
 extern void mamba_vbl(void);
 static VBLTask gVBL;
 static int gDeferNext;
-static int gRemoved; /* retiré : hook transparent */
+static int gUninstalled; /* après l'uninstall : hook transparent */
 
 /* Délai de démonstration avant la fin d'un Read asynchrone (ticks). */
 enum { kAsyncDelayTicks = 30, kAsyncBit = 0x0400 };
@@ -611,7 +611,7 @@ int mamba_hook_c(long d0, char *pb, long d1, long ret, long *result)
 {
     short trap = rd16(pb + 6);
 
-    if (gRemoved) {
+    if (gUninstalled) {
         record(d0, pb, ret, 1);
         return 0;
     }
@@ -697,21 +697,21 @@ static struct {
 } gMediaIcon;
 
 /*
- * Retrait : refusé tant que le volume est monté ou qu'un CmdDone est
- * en attente. Le drive quitte la drive queue et la VBL task celle du
- * VBL. ToExtFS ne retrouve son ancienne valeur que si MambaTrace est en tête
- * de chaîne (comme NetBoot, BootUtils.a) ; sinon le hook suivant garde
- * notre adresse et MambaTrace transmet désormais tout. Code et données
+ * Uninstall : refusé tant que le volume est monté ou qu'un CmdDone est
+ * en attente. Le drive sort de la drive queue, la VBL task de la VBL queue.
+ * Unhook (ancienne valeur rendue à ToExtFS) seulement si MambaTrace est en
+ * tête de chaîne, comme le NetBoot AppleTalk de la ROM (BootUtils.a) ; sinon
+ * le hook suivant garde notre adresse et MambaTrace transmet désormais tout. Code et données
  * restent résidents : un hook chaîné au-dessus peut encore nous appeler.
  */
-static short remove_self(char *pb)
+static short uninstall(char *pb)
 {
     int unhooked = 0;
 
     if (gMounted || mamba_cmddone != 0)
         return fBsyErr;
-    if (!gRemoved) {
-        gRemoved = 1;
+    if (!gUninstalled) {
+        gUninstalled = 1;
         Dequeue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
         VRemove(&gVBL);
     }
@@ -726,8 +726,8 @@ static short remove_self(char *pb)
 int mamba_drvr_control(char *pb)
 {
     switch (rd16(pb + 26)) {                                /* csCode */
-    case kMambaCsRemove:
-        return remove_self(pb);
+    case kMambaCsUninstall:
+        return uninstall(pb);
     case 21:                                                /* icône du support */
     case 22:                                                /* icône du drive */
         wr32(pb + 28, (int32_t)&gMediaIcon);                /* csParam */
