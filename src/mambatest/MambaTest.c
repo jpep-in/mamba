@@ -155,8 +155,8 @@ static void dump_trace(const MambaTraceLog *log)
 {
     int i;
 
-    line("trace ancien_hook=%08lX entrees=%d perdues=%d", (long)log->old_hook, log->count,
-         log->lost);
+    line("trace ancien_hook=%08lX entrees=%d perdues=%d differes=%d hors_file=%d en_fsqueue=%d",
+         (long)log->old_hook, log->count, log->lost, log->deferred, log->released, log->queued);
     for (i = 0; i < log->count && i < kMambaTraceMax; i++) {
         const MambaTraceEntry *e = &log->entries[i];
 
@@ -671,25 +671,66 @@ static void external_probes(void)
         start = TickCount();
         err = PBReadAsync(&pb);
         pending = pb.ioParam.ioResult;
-        /* Requête synchrone sur le startup volume pendant l'attente :
-         * MambaTrace garde le File Manager occupé, elle passe après. */
+        /* Pendant l'attente, MambaTrace a sorti le parameter block de la file
+         * et libéré FSBusy : une requête sur le startup volume passe tout de
+         * suite, de même qu'un appel synchrone et un second appel async sur
+         * Mamba, servis sans attente (un seul appel différé à la fois). */
         {
             HParamBlockRec vpb;
-            OSErr local;
+            CInfoPBRec lpb;
+            ParamBlockRec epb, apb;
+            unsigned char lname[32];
+            unsigned char abuf[16];
+            OSErr local, lcat, eof_err, a_err;
             long local_ticks;
-            short done_before;
+            short during, a_result;
 
             memset(&vpb, 0, sizeof(vpb));
             local = PBHGetVInfoSync(&vpb);
+            memset(&lpb, 0, sizeof(lpb));
+            pstr(lname, "System Folder");
+            lpb.dirInfo.ioNamePtr = lname;
+            lpb.dirInfo.ioVRefNum = vpb.volumeParam.ioVRefNum;
+            lpb.dirInfo.ioDrDirID = 2;
+            lcat = PBGetCatInfoSync(&lpb);
             local_ticks = TickCount() - start;
-            done_before = pb.ioParam.ioResult;
-            line("asynchrone : requete locale err=%d apres %ld ticks, ioResult Mamba=%d",
-                 local, local_ticks, done_before);
-            check(local == noErr && done_before == noErr && local_ticks >= 25,
-                  "requete locale servie apres la fin differee", local);
+            during = pb.ioParam.ioResult;
+            memset(&epb, 0, sizeof(epb));
+            epb.ioParam.ioRefNum = refnum;
+            eof_err = PBGetEOFSync(&epb);
+            memset(&apb, 0, sizeof(apb));
+            apb.ioParam.ioRefNum = refnum;
+            apb.ioParam.ioBuffer = (Ptr)abuf;
+            apb.ioParam.ioReqCount = sizeof(abuf);
+            apb.ioParam.ioPosMode = fsFromStart;
+            apb.ioParam.ioPosOffset = 0;
+            a_err = PBReadAsync(&apb);
+            a_result = apb.ioParam.ioResult;
+            line("asynchrone : pendant l'attente, local err=%d/%d en %ld ticks, Mamba=%d, "
+                 "GetEOF=%d, second async err=%d ioResult=%d",
+                 local, lcat, local_ticks, during, eof_err, a_err, a_result);
+            check(local == noErr && lcat == noErr && local_ticks < 25 && during == 1,
+                  "requete locale servie pendant l'attente", local ? local : lcat);
+            check(eof_err == noErr && a_err == noErr && a_result == noErr &&
+                      pb.ioParam.ioResult == 1 && abuf[0] == mamba_witness_byte(0),
+                  "appels Mamba servis pendant l'attente", eof_err ? eof_err : a_err);
         }
-        while (pb.ioParam.ioResult > 0 && TickCount() - start < 600)
-            ;
+        /* Attente occupée par des appels locaux continus : le réveil de
+         * MambaTrace tombe souvent pendant l'un d'eux (FSBusy pris) et doit
+         * alors être reporté, puis remettre le parameter block en file. */
+        {
+            HParamBlockRec vpb;
+            long calls = 0;
+            OSErr lerr = noErr;
+
+            while (pb.ioParam.ioResult > 0 && TickCount() - start < 600) {
+                memset(&vpb, 0, sizeof(vpb));
+                lerr = lerr ? lerr : PBHGetVInfoSync(&vpb);
+                calls++;
+            }
+            line("asynchrone : %ld appels locaux pendant l'attente, err=%d", calls, lerr);
+            check(lerr == noErr && calls > 0, "appels locaux continus pendant l'attente", lerr);
+        }
         waited = TickCount() - start;
         for (i = 0; i < 100 && buf[i] == mamba_witness_byte(i); i++)
             ;
@@ -698,9 +739,36 @@ static void external_probes(void)
              err, pending, pb.ioParam.ioResult, waited, gCompletions, gCompletionResult,
              (long)pb.ioParam.ioActCount);
         check(err == noErr && pending == 1 && pb.ioParam.ioResult == noErr && waited >= 25 &&
-                  gCompletions == 1 && gCompletionResult == noErr &&
+                  waited <= 40 && gCompletions == 1 && gCompletionResult == noErr &&
                   pb.ioParam.ioActCount == 100 && i == 100,
               "lecture asynchrone a fin differee", pb.ioParam.ioResult);
+
+        /* Seconde lecture, attente au repos : au réveil, le File Manager est
+         * libre et MambaTrace remet le parameter block en tête lui-même. */
+        memset(&pb, 0, sizeof(pb));
+        memset(buf, 0, sizeof(buf));
+        pb.ioParam.ioRefNum = refnum;
+        pb.ioParam.ioBuffer = (Ptr)buf;
+        pb.ioParam.ioReqCount = 50;
+        pb.ioParam.ioPosMode = fsFromStart;
+        pb.ioParam.ioPosOffset = 1000;
+        pb.ioParam.ioCompletion = (ProcPtr)read_done;
+        gCompletions = 0;
+        start = TickCount();
+        err = PBReadAsync(&pb);
+        while (pb.ioParam.ioResult > 0 && TickCount() - start < 600)
+            ;
+        waited = TickCount() - start;
+        for (i = 0; i < 50 && buf[i] == mamba_witness_byte(1000 + i); i++)
+            ;
+        line("asynchrone au repos : err=%d final=%d attente=%ld routine=%d, compteurs "
+             "differes=%d hors_file=%d en_fsqueue=%d",
+             err, pb.ioParam.ioResult, waited, gCompletions, log ? log->deferred : -1,
+             log ? log->released : -1, log ? log->queued : -1);
+        check(err == noErr && pb.ioParam.ioResult == noErr && waited >= 25 && waited <= 40 && gCompletions == 1 &&
+                  i == 50 && log != NULL && log->deferred == 2 && log->released == 2 &&
+                  log->queued == 1,
+              "fin differee, PB remis en tete ou en FSQueue", pb.ioParam.ioResult);
     }
 
     memset(&pb, 0, sizeof(pb));

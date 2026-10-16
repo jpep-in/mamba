@@ -45,6 +45,8 @@ typedef struct MambaTraceLog {
     int16_t boot_mount; /* résultat du PBMountVol fait au démarrage */
     int16_t driver;   /* numéro de référence du driver .Mamba, 0 si absent */
     int16_t deferred; /* CmdDone différés (appels Async) */
+    int16_t released; /* attentes avec parameter block sorti de la file */
+    int16_t queued;   /* réveils avec File Manager occupé : PB mis en FSQueue */
     MambaTraceEntry entries[kMambaTraceMax];
 } MambaTraceLog;
 

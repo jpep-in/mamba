@@ -218,7 +218,7 @@ Exécuté en émulation le 16 octobre 2026 : arborescence témoin à deux niveau
 - [ ] Mesurer mémoire résidente, pile, coût des lectures et croissance après montages répétés.
 - [ ] Injecter erreurs et délais artificiels pour préparer la future liaison réseau.
 
-Exécuté en émulation le 16 octobre 2026 : un `Read` asynchrone terminé 31 ticks plus tard par un CmdDone différé, completion routine appelée une fois ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)). Une requête synchrone sur le startup volume attend le CmdDone différé (31 ticks). La case reste ouverte : autres appels et annulation.
+Exécuté en émulation le 16 octobre 2026 : un `Read` asynchrone terminé 31 ticks plus tard par un CmdDone différé, completion routine appelée une fois ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)). Depuis, l'attente sort le parameter block de la FSQueue et libère `FSBusy`, comme AppleShare : les volumes locaux sont servis pendant l'attente (2 à 3 ticks) ; au réveil, le parameter block revient en tête ou en queue de FSQueue ; 36 contrôles. La case reste ouverte : autres appels et annulation.
 
 **Acceptation :** document lu par une application tierce, erreurs attendues, absence de fuite croissante et aucune altération locale. La stratégie pour faire progresser une requête lente est démontrée avant le couplage SMB.
 

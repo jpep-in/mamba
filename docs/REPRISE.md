@@ -39,9 +39,10 @@ Fait ensuite : uninstall par `Control` du driver `.Mamba`, refusé quand le volu
 
 Fait aussi : arborescence avec dossiers, WDCB par `SetupWDCB`, chemins complets et relatifs, noms MacRoman sans casse, fichier de 8 Mo ; signature `$4244` pour que le Finder voie les dossiers ; 33 contrôles et navigation dans le vrai Finder ([détail](notes/interface-externe-system6.md#arborescence-et-noms)).
 
-1. **Attente asynchrone à la manière d'AppleShare** : parameter block sorti de la file et `FSBusy` libéré, pour ne plus bloquer les volumes locaux.
-2. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
-3. **Coexistence avec un volume AFP monté** par AppleShare (Netatalk), quand le banc réseau sera prêt.
+Fait aussi : attente async à la manière d'AppleShare ; parameter block sorti de la FSQueue et `FSBusy` libéré pendant l'attente ; au réveil, remise en tête, ou en queue de FSQueue si le File Manager est occupé ; VBL task one-shot ; 36 contrôles ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)).
+
+1. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
+2. **Coexistence avec un volume AFP monté** par AppleShare (Netatalk), quand le banc réseau sera prêt.
 
 Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `MAMBA_APPLICATIONS` installe des applications (par exemple `build/snow/applications/TeachText-1.2.bin`, extrait de l'image MacPack de l'utilisateur : `/Users/john/Mac Classic/macpack/MacPack-20240825-RC1/boot.dsk`, dossier `:Utilities:`, où d'autres logiciels sont disponibles) ; `--double-click X,Y,MS`, `--click`, `--keys MS,SÉQUENCE` et `--screenshot-at MS` pilotent et photographient ; `--dump-deref 3F2,-4,FD0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace.
 

@@ -95,36 +95,56 @@ __asm__(
     "    rts\n"
     /* CmdDone différé (FileMgrHooks.a, figure 1) : dépiler l'adresse
      * de CmdDone, la garder, et rendre la main à l'async context
-     * par rts. Le File Manager reste occupé jusqu'au saut ultérieur. */
+     * par rts. mamba_hook_c a déjà sorti le parameter block de la file et
+     * libéré FSBusy quand c'était possible (defer_request). */
     "4:  clr.l (%sp)\n"                    /* D0 sauvé := 0, requête acceptée */
     "    movem.l (%sp)+,%d0-%d7/%a0-%a6\n"
     "    addq.l #4,%sp\n"                  /* case de saut */
     "    move.l (%sp)+,mamba_cmddone\n"    /* adresse de CmdDone */
     "    rts\n"                            /* vers l'async context */
 
-    /* VBL task, appelée quand vblCount atteint 0 : saute à CmdDone
-     * gardée avec D0 = résultat, puis reste dormante (vblCount = 0). La fin de
-     * commande de la ROM poste ioResult, appelle la completion routine, lance la
-     * requête suivante et se termine par rts. */
+    /* VBL task, appelée quand vblCount atteint 0 : mamba_resume remet le
+     * parameter block en tête de file et rend l'adresse de CmdDone, ou 0
+     * pour réessayer au tick suivant. CmdDone de la ROM ($402A26 sur Plus)
+     * libère FSBusy, retire la tête de FSQHead, poste ioResult, appelle la
+     * completion routine, lance la requête suivante et se termine par rts. */
     "    .globl mamba_vbl\n"
     "mamba_vbl:\n"
     "    movem.l %d0-%d7/%a0-%a6,-(%sp)\n"
-    "    move.l mamba_cmddone,%d1\n"
-    "    ble.s 5f\n"
-    "    clr.l mamba_cmddone\n"
-    "    move.l %d1,%a1\n"
+    "    jsr mamba_resume\n"
+    "    tst.l %d0\n"
+    "    beq.s 5f\n"
+    "    move.l %d0,%a1\n"
     "    move.w mamba_deferred_result,%d0\n"
     "    ext.l %d0\n"
     "    jsr (%a1)\n"
     "5:  movem.l (%sp)+,%d0-%d7/%a0-%a6\n"
-    "    rts\n");
+    "    rts\n"
 
-/* CmdDone différé : adresse gardée, résultat et VBL task dormante. */
+    /* Routine de commande du parameter block remis en queue de FSQueue :
+     * le dispatch du File Manager l'appelle par jsr, A0 = FSQHead, FSBusy
+     * posé. Elle saute à CmdDone gardée, qui se termine par rts vers le
+     * dispatch, comme toute routine du File Manager. */
+    "    .globl mamba_cmd_stub\n"
+    "mamba_cmd_stub:\n"
+    "    jsr mamba_take\n"
+    "    move.l %d0,%a1\n"
+    "    move.w mamba_deferred_result,%d0\n"
+    "    ext.l %d0\n"
+    "    jmp (%a1)\n");
+
+/* CmdDone différé : adresse gardée, résultat et VBL task « one-shot ». Un seul
+ * appel différé à la fois (gPending) ; gReleased : parameter block sorti
+ * de la file et FSBusy libéré pendant l'attente. */
 long mamba_cmddone;
 short mamba_deferred_result;
 extern void mamba_vbl(void);
+extern void mamba_cmd_stub(void);
 static VBLTask gVBL;
 static int gDeferNext;
+static int gPending;
+static int gReleased;
+static char *gDeferredPB;
 static int gUninstalled; /* après l'uninstall : hook transparent */
 
 /* Délai de démonstration avant la fin d'un Read asynchrone (ticks). */
@@ -134,6 +154,98 @@ static int16_t rd16(const char *p) { return *(const int16_t *)p; }
 static int32_t rd32(const char *p) { return *(const int32_t *)p; }
 static void wr16(char *p, int16_t v) { *(int16_t *)p = v; }
 static void wr32(char *p, int32_t v) { *(int32_t *)p = v; }
+
+/* File du File Manager (FSQueue, CmdDone de la ROM du Plus). */
+enum { kFSBusy = 0x360, kFSQHead = 0x362, kFSQTail = 0x366 };
+
+static unsigned short irq_off(void)
+{
+    unsigned short sr;
+
+    __asm__ volatile("move.w %%sr,%0\n\tori.w #0x0700,%%sr" : "=d"(sr) : : "memory");
+    return sr;
+}
+
+static void irq_restore(unsigned short sr)
+{
+    __asm__ volatile("move.w %0,%%sr" : : "d"(sr) : "memory", "cc");
+}
+
+/*
+ * Début de l'attente, comme AppleShare (FileMgrHooks.a, « Reentrancy ») :
+ * sortir le parameter block de la tête de la FSQueue et libérer FSBusy,
+ * pour que le File Manager serve les autres volumes. Seulement s'il est
+ * seul dans la file : sinon personne ne lancerait les requêtes suivantes
+ * avant le prochain appel, et l'on garde le File Manager occupé.
+ */
+static void defer_request(char *pb)
+{
+    unsigned short sr = irq_off();
+
+    gDeferredPB = pb;
+    gReleased = *(char **)kFSQHead == pb && rd32(pb) == 0;
+    if (gReleased) {
+        *(volatile long *)kFSQHead = 0;
+        *(volatile long *)kFSQTail = 0;
+        *(volatile short *)kFSBusy = 0;
+        gLog.released++;
+    }
+    irq_restore(sr);
+}
+
+/*
+ * Fin de l'attente (VBL task). Si le parameter block a été sorti de la file :
+ * - File Manager libre : le remettre en tête, poser FSBusy et rendre
+ *   l'adresse de CmdDone, à laquelle mamba_vbl saute ;
+ * - File Manager occupé : l'ajouter en queue de FSQueue avec ioCmdAddr =
+ *   mamba_cmd_stub ; le File Manager le dispatchera à son tour (FIFO), sans
+ *   réveil périodique. Rendre 0.
+ */
+long mamba_resume(void)
+{
+    long addr = mamba_cmddone;
+    unsigned short sr;
+
+    if (addr <= 0)
+        return 0;
+    if (gReleased) {
+        sr = irq_off();
+        if (*(volatile short *)kFSBusy != 0) {
+            char *tail = *(char **)kFSQTail;
+
+            wr32(gDeferredPB + 8, (int32_t)mamba_cmd_stub);  /* ioCmdAddr */
+            wr32(gDeferredPB, 0);                           /* qLink */
+            if (tail != NULL)
+                wr32(tail, (int32_t)gDeferredPB);
+            else
+                *(volatile long *)kFSQHead = (long)gDeferredPB;
+            *(volatile long *)kFSQTail = (long)gDeferredPB;
+            irq_restore(sr);
+            gLog.queued++;
+            return 0;
+        }
+        wr32(gDeferredPB, *(volatile long *)kFSQHead);     /* qLink */
+        if (*(volatile long *)kFSQHead == 0)
+            *(volatile long *)kFSQTail = (long)gDeferredPB;
+        *(volatile long *)kFSQHead = (long)gDeferredPB;
+        *(volatile short *)kFSBusy = 1;
+        irq_restore(sr);
+    }
+    mamba_cmddone = 0;
+    gPending = 0;
+    return addr;
+}
+
+/* Appelée par mamba_cmd_stub : rend l'adresse de CmdDone et clôt l'attente. */
+long mamba_take(void)
+{
+    long addr = mamba_cmddone;
+
+    mamba_cmddone = 0;
+    gPending = 0;
+    return addr;
+}
+
 
 static void record(long d0, const char *pb, long ret, short answer)
 {
@@ -845,7 +957,7 @@ static short serve(long d0, char *pb, long d1, char *a3)
         return noErr;
     case 0x02:                                              /* Read */
         /* Async : copie faite tout de suite, CmdDone différé. */
-        if (rd16(pb + 6) & kAsyncBit)
+        if ((rd16(pb + 6) & kAsyncBit) && !gPending)
             gDeferNext = 1;
         return read_file(pb, f);
     case 0x11: wr32(pb + 28, rd32(f + 8)); return noErr;    /* GetEOF → ioMisc */
@@ -901,7 +1013,23 @@ int mamba_hook_c(long d0, char *pb, long d1, long ret, long *result, char *a3)
         if (gDeferNext) {
             mamba_deferred_result = (short)*result;
             gLog.deferred++;
-            gVBL.vblCount = kAsyncDelayTicks; /* réveil unique */
+            gPending = 1;
+            defer_request(pb);
+            /* VBL task installée pour ce seul réveil : le Vertical Retrace
+             * Manager la retire de sa queue quand elle laisse vblCount à 0
+             * (VerticalRetraceMgr.a, RunVBLs). */
+            gVBL.vblCount = kAsyncDelayTicks;
+            {
+                /* La ROM du Plus recalcule le compteur initial selon la phase
+                 * (30 à 60 ticks constatés) ; le correctif <C204> de
+                 * VerticalRetraceMgr.a, qui garde Count si Phase = 0, est
+                 * postérieur. Le compteur est donc reposé après VInstall. */
+                unsigned short sr = irq_off();
+
+                VInstall(&gVBL);
+                gVBL.vblCount = kAsyncDelayTicks;
+                irq_restore(sr);
+            }
             return 2;
         }
         return 1;
@@ -969,22 +1097,22 @@ static struct {
 
 /*
  * Uninstall : refusé tant que le volume est monté ou qu'un CmdDone est
- * en attente. Le drive sort de la drive queue, la VBL task de la VBL queue.
- * Unhook (ancienne valeur rendue à ToExtFS) seulement si MambaTrace est en
- * tête de chaîne, comme le NetBoot AppleTalk de la ROM (BootUtils.a) ; sinon
- * le hook suivant garde notre adresse et MambaTrace transmet désormais tout. Code et données
- * restent résidents : un hook chaîné au-dessus peut encore nous appeler.
+ * en attente ; hors attente, la VBL task n'est pas installée. Le drive sort
+ * de la drive queue. Unhook (ancienne valeur rendue à ToExtFS) seulement si
+ * MambaTrace est en tête de chaîne, comme le NetBoot AppleTalk de la ROM
+ * (BootUtils.a) ; sinon le hook suivant garde notre adresse et MambaTrace
+ * transmet désormais tout. Code et données restent résidents : un hook
+ * chaîné au-dessus peut encore nous appeler.
  */
 static short uninstall(char *pb)
 {
     int unhooked = 0;
 
-    if (gMounted || mamba_cmddone != 0)
+    if (gMounted || gPending)
         return fBsyErr;
     if (!gUninstalled) {
         gUninstalled = 1;
         Dequeue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
-        VRemove(&gVBL);
     }
     if (*(volatile long *)kToExtFS == (long)mamba_hook) {
         *(volatile long *)kToExtFS = mamba_old_hook;
@@ -1075,12 +1203,11 @@ void _start(void)
     Enqueue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
     mamba_old_hook = *(volatile long *)kToExtFS;
     gLog.old_hook = mamba_old_hook;
-    /* VBL task dormante (vblCount = 0 : jamais exécutée au repos). */
+    /* VBL task préparée, installée seulement pendant une attente : une tâche
+     * à vblCount 0 n'est pas dormante, le compteur passerait à $FFFF. */
     gVBL.qType = 1; /* vType */
     gVBL.vblAddr = (ProcPtr)mamba_vbl;
-    gVBL.vblCount = 0;
     gVBL.vblPhase = 0;
-    VInstall(&gVBL);
     *(volatile long *)kToExtFS = (long)mamba_hook;
 
     /* Monter le volume dès le démarrage, hors du hook : le Finder le
