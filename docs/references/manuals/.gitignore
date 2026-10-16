@@ -1,0 +1,3 @@
+# Copies locales des manuels ; l'index et les empreintes restent suivables.
+*.pdf
+*.PDF
