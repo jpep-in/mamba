@@ -37,7 +37,9 @@ Fait aussi : un `Read` asynchrone est terminé 30 ticks plus tard par une VBL ta
 
 Fait ensuite : uninstall par `Control` du driver `.Mamba`, refusé quand le volume est monté, transparent si un autre hook est chaîné au-dessus ; requête étrangère transmise ; requête locale servie après le CmdDone différé ; 21 contrôles avec et sans AppleShare ([détail](notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)).
 
-1. **Arborescence et noms** : sous-dossiers (`OpenWD` réel, dirID), noms accentués MacRoman, fichiers plus gros que la mémoire disponible.
+Fait aussi : arborescence avec dossiers, WDCB par `SetupWDCB`, chemins complets et relatifs, noms MacRoman sans casse, fichier de 8 Mo ; signature `$4244` pour que le Finder voie les dossiers ; 33 contrôles et navigation dans le vrai Finder ([détail](notes/interface-externe-system6.md#arborescence-et-noms)).
+
+1. **Attente asynchrone à la manière d'AppleShare** : parameter block sorti de la file et `FSBusy` libéré, pour ne plus bloquer les volumes locaux.
 2. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
 3. **Coexistence avec un volume AFP monté** par AppleShare (Netatalk), quand le banc réseau sera prêt.
 

@@ -212,6 +212,8 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 
 - [ ] Étendre à une arborescence témoin et aux opérations nécessaires aux applications choisies.
 - [ ] Vérifier références de volumes/fichiers, working directories, catalogue, recherche, positions et erreurs.
+
+Exécuté en émulation le 16 octobre 2026 : arborescence témoin à deux niveaux, WDCB, chemins, noms MacRoman, fichier de 8 Mo, 33 contrôles et navigation dans le Finder ([détail](notes/interface-externe-system6.md#arborescence-et-noms)). Les cases restent ouvertes : applications choisies, recherche, fichiers ouverts depuis un sous-dossier par une application tierce.
 - [ ] Tester les chemins synchrones/asynchrones effectivement supportés et leur complétion unique.
 - [ ] Mesurer mémoire résidente, pile, coût des lectures et croissance après montages répétés.
 - [ ] Injecter erreurs et délais artificiels pour préparer la future liaison réseau.

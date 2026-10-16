@@ -54,6 +54,17 @@ typedef struct MambaTraceLog {
 #define kMambaWitnessSize 2000L
 #define kMambaWitnessDate 3874996800UL /* 2026-10-16 12:00, secondes depuis 1904 */
 
+/* Arborescence : « Dossier » contient un nom de 31 octets, la limite HFS, et
+ * « Sous-dossier », qui contient « Gros fichier » (8 Mo, plus que la mémoire
+ * d'un Plus). Contenu de ce dernier calculé à partir de la position. */
+#define kMambaLongName "Nom long de trente-et-un octets"
+#define kMambaBigSize (8L * 1024 * 1024)
+
+static inline unsigned char mamba_big_byte(long i)
+{
+    return (unsigned char)(i ^ (i >> 8) ^ (i >> 16));
+}
+
 static inline unsigned char mamba_witness_byte(long i)
 {
     static const char pattern[] = "Mamba temoin 0123456789abcdef\n";

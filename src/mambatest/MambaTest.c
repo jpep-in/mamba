@@ -284,6 +284,225 @@ static unsigned long cksum_final(unsigned long crc, unsigned long len)
 }
 
 /* Service en lecture seule du volume réclamé par MambaTrace (M1), puis journal. */
+static void pstr(unsigned char *dst, const char *src)
+{
+    dst[0] = (unsigned char)strlen(src);
+    memcpy(dst + 1, src, dst[0]);
+}
+
+/* GetCatInfo par nom (index 0) depuis vref/dirID. */
+static OSErr cat_by_name(short vref, long dir, const char *path, CInfoPBRec *cpb)
+{
+    static unsigned char name[256];
+
+    pstr(name, path);
+    memset(cpb, 0, sizeof(*cpb));
+    cpb->hFileInfo.ioNamePtr = name;
+    cpb->hFileInfo.ioVRefNum = vref;
+    cpb->hFileInfo.ioDirID = dir;
+    return PBGetCatInfoSync(cpb);
+}
+
+/* GetFileInfo non HFS (sans dirID) : seul ioVRefNum, éventuellement un WD
+ * refnum, donne le dossier de départ. */
+static OSErr finfo(short vref, const char *path, ParamBlockRec *pb)
+{
+    static unsigned char name[256];
+
+    pstr(name, path);
+    memset(pb, 0, sizeof(*pb));
+    pb->fileParam.ioNamePtr = name;
+    pb->fileParam.ioVRefNum = vref;
+    return PBGetFInfoSync(pb);
+}
+
+/* Arborescence : chemins, WDCB, noms MacRoman, limites et gros fichier. */
+static void tree_probes(short vref)
+{
+    static const char summer[] = "\x83t\x8E \x88 Cupertino";      /* « Été à Cupertino » */
+    static const char summer_lower[] = "\x8Et\x8E \x88 cupertino"; /* « été à cupertino » */
+    static const char *const want[3] = { summer, kMambaLongName, "Sous-dossier" };
+    CInfoPBRec cpb;
+    ParamBlockRec pb;
+    HParamBlockRec hpb;
+    WDPBRec wpb;
+    unsigned char name[64], buf[300];
+    short wd, wd2, oldvol, refnum;
+    long i, j;
+    OSErr err, err2;
+    int ok;
+
+    err = cat_by_name(vref, 0, "Mamba:Dossier:Sous-dossier:Gros fichier", &cpb);
+    line("arbre : chemin complet err=%d taille=%ld parent=%ld", err, cpb.hFileInfo.ioFlLgLen,
+         cpb.hFileInfo.ioFlParID);
+    check(err == noErr && !(cpb.hFileInfo.ioFlAttrib & 0x10) &&
+              cpb.hFileInfo.ioFlLgLen == kMambaBigSize && cpb.hFileInfo.ioFlParID == 22,
+          "arbre chemin complet", err);
+
+    err = cat_by_name(vref, 0, "Mamba:Dossier", &cpb);
+    check(err == noErr && (cpb.dirInfo.ioFlAttrib & 0x10) && cpb.dirInfo.ioDrDirID == 20 &&
+              cpb.dirInfo.ioDrNmFls == 3 && cpb.dirInfo.ioDrParID == 2,
+          "arbre dossier par chemin", err);
+
+    ok = 1;
+    for (i = 1; i <= 4; i++) {
+        memset(&cpb, 0, sizeof(cpb));
+        name[0] = 0;
+        cpb.hFileInfo.ioNamePtr = name;
+        cpb.hFileInfo.ioVRefNum = vref;
+        cpb.hFileInfo.ioFDirIndex = (short)i;
+        cpb.hFileInfo.ioDirID = 20;
+        err = PBGetCatInfoSync(&cpb);
+        if (i == 4)
+            ok = ok && err == fnfErr;
+        else
+            ok = ok && err == noErr && name[0] == strlen(want[i - 1]) &&
+                 memcmp(name + 1, want[i - 1], name[0]) == 0 &&
+                 (cpb.hFileInfo.ioFlParID == 20 || cpb.dirInfo.ioDrParID == 20);
+    }
+    check(ok, "arbre enumeration Dossier (nom accentue, nom de 31 octets)", err);
+
+    /* Working directory sur « Dossier », recyclé pour le même procID. */
+    memset(&wpb, 0, sizeof(wpb));
+    pstr(name, "Dossier");
+    wpb.ioNamePtr = name;
+    wpb.ioVRefNum = vref;
+    wpb.ioWDProcID = 'MMBT';
+    wpb.ioWDDirID = 2;
+    err = PBOpenWDSync(&wpb);
+    wd = wpb.ioVRefNum;
+    memset(&wpb, 0, sizeof(wpb));
+    wpb.ioNamePtr = NULL;                                   /* le dossier 20 lui-même */
+    wpb.ioVRefNum = vref;
+    wpb.ioWDProcID = 'MMBT';
+    wpb.ioWDDirID = 20;
+    err2 = PBOpenWDSync(&wpb);
+    wd2 = wpb.ioVRefNum;
+    memset(&wpb, 0, sizeof(wpb));
+    wpb.ioVRefNum = wd;
+    wpb.ioNamePtr = name;
+    err2 = err2 ? err2 : PBGetWDInfoSync(&wpb);
+    line("arbre : OpenWD err=%d wd=%d recycle=%d GetWDInfo err=%d vref=%d dir=%ld", err, wd,
+         wd2, err2, wpb.ioWDVRefNum, wpb.ioWDDirID);
+    check(err == noErr && err2 == noErr && wd <= -4096 && wd2 == wd &&
+              wpb.ioWDVRefNum == vref && wpb.ioWDDirID == 20,
+          "arbre OpenWD, recyclage, GetWDInfo", err);
+
+    /* GetVolInfo sur le WD : valence du dossier, fournie par MambaTrace. */
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.volumeParam.ioVRefNum = wd;
+    err = PBHGetVInfoSync(&hpb);
+    line("arbre : HGetVInfo WD err=%d fichiers=%d sig=%04X fsid=%04X", err,
+         hpb.volumeParam.ioVNmFls, (unsigned)hpb.volumeParam.ioVSigWord,
+         (unsigned)hpb.volumeParam.ioVFSID);
+    check(err == noErr && hpb.volumeParam.ioVNmFls == 3 && hpb.volumeParam.ioVSigWord == 0x4244 &&
+              hpb.volumeParam.ioVFSID == kMambaFSID,
+          "arbre GetVolInfo sur un WD (valence)", err);
+
+    /* Par le WD refnum : nom accentué en minuscules, chemin relatif, parent. */
+    err = finfo(wd, summer_lower, &pb);
+    check(err == noErr && pb.fileParam.ioFlLgLen == 23, "arbre nom MacRoman sans casse via WD",
+          err);
+    err = finfo(wd, ":Sous-dossier:Gros fichier", &pb);
+    err2 = finfo(wd, "::Lisez-moi", &pb);
+    check(err == noErr && err2 == noErr && pb.fileParam.ioFlLgLen == kMambaWitnessSize,
+          "arbre chemins relatifs et parent via WD", err ? err : err2);
+
+    /* Volume par défaut sur le WD : ioVRefNum 0 passe par le WDCB par défaut. */
+    memset(&hpb, 0, sizeof(hpb));
+    PBGetVolSync((ParmBlkPtr)&hpb);
+    oldvol = hpb.volumeParam.ioVRefNum;
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.volumeParam.ioVRefNum = wd;
+    err = PBSetVolSync((ParmBlkPtr)&hpb);
+    memset(&pb, 0, sizeof(pb));
+    pstr(name, summer);
+    pb.ioParam.ioNamePtr = name;
+    pb.ioParam.ioVRefNum = 0;
+    pb.ioParam.ioPermssn = fsRdPerm;
+    err2 = err ? err : PBOpenSync(&pb);
+    refnum = pb.ioParam.ioRefNum;
+    memset(buf, 0, sizeof(buf));
+    if (err2 == noErr) {
+        memset(&pb, 0, sizeof(pb));
+        pb.ioParam.ioRefNum = refnum;
+        pb.ioParam.ioBuffer = (Ptr)buf;
+        pb.ioParam.ioReqCount = 100;
+        err2 = PBReadSync(&pb);
+        FSClose(refnum);
+    }
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.volumeParam.ioVRefNum = oldvol;
+    PBSetVolSync((ParmBlkPtr)&hpb);
+    line("arbre : SetVol WD err=%d, Open \"Ete\" par defaut err=%d lu=%ld", err, err2,
+         (long)pb.ioParam.ioActCount);
+    check(err == noErr && err2 == eofErr && pb.ioParam.ioActCount == 23 &&
+              memcmp(buf, "\x83t\x8E \x88 Cupertino, 1987.\r", 23) == 0,
+          "arbre volume par defaut sur un WD", err ? err : err2);
+
+    /* Limites et erreurs de chemin, sans troncature. */
+    err = cat_by_name(vref, 20, kMambaLongName, &cpb);
+    {
+        char too_long[40];
+
+        strcpy(too_long, kMambaLongName);
+        strcat(too_long, "s");                              /* 32 octets */
+        err2 = cat_by_name(vref, 20, too_long, &cpb);
+    }
+    check(err == noErr && err2 == bdNamErr, "arbre nom de 31 octets, 32 refuse", err ? err : err2);
+    err = cat_by_name(vref, 0, "Mamba:Lisez-moi:x", &cpb);
+    err2 = cat_by_name(vref, 0, "Mamba:Dossier:Absent", &cpb);
+    i = cat_by_name(vref, 0, "Mamba:Absent:x", &cpb);
+    line("arbre : erreurs fichier-dossier=%d absent=%d dossier-absent=%ld", err, err2, i);
+    check(err == dirNFErr && err2 == fnfErr && i == dirNFErr, "arbre erreurs de chemin", err);
+
+    /* Gros fichier : lecture au-delà de 4 Mo et fin de fichier. */
+    memset(&hpb, 0, sizeof(hpb));
+    pstr(name, "Gros fichier");
+    hpb.ioParam.ioNamePtr = name;
+    hpb.ioParam.ioVRefNum = vref;
+    hpb.ioParam.ioPermssn = fsRdPerm;
+    hpb.fileParam.ioDirID = 22;
+    err = PBHOpenSync(&hpb);
+    refnum = hpb.ioParam.ioRefNum;
+    ok = err == noErr;
+    if (ok) {
+        memset(&pb, 0, sizeof(pb));
+        pb.ioParam.ioRefNum = refnum;
+        pb.ioParam.ioBuffer = (Ptr)buf;
+        pb.ioParam.ioReqCount = 256;
+        pb.ioParam.ioPosMode = fsFromStart;
+        pb.ioParam.ioPosOffset = 6000000L;
+        err = PBReadSync(&pb);
+        for (j = 0; j < 256 && buf[j] == mamba_big_byte(6000000L + j); j++)
+            ;
+        ok = err == noErr && j == 256;
+        memset(&pb, 0, sizeof(pb));
+        pb.ioParam.ioRefNum = refnum;
+        pb.ioParam.ioBuffer = (Ptr)buf;
+        pb.ioParam.ioReqCount = 300;
+        pb.ioParam.ioPosMode = fsFromLEOF;
+        pb.ioParam.ioPosOffset = -100;
+        err2 = PBReadSync(&pb);
+        for (j = 0; j < 100 && buf[j] == mamba_big_byte(kMambaBigSize - 100 + j); j++)
+            ;
+        ok = ok && err2 == eofErr && pb.ioParam.ioActCount == 100 && j == 100;
+        FSClose(refnum);
+    }
+    line("arbre : gros fichier err=%d fin=%d lu=%ld", err, err2, (long)pb.ioParam.ioActCount);
+    check(ok, "arbre gros fichier au-dela de 4 Mo", err);
+
+    /* CloseWD libère le WDCB : le WD refnum n'est plus valable. */
+    memset(&wpb, 0, sizeof(wpb));
+    wpb.ioVRefNum = wd;
+    err = PBCloseWDSync(&wpb);
+    memset(&wpb, 0, sizeof(wpb));
+    wpb.ioVRefNum = wd;
+    err2 = PBGetWDInfoSync(&wpb);
+    line("arbre : CloseWD err=%d puis GetWDInfo err=%d", err, err2);
+    check(err == noErr && err2 != noErr, "arbre CloseWD libere le WDCB", err);
+}
+
 static void external_probes(void)
 {
     VCB *vcb = external_vcb();
@@ -314,7 +533,7 @@ static void external_probes(void)
     cpb.dirInfo.ioFDirIndex = -1;
     cpb.dirInfo.ioDrDirID = 2;
     err = PBGetCatInfoSync(&cpb);
-    check(err == noErr && (cpb.dirInfo.ioFlAttrib & 0x10) && cpb.dirInfo.ioDrNmFls == 2 &&
+    check(err == noErr && (cpb.dirInfo.ioFlAttrib & 0x10) && cpb.dirInfo.ioDrNmFls == 3 &&
               cpb.dirInfo.ioDrParID == 1,
           "racine GetCatInfo index=-1", err);
 
@@ -334,19 +553,21 @@ static void external_probes(void)
     name[0] = 0;
     cpb.hFileInfo.ioNamePtr = name;
     cpb.hFileInfo.ioVRefNum = vref;
-    cpb.hFileInfo.ioFDirIndex = 2;
+    cpb.hFileInfo.ioFDirIndex = 3;
     cpb.hFileInfo.ioDirID = 2;
     err = PBGetCatInfoSync(&cpb);
     check(err == noErr && name[0] == strlen(kMambaWitnessName) &&
               memcmp(name + 1, kMambaWitnessName, name[0]) == 0 &&
               cpb.hFileInfo.ioFlLgLen == kMambaWitnessSize &&
               cpb.hFileInfo.ioFlFndrInfo.fdType == 'TEXT',
-          "fichier GetCatInfo index=2", err);
+          "fichier GetCatInfo index=3", err);
 
-    cpb.hFileInfo.ioFDirIndex = 3;
+    cpb.hFileInfo.ioFDirIndex = 4;
     cpb.hFileInfo.ioDirID = 2;
     err = PBGetCatInfoSync(&cpb);
-    check(err == fnfErr, "fin du dossier GetCatInfo index=3", err);
+    check(err == fnfErr, "fin du dossier GetCatInfo index=4", err);
+
+    tree_probes(vref);
 
     /* Resource fork du fichier Desktop : fichier de ressources avec 'STR ' 0. */
     memset(&hpb, 0, sizeof(hpb));
