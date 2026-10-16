@@ -6,7 +6,8 @@
 # fenêtre et affiche ce que l'application écrit sur le port modem.
 #
 # Usage : scripts/banc-snow.sh [application.bin] [options de snow-runner…]
-# Variables : MAMBA_ROM, MAMBA_SYSTEM (image SCSI d'origine), RETRO68_ROOT.
+# Variables : MAMBA_ROM, MAMBA_SYSTEM (image SCSI d'origine), MAMBA_RETIRER,
+# RETRO68_ROOT.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -46,6 +47,11 @@ cp "$base" "$disk"
 hfs hmount "$disk" >/dev/null
 hfs hrename ":System Folder:Finder" ":System Folder:Finder.orig"
 hfs hcopy -m "$APP" ":System Folder:Finder"
+# MAMBA_RETIRER : fichiers du Dossier Système à retirer de cette copie, séparés par « , ».
+IFS=',' read -r -a retirer <<< "${MAMBA_RETIRER:-}"
+for f in "${retirer[@]}"; do
+    [ -n "$f" ] && hfs hdel ":System Folder:$f" && echo "retiré : $f"
+done
 hfs humount
 
 run="${SNOW}/banc/execution"

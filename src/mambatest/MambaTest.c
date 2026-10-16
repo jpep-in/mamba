@@ -138,6 +138,59 @@ static void report_drivers(void)
     }
 }
 
+/*
+ * Sondes en lecture seule : appels File Manager dont on veut savoir s'ils
+ * passent par ToExtFS. Chaque sonde est annoncée avant l'appel pour être
+ * rapprochée de la trace des points d'arrêt.
+ */
+static void probes(void)
+{
+    HParamBlockRec hpb;
+    ParamBlockRec pb;
+    unsigned char parms[32];
+    OSErr err;
+
+    memset(&hpb, 0, sizeof(hpb));
+    memset(parms, 0, sizeof(parms));
+    hpb.ioParam.ioVRefNum = -1;
+    hpb.ioParam.ioBuffer = (Ptr)parms;
+    hpb.ioParam.ioReqCount = sizeof(parms);
+    line("sonde GetVolParms volume=-1");
+    err = PBHGetVolParmsSync(&hpb);
+    line("  err=%d version=%u attributs=%02X%02X%02X%02X", err,
+         (unsigned)(parms[0] << 8 | parms[1]), parms[2], parms[3], parms[4], parms[5]);
+
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.volumeParam.ioVRefNum = 12345;
+    line("sonde HGetVInfo volume=12345");
+    line("  err=%d", PBHGetVInfoSync(&hpb));
+
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioNamePtr = (StringPtr)"\pMambaAbsent";
+    hpb.ioParam.ioVRefNum = -1;
+    hpb.ioParam.ioPermssn = fsRdPerm;
+    line("sonde HOpen fichier absent");
+    err = PBHOpenSync(&hpb);
+    line("  err=%d", err);
+    if (err == noErr)
+        FSClose(hpb.ioParam.ioRefNum);
+
+    /* Lecteur interne : le banc peut y insérer une disquette après ce message
+     * (snow-runner --floppy-after). Attente bornée à environ 5 s. */
+    line("sonde MountVol lecteur=1 attente-disquette");
+    for (int i = 0; i < 10; i++) {
+        long ticks;
+
+        memset(&pb, 0, sizeof(pb));
+        pb.volumeParam.ioVRefNum = 1;
+        err = PBMountVol(&pb);
+        if (err != offLinErr)
+            break;
+        Delay(30, &ticks);
+    }
+    line("  err=%d vref=%d", err, pb.volumeParam.ioVRefNum);
+}
+
 int main(void)
 {
     if (OpenDriver("\p.AOut", &gOut) != noErr)
@@ -148,6 +201,7 @@ int main(void)
     report_volumes();
     report_drives();
     report_drivers();
+    probes();
     line("MAMBA-FIN");
 
     ShutDwnPower();

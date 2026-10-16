@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use clap::Parser;
-use snow_core::cpu_m68k::cpu::SystrapHistoryEntry;
+use snow_core::cpu_m68k::cpu::{Breakpoint, BusBreakpoint, SystrapHistoryEntry};
 use snow_core::emulator::Emulator;
 use snow_core::emulator::comm::{EmulatorCommand, EmulatorEvent, EmulatorSpeed, EmulatorStatus};
 use snow_core::mac::MacModel;
@@ -42,6 +42,15 @@ struct Args {
     /// Dossier des copies de travail et des produits
     #[arg(long)]
     work_dir: PathBuf,
+
+    /// Disquette insérée dans le lecteur interne (lecture seule)
+    #[arg(long)]
+    floppy: Option<PathBuf>,
+
+    /// N'insérer la disquette qu'après ce texte sur le port modem ; sinon dès le
+    /// départ, où la ROM tente d'y démarrer et éjecte un disque illisible
+    #[arg(long, requires = "floppy")]
+    floppy_after: Option<String>,
 
     /// Carte DaynaPORT en NAT à cet ID SCSI
     #[arg(long)]
@@ -78,6 +87,28 @@ struct Args {
     /// Vitesse précise du matériel plutôt que maximale
     #[arg(long)]
     accurate: bool,
+
+    /// Point d'arrêt traceur (hexadécimal) : registres, bloc pointé par A0 et
+    /// sommet de pile relevés dans arrets.log, puis reprise automatique
+    #[arg(long = "break", value_parser = parse_addr)]
+    breaks: Vec<u32>,
+
+    /// Point d'arrêt traceur sur lecture ou écriture d'une adresse (hexadécimal)
+    #[arg(long = "watch", value_parser = parse_addr)]
+    watches: Vec<u32>,
+
+    /// Nombre d'arrêts relevés avant de retirer les points d'arrêt
+    #[arg(long, default_value_t = 200)]
+    break_max: usize,
+
+    /// Vidage mémoire en fin d'exécution, « ADRESSE,LONGUEUR » en hexadécimal ;
+    /// écrit memoire-ADRESSE.bin dans --work-dir
+    #[arg(long = "dump", value_parser = parse_range)]
+    dumps: Vec<(u32, usize)>,
+
+    /// Octets relevés à l'adresse contenue dans A0
+    #[arg(long, default_value_t = 64)]
+    break_dump: usize,
 }
 
 fn parse_hdd(s: &str) -> Result<(usize, PathBuf), String> {
@@ -131,6 +162,17 @@ fn run(args: Args) -> Result<Outcome> {
         emulator.load_hdd_image(&copy, *id)?;
         println!("scsi{id} : {} (copie de {})", copy.display(), image.display());
     }
+    let insert_floppy = |path: &Path| -> Result<()> {
+        cmd.send(EmulatorCommand::InsertFloppy(0, path.to_string_lossy().into_owned(), true))?;
+        println!("disquette insérée : {}", path.display());
+        Ok(())
+    };
+    let mut floppy_pending = args.floppy.clone();
+    if args.floppy_after.is_none()
+        && let Some(path) = floppy_pending.take()
+    {
+        insert_floppy(&path)?;
+    }
     if let Some(id) = args.ethernet {
         emulator.attach_ethernet(id);
         cmd.send(EmulatorCommand::EthernetSetLink(id, EthernetLinkType::NAT))?;
@@ -161,6 +203,22 @@ fn run(args: Args) -> Result<Outcome> {
     let deadline = Duration::from_secs(args.seconds);
     let start = Instant::now();
 
+    let breakpoints: Vec<Breakpoint> = args
+        .breaks
+        .iter()
+        .map(|a| Breakpoint::Execution(*a))
+        .chain(args.watches.iter().map(|a| Breakpoint::Bus(BusBreakpoint::ReadWrite, *a)))
+        .collect();
+    for bp in &breakpoints {
+        cmd.send(EmulatorCommand::ToggleBreakpoint(*bp))?;
+    }
+    let mut break_log = match breakpoints.is_empty() {
+        true => None,
+        false => Some(File::create(args.work_dir.join("arrets.log"))?),
+    };
+    let mut hits = 0usize;
+    let mut pending: Option<PendingHit> = None;
+
     let outcome = loop {
         emulator.tick(1, ())?;
         if let Some(buf) = frame_recv.lock().unwrap().take() {
@@ -180,9 +238,57 @@ fn run(args: Args) -> Result<Outcome> {
                     stopped = !status.running && status.cycles > 100;
                     last_status = Some(status);
                 }
+                EmulatorEvent::NextCode((addr, bytes)) => {
+                    if let Some(p) = pending.as_mut() {
+                        p.receive(addr, bytes);
+                    }
+                }
                 EmulatorEvent::UserMessage(kind, msg) => eprintln!("snow ({kind:?}) : {msg}"),
                 _ => (),
             }
+        }
+
+        if start.elapsed() >= deadline {
+            break if args.until.is_some() { Outcome::Timeout } else { Outcome::Limit };
+        }
+        if let Some(text) = &args.floppy_after
+            && floppy_pending.is_some()
+            && contains(&modem_text, text.as_bytes())
+        {
+            insert_floppy(&floppy_pending.take().unwrap())?;
+        }
+
+        // Point d'arrêt traceur : relever, lire la mémoire, puis reprendre.
+        if let Some(p) = &pending
+            && p.complete()
+        {
+            let p = pending.take().unwrap();
+            if let Some(log) = break_log.as_mut() {
+                p.write(log)?;
+            }
+            if hits >= args.break_max {
+                for bp in &breakpoints {
+                    cmd.send(EmulatorCommand::ToggleBreakpoint(*bp))?;
+                }
+            }
+            cmd.send(EmulatorCommand::Run)?;
+            continue;
+        }
+        if stopped
+            && pending.is_none()
+            && hits < args.break_max
+            && !breakpoints.is_empty()
+            && let Some(status) = &last_status
+        {
+            hits += 1;
+            let p = PendingHit::new(&status.regs, status.cycles, args.break_dump);
+            cmd.send(EmulatorCommand::Disassemble(p.a0, args.break_dump))?;
+            cmd.send(EmulatorCommand::Disassemble(p.sp, STACK_DUMP))?;
+            pending = Some(p);
+            continue;
+        }
+        if pending.is_some() {
+            continue;
         }
         if let Some(marker) = &args.until
             && contains(&modem_text, marker.as_bytes())
@@ -228,6 +334,21 @@ fn run(args: Args) -> Result<Outcome> {
         }
         println!("traps : {} entrées dans {}", last_traps.len(), path.display());
     }
+    for (addr, len) in &args.dumps {
+        cmd.send(EmulatorCommand::Disassemble(*addr, *len))?;
+        let bytes = loop {
+            emulator.tick(1, ())?;
+            if let Some(EmulatorEvent::NextCode((a, b))) = events.try_iter().find(|e| {
+                matches!(e, EmulatorEvent::NextCode((a, _)) if a == addr)
+            }) {
+                debug_assert_eq!(a, *addr);
+                break b;
+            }
+        };
+        let path = args.work_dir.join(format!("memoire-{addr:06X}.bin"));
+        fs::write(&path, &bytes)?;
+        println!("mémoire : {} octets à ${addr:06X} dans {}", bytes.len(), path.display());
+    }
     if let (Some(id), Some(_)) = (args.ethernet, &args.pcap) {
         cmd.send(EmulatorCommand::EthernetStopCapture(id))?;
         emulator.tick(1, ())?;
@@ -236,6 +357,69 @@ fn run(args: Args) -> Result<Outcome> {
         bail_if_breakpoint(&last_status)?;
     }
     Ok(outcome)
+}
+
+/// Octets relevés au sommet de la pile à chaque arrêt (adresse de retour comprise).
+const STACK_DUMP: usize = 16;
+
+/// Arrêt en cours de relevé : registres connus, mémoire demandée à l'émulateur.
+struct PendingHit {
+    line: String,
+    a0: u32,
+    sp: u32,
+    a0_bytes: Option<Vec<u8>>,
+    sp_bytes: Option<Vec<u8>>,
+    a0_len: usize,
+}
+
+impl PendingHit {
+    fn new(r: &snow_core::cpu_m68k::regs::RegisterFile, cycles: Ticks, a0_len: usize) -> Self {
+        // En mode superviseur, A7 est la pile superviseur (isp) ; sinon usp.
+        let sp = if r.sr.supervisor() { r.isp } else { r.usp };
+        Self {
+            line: format!(
+                "{cycles:>12} PC {:08X} SR {:04X} D0 {:08X} D1 {:08X} D2 {:08X} A0 {:08X} A1 {:08X} A2 {:08X} A7 {sp:08X}",
+                r.pc, r.sr.sr(), r.d[0], r.d[1], r.d[2], r.a[0], r.a[1], r.a[2]
+            ),
+            a0: r.a[0],
+            sp,
+            a0_bytes: None,
+            sp_bytes: None,
+            a0_len,
+        }
+    }
+
+    fn receive(&mut self, addr: u32, bytes: Vec<u8>) {
+        // L'émulateur envoie aussi le code au PC à chaque statut : filtrer par adresse et taille.
+        // Une adresse non lisible renvoie moins d'octets : seule l'adresse fait foi.
+        if addr == self.a0 && self.a0_bytes.is_none() && bytes.len() <= self.a0_len {
+            self.a0_bytes = Some(bytes);
+        } else if addr == self.sp && self.sp_bytes.is_none() && bytes.len() <= STACK_DUMP {
+            self.sp_bytes = Some(bytes);
+        }
+    }
+
+    fn complete(&self) -> bool {
+        self.a0_bytes.is_some() && self.sp_bytes.is_some()
+    }
+
+    fn write(&self, out: &mut File) -> Result<()> {
+        let hex = |b: &Option<Vec<u8>>| {
+            b.as_deref().unwrap_or_default().iter().map(|x| format!("{x:02X}")).collect::<String>()
+        };
+        writeln!(out, "{} | (A0) {} | (A7) {}", self.line, hex(&self.a0_bytes), hex(&self.sp_bytes))?;
+        Ok(())
+    }
+}
+
+fn parse_range(s: &str) -> Result<(u32, usize), String> {
+    let (a, l) = s.split_once(',').ok_or("format attendu : ADRESSE,LONGUEUR")?;
+    Ok((parse_addr(a)?, parse_addr(l)? as usize))
+}
+
+fn parse_addr(s: &str) -> Result<u32, String> {
+    let s = s.trim_start_matches('$').trim_start_matches("0x");
+    u32::from_str_radix(s, 16).map_err(|_| format!("adresse hexadécimale invalide : {s}"))
 }
 
 fn contains(haystack: &[u8], needle: &[u8]) -> bool {

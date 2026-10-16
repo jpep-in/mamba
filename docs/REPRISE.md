@@ -31,10 +31,12 @@ Le script reconstruit MambaTest, dérive au besoin l'image de base sans Responde
 
 ## Prochaine étape
 
-1. **Attribuer `ToExtFS`.** Retirer AppleShare dans une copie et comparer `ToExtFS`, `BufPtr` et les pilotes ; puis tracer les appels qui passent par ce crochet (historique des traps de Snow, puis traceur chaîné).
-2. **Rapport étendu de MambaTest** : contenu de la file d'E/S du File Manager, adresse de `HFSDispatch` et des traps du File Manager, taille du tas système demandée par les ressources `sysz`.
+Fait : `ToExtFS` attribué à AppleShare et premier appel du crochet observé ; voir la [note d'interface](notes/interface-externe-system6.md).
+
+1. **Chemin des volumes externes.** Observer un appel File Manager sur un volume dont `vcbFSID` est non nul : monter un volume AppleShare (serveur AFP Netatalk joignable depuis Snow) ou, sans réseau, écrire le plus petit système externe de M1 qui se déclare sur une disquette et tracer ce que le File Manager lui transmet.
+2. **Rapport étendu de MambaTest** : adresse de `HFSDispatch` et des traps du File Manager, contenu de `$3EE`, taille de la pile du File Manager.
 3. **Image System 6.0.7** et SE/30 dès qu'elles sont disponibles.
-4. **Note d'interface externe System 6**, puis M1.
+4. **M1** : volume en mémoire, à partir du contrat établi.
 
 En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres à Mamba ; pilote DaynaPORT et MacTCP sous Snow vers le Samba témoin ; mesure des correctifs libsmb2 (`SMB2_MAX_VECTORS`, table d'erreurs NT, `NTLM_USER_FILE`).
 
