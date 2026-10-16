@@ -43,10 +43,12 @@ Fait aussi : attente async à la manière d'AppleShare ; parameter block sorti d
 
 Fait aussi : matrice Plus et SE/30 × 6.0.8, 6.0.7 et 7.0.1, 36 contrôles partout (`scripts/matrice-snow.sh`) ; la SE/30 a révélé un bus error dans le journal de MambaTrace, corrigé.
 
+Fait aussi : écriture sur le volume en mémoire. Création, écriture, EOF, renommage, déplacement, suppression, verrous et disque plein ; 51 contrôles dans les six cases. Dans le vrai Finder : copie de TeachText vers Mamba, TeachText lancé depuis Mamba, document enregistré, rouvert et recopié ([détail](notes/interface-externe-system6.md#écriture-sur-le-volume-en-mémoire)).
+
 1. **Transport MacTCP (M3)** : MacTCP sous Snow sur DaynaPORT, échange TCP avec le Samba témoin.
 2. **Coexistence avec un volume AFP monté** par AppleShare (Netatalk), quand le banc réseau sera prêt.
 
-Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `MAMBA_APPLICATIONS` installe des applications (par exemple `build/snow/applications/TeachText-1.2.bin`, extrait de l'image MacPack de l'utilisateur : `/Users/john/Mac Classic/macpack/MacPack-20240825-RC1/boot.dsk`, dossier `:Utilities:`, où d'autres logiciels sont disponibles) ; `--double-click X,Y,MS`, `--click`, `--keys MS,SÉQUENCE` et `--screenshot-at MS` pilotent et photographient ; `--dump-deref 3F2,-4,FD0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace.
+Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `MAMBA_APPLICATIONS` installe des applications (par exemple `build/snow/applications/TeachText-1.2.bin`, extrait de l'image MacPack de l'utilisateur : `/Users/john/Mac Classic/macpack/MacPack-20240825-RC1/boot.dsk`, dossier `:Utilities:`, où d'autres logiciels sont disponibles) ; `--double-click X,Y,MS`, `--click`, `--keys MS,SÉQUENCE` et `--screenshot-at MS` pilotent et photographient ; `--dump-deref 3F2,-4,41D0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace.
 
 En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres à Mamba ; driver DaynaPORT et MacTCP sous Snow vers le Samba témoin ; mesure des correctifs libsmb2 (`SMB2_MAX_VECTORS`, table d'erreurs NT, `NTLM_USER_FILE`).
 
@@ -103,6 +105,8 @@ L'image de base du banc, `build/snow/base/system608-mamba.img`, est `boot608.hda
 - **Signature libsmb2** : `smb2_set_security_mode(SIGNING_REQUIRED)` ne fait qu'annoncer ; `smb2_set_sign()` fait signer.
 - **Mini vMac** n'émule pas, d'après ses sources, les erreurs d'adresse du 68000 : les bugs d'alignement ne s'y voient pas.
 - **`hls`** de hfsutils rend 0 même pour un chemin absent : tester la liste du dossier.
+- **Contrôles d'écriture** : sur un volume externe, permission du FCB et verrouillage sont à la charge de l'external file system ; `ioACUser` doit être écrit à 0, sinon Standard File grise Save.
+- **Arène** : `scripts/arene-mambatrace.py` reconstruit les forks à partir de `--dump` de l'arène, des nœuds et des blocs, dont les adresses sont dans l'en-tête du journal ; `--drag` copie dans le Finder.
 - **VBL task** : le Vertical Retrace Manager retire une tâche laissée à `vblCount` 0 ; la ROM du Plus recalcule le compteur initial selon la phase.
 - **SE/30** : une lecture à une adresse non initialisée passe sur Plus (repli 24 bits) mais fait un bus error ; les instants de snow-runner sont en millisecondes émulées, converties selon le modèle.
 - **Snow** journalise au démarrage une instruction illégale en ROM (`$00400594`) et un registre SCC non implémenté, sans effet constaté.

@@ -127,6 +127,11 @@ struct Args {
     #[arg(long = "double-click", value_parser = parse_click)]
     double_clicks: Vec<(u16, u16, u64)>,
 
+    /// Glisser « X1,Y1,X2,Y2,MS » : appui en X1,Y1, déplacement en 40 pas
+    /// de 15 ms, relâchement en X2,Y2 (copie ou déplacement dans le Finder)
+    #[arg(long = "drag", value_parser = parse_drag)]
+    drags: Vec<(u16, u16, u16, u16, u64)>,
+
     /// Frappe « MS,SÉQUENCE » à cet instant (ms émulées) : lettres, chiffres,
     /// espace, ponctuation simple, et jetons {return} {tab} {delete} {cmd-X}
     /// (répétable). Exemple : « 20000,Mamba{cmd-o} »
@@ -469,6 +474,15 @@ impl PendingHit {
     }
 }
 
+fn parse_drag(s: &str) -> Result<(u16, u16, u16, u16, u64), String> {
+    let parts: Vec<&str> = s.split(',').collect();
+    let [x1, y1, x2, y2, ms] = parts.as_slice() else {
+        return Err("format attendu : X1,Y1,X2,Y2,MS".into());
+    };
+    let num = |v: &str| v.trim().parse::<u64>().map_err(|_| format!("nombre invalide : {v}"));
+    Ok((num(x1)? as u16, num(y1)? as u16, num(x2)? as u16, num(y2)? as u16, num(ms)?))
+}
+
 fn parse_click(s: &str) -> Result<(u16, u16, u64), String> {
     let parts: Vec<&str> = s.split(',').collect();
     let [x, y, ms] = parts.as_slice() else {
@@ -508,6 +522,20 @@ fn mouse_schedule(args: &Args, cpm: u64) -> Vec<(Ticks, EmulatorCommand)> {
     }
     for (x, y, ms) in &args.double_clicks {
         press(&mut plan, *x, *y, *ms, 2);
+    }
+    let btn = |b| EmulatorCommand::MouseUpdateRelative { relx: 0, rely: 0, btn: Some(b) };
+    for (x1, y1, x2, y2, ms) in &args.drags {
+        let base = ms * cpm;
+        plan.push((base, EmulatorCommand::MouseUpdateAbsolute { x: *x1, y: *y1 }));
+        plan.push((base + 50 * cpm, btn(true)));
+        for k in 1..=40u64 {
+            let lerp = |a: u16, b: u16| (a as i64 + (b as i64 - a as i64) * k as i64 / 40) as u16;
+            plan.push((
+                base + (100 + k * 15) * cpm,
+                EmulatorCommand::MouseUpdateAbsolute { x: lerp(*x1, *x2), y: lerp(*y1, *y2) },
+            ));
+        }
+        plan.push((base + 800 * cpm, btn(false)));
     }
     // Frappes : appui 30 ms, une touche toutes les 80 ms ; ⌘ et majuscule
     // encadrent la touche.

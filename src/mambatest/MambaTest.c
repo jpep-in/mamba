@@ -168,6 +168,16 @@ static void dump_trace(const MambaTraceLog *log)
 }
 
 static int gChecks, gFailures;
+
+/* Appels journalisés, conservés ou perdus (journal plein). */
+static short logged(const MambaTraceLog *log) { return (short)(log->count + log->lost); }
+
+/* Réponse du dernier appel journalisé ; 1 (transmis) si le journal est plein
+ * et qu'il n'a pu être conservé : on ne le sait pas, on ne conclut pas. */
+static short last_answer(const MambaTraceLog *log)
+{
+    return log->lost == 0 ? log->entries[log->count - 1].answer : 1;
+}
 static volatile int gCompletions;
 static volatile short gCompletionResult;
 
@@ -238,6 +248,24 @@ static OSErr mamba_uninstall(short *unhooked)
     err = PBControlSync((ParmBlkPtr)&cp);
     *unhooked = cp.csParam[0];
     return err;
+}
+
+/* Journal de MambaTrace, par Status kMambaCsTraceLog du driver .Mamba. */
+static const MambaTraceLog *trace_log(void)
+{
+    CntrlParam cp;
+    short ref;
+    const MambaTraceLog *log;
+
+    if (OpenDriver("\p.Mamba", &ref) != noErr)
+        return NULL;
+    memset(&cp, 0, sizeof(cp));
+    cp.ioCRefNum = ref;
+    cp.csCode = kMambaCsTraceLog;
+    if (PBStatusSync((ParmBlkPtr)&cp) != noErr)
+        return NULL;
+    memcpy(&log, cp.csParam, sizeof(log));
+    return log != NULL && log->magic == kMambaTraceMagic ? log : NULL;
 }
 
 /* Drive Mamba encore inscrit dans la drive queue ? */
@@ -503,6 +531,359 @@ static void tree_probes(short vref)
     check(err == noErr && err2 != noErr, "arbre CloseWD libere le WDCB", err);
 }
 
+/* Création d'un fichier ou d'un dossier par chemin ; *dir reçoit le dirID. */
+static OSErr make(short vref, const char *path, int folder, long *dir)
+{
+    static unsigned char name[256];
+    HParamBlockRec hpb;
+    OSErr err;
+
+    pstr(name, path);
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.fileParam.ioNamePtr = name;
+    hpb.fileParam.ioVRefNum = vref;
+    err = folder ? PBDirCreateSync(&hpb) : PBHCreateSync(&hpb);
+    if (dir != NULL)
+        *dir = hpb.fileParam.ioDirID;
+    return err;
+}
+
+static OSErr open_path(short vref, const char *path, int rsrc, char perm, short *refnum)
+{
+    static unsigned char name[256];
+    HParamBlockRec hpb;
+    OSErr err;
+
+    pstr(name, path);
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioNamePtr = name;
+    hpb.ioParam.ioVRefNum = vref;
+    hpb.ioParam.ioPermssn = perm;
+    err = rsrc ? PBHOpenRFSync(&hpb) : PBHOpenSync(&hpb);
+    *refnum = hpb.ioParam.ioRefNum;
+    return err;
+}
+
+static OSErr rw(short refnum, int write, short mode, long offset, void *buf, long count,
+                long *actual)
+{
+    ParamBlockRec pb;
+    OSErr err;
+
+    memset(&pb, 0, sizeof(pb));
+    pb.ioParam.ioRefNum = refnum;
+    pb.ioParam.ioBuffer = (Ptr)buf;
+    pb.ioParam.ioReqCount = count;
+    pb.ioParam.ioPosMode = mode;
+    pb.ioParam.ioPosOffset = offset;
+    err = write ? PBWriteSync(&pb) : PBReadSync(&pb);
+    if (actual != NULL)
+        *actual = pb.ioParam.ioActCount;
+    return err;
+}
+
+static OSErr eof_of(short refnum, long *eof)
+{
+    ParamBlockRec pb;
+    OSErr err;
+
+    memset(&pb, 0, sizeof(pb));
+    pb.ioParam.ioRefNum = refnum;
+    err = PBGetEOFSync(&pb);
+    *eof = (long)pb.ioParam.ioMisc;
+    return err;
+}
+
+static OSErr set_eof_to(short refnum, long eof)
+{
+    ParamBlockRec pb;
+
+    memset(&pb, 0, sizeof(pb));
+    pb.ioParam.ioRefNum = refnum;
+    pb.ioParam.ioMisc = (Ptr)eof;
+    return PBSetEOFSync(&pb);
+}
+
+static OSErr close_ref(short refnum)
+{
+    ParamBlockRec pb;
+
+    memset(&pb, 0, sizeof(pb));
+    pb.ioParam.ioRefNum = refnum;
+    return PBCloseSync(&pb);
+}
+
+static OSErr file_info(short vref, const char *path, HParamBlockRec *hpb)
+{
+    static unsigned char name[256];
+
+    pstr(name, path);
+    memset(hpb, 0, sizeof(*hpb));
+    hpb->fileParam.ioNamePtr = name;
+    hpb->fileParam.ioVRefNum = vref;
+    return PBHGetFInfoSync(hpb);
+}
+
+static OSErr path_op(short vref, const char *path, int op)
+{
+    static unsigned char name[256];
+    HParamBlockRec hpb;
+
+    pstr(name, path);
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.fileParam.ioNamePtr = name;
+    hpb.fileParam.ioVRefNum = vref;
+    switch (op) {
+    case 0: return PBHDeleteSync(&hpb);
+    case 1: return PBHSetFLockSync(&hpb);
+    default: return PBHRstFLockSync(&hpb);
+    }
+}
+
+static OSErr rename_path(short vref, const char *path, const char *to)
+{
+    static unsigned char name[256], newname[256];
+    HParamBlockRec hpb;
+
+    pstr(name, path);
+    pstr(newname, to);
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioNamePtr = name;
+    hpb.ioParam.ioVRefNum = vref;
+    hpb.ioParam.ioMisc = (Ptr)newname;
+    return PBHRenameSync(&hpb);
+}
+
+static OSErr move_path(short vref, const char *path, long dest)
+{
+    static unsigned char name[256];
+    CMovePBRec mpb;
+
+    pstr(name, path);
+    memset(&mpb, 0, sizeof(mpb));
+    mpb.ioNamePtr = name;
+    mpb.ioVRefNum = vref;
+    mpb.ioNewDirID = dest;
+    return PBCatMoveSync((CMovePBPtr)&mpb);
+}
+
+static long free_bytes(short vref)
+{
+    HParamBlockRec hpb;
+
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.volumeParam.ioVRefNum = vref;
+    if (PBHGetVInfoSync(&hpb) != noErr)
+        return -1;
+    return (long)hpb.volumeParam.ioVFrBlk * hpb.volumeParam.ioVAlBlkSiz;
+}
+
+static unsigned char pattern(long i) { return (unsigned char)(i * 7 + 3); }
+
+/* Écriture dans l'arène en RAM de MambaTrace : création, écriture, EOF,
+ * permissions, renommage, déplacement, suppression, disque plein. */
+static void write_probes(short vref)
+{
+    static unsigned char big[3000];
+    unsigned char buf[300];
+    HParamBlockRec hpb;
+    CInfoPBRec cpb;
+    long free0, essais, actual = 0, eof, i, j;
+    short ref, ref2;
+    OSErr err, err2, err3;
+    int ok;
+
+    free0 = free_bytes(vref);
+    line("ecriture : %ld octets libres", free0);
+    check(free0 > 60000L, "ecriture espace libre annonce", 0);
+
+    err = make(vref, "Mamba:Brouillon", 0, NULL);
+    err2 = make(vref, "Mamba:brouillon", 0, NULL);
+    err3 = make(vref, "Mamba:" kMambaLongName "s", 0, NULL); /* 32 octets */
+    line("ecriture : Create err=%d doublon=%d 32 octets=%d", err, err2, err3);
+    check(err == noErr && err2 == dupFNErr && err3 == bdNamErr, "ecriture Create, doublon, nom trop long",
+          err);
+
+    err = make(vref, "Mamba:Essais", 1, &essais);
+    err2 = make(vref, "Mamba:Essais:Note", 0, NULL);
+    file_info(vref, "Mamba:Essais:Note", &hpb);
+    hpb.fileParam.ioFlFndrInfo.fdType = 'TEXT';
+    hpb.fileParam.ioFlFndrInfo.fdCreator = 'ttxt';
+    hpb.fileParam.ioDirID = 0;
+    err3 = PBHSetFInfoSync(&hpb);
+    file_info(vref, "Mamba:Essais:Note", &hpb);
+    line("ecriture : DirCreate err=%d dirID=%ld, Create err=%d, SetFInfo err=%d", err, essais, err2,
+         err3);
+    check(err == noErr && essais >= 100 && err2 == noErr && err3 == noErr &&
+              hpb.fileParam.ioFlFndrInfo.fdType == 'TEXT' && hpb.fileParam.ioFlLgLen == 0,
+          "ecriture DirCreate, Create, SetFileInfo", err ? err : err2 ? err2 : err3);
+
+    /* Écriture de 3 000 octets sur plusieurs blocs, relecture, permissions. */
+    for (i = 0; i < (long)sizeof(big); i++)
+        big[i] = pattern(i);
+    err = open_path(vref, "Mamba:Essais:Note", 0, fsRdWrPerm, &ref);
+    err2 = err ? err : rw(ref, 1, fsFromStart, 0, big, sizeof(big), &actual);
+    {
+        short other;
+
+        err3 = open_path(vref, "Mamba:Essais:Note", 0, fsRdWrPerm, &other);
+        ok = err3 == opWrErr && other == ref;
+        err3 = open_path(vref, "Mamba:Essais:Note", 0, fsRdPerm, &ref2);
+        ok = ok && err3 == noErr && ref2 != ref;
+    }
+    memset(buf, 0, sizeof(buf));
+    rw(ref2, 0, fsFromStart, 1000, buf, 100, NULL);
+    for (j = 0; j < 100 && buf[j] == pattern(1000 + j); j++)
+        ;
+    eof_of(ref2, &eof);
+    line("ecriture : Write err=%d %ld octets, second ecrivain refuse=%d, lecteur eof=%ld relu=%ld", err2,
+         actual, ok, eof, j);
+    check(err == noErr && err2 == noErr && actual == 3000 && ok && eof == 3000 && j == 100,
+          "ecriture Write, opWrErr, relecture par un second acces", err ? err : err2);
+    err = rw(ref2, 1, fsFromStart, 0, buf, 1, NULL);
+    check(err == wrPermErr, "ecriture refusee sur l'acces en lecture", err);
+    close_ref(ref2);
+
+    /* SetEOF : raccourcir, rallonger (zéros), Allocate. */
+    err = set_eof_to(ref, 1200);
+    eof_of(ref, &eof);
+    err2 = rw(ref, 0, fsFromStart, 1100, buf, 200, &actual);
+    ok = err == noErr && eof == 1200 && err2 == eofErr && actual == 100;
+    err = set_eof_to(ref, 5000);
+    memset(buf, 0xFF, sizeof(buf));
+    rw(ref, 0, fsFromStart, 1190, buf, 20, NULL);
+    for (j = 0; j < 10 && buf[j] == pattern(1190 + j); j++)
+        ;
+    for (i = 10; i < 20 && buf[i] == 0; i++)
+        ;
+    ok = ok && err == noErr && j == 10 && i == 20;
+    {
+        ParamBlockRec pb;
+
+        memset(&pb, 0, sizeof(pb));
+        pb.ioParam.ioRefNum = ref;
+        pb.ioParam.ioReqCount = 2048;
+        err = PBAllocateSync(&pb);
+        actual = pb.ioParam.ioActCount;
+    }
+    eof_of(ref, &eof);
+    line("ecriture : SetEOF 1200 puis 5000, zeros=%d, Allocate err=%d %ld octets, eof=%ld", i == 20,
+         err, actual, eof);
+    check(ok && err == noErr && actual >= 2048 && eof == 5000, "ecriture SetEOF et Allocate", err);
+
+    /* Après Allocate, une écriture en début de fork ne doit pas libérer les
+     * blocs suivants (défaut constaté avec la carte du Desktop du Finder). */
+    rw(ref, 1, fsFromStart, 4096, big + 4096 - 4096, 100, NULL);
+    rw(ref, 1, fsFromStart, 0, big, 16, NULL);
+    memset(buf, 0, sizeof(buf));
+    err = rw(ref, 0, fsFromStart, 4096, buf, 100, NULL);
+    for (j = 0; j < 100 && buf[j] == pattern(j); j++)
+        ;
+    check(err == noErr && j == 100, "ecriture en tete apres Allocate, donnees suivantes intactes", err);
+    close_ref(ref);
+
+    /* Resource fork, puis tailles des deux forks. */
+    err = open_path(vref, "Mamba:Essais:Note", 1, fsRdWrPerm, &ref);
+    err2 = err ? err : rw(ref, 1, fsFromStart, 0, big, 600, &actual);
+    close_ref(ref);
+    file_info(vref, "Mamba:Essais:Note", &hpb);
+    check(err == noErr && err2 == noErr && hpb.fileParam.ioFlLgLen == 5000 &&
+              hpb.fileParam.ioFlRLgLen == 600,
+          "ecriture resource fork", err ? err : err2);
+
+    /* Renommage (nom accentué), déplacement, refus sur les nœuds fixes. */
+    err = rename_path(vref, "Mamba:Essais:Note", "Notes \x8Et\x8E");
+    err2 = file_info(vref, "Mamba:Essais:Note", &hpb);
+    err3 = file_info(vref, "Mamba:Essais:notes \x8Et\x8E", &hpb);
+    check(err == noErr && err2 == fnfErr && err3 == noErr && hpb.fileParam.ioFlLgLen == 5000,
+          "ecriture Rename (nom accentue)", err ? err : err3);
+    err = move_path(vref, "Mamba:Essais:Notes \x8Et\x8E", 20);
+    err2 = cat_by_name(vref, 0, "Mamba:Dossier:Notes \x8Et\x8E", &cpb);
+    err3 = move_path(vref, "Mamba:Essais", essais);
+    i = move_path(vref, "Mamba:Dossier", essais);
+    j = rename_path(vref, "Mamba:Lisez-moi", "Autre");
+    line("ecriture : CatMove err=%d parent=%ld, dans lui-meme=%d, fixe=%ld, Rename fixe=%ld", err,
+         cpb.hFileInfo.ioFlParID, err3, i, j);
+    check(err == noErr && err2 == noErr && cpb.hFileInfo.ioFlParID == 20 && err3 == badMovErr &&
+              i == fLckdErr && j == fLckdErr,
+          "ecriture CatMove et refus sur les noeuds fixes", err);
+
+    /* Verrouillage d'un fichier créé, puis suppressions. */
+    err = path_op(vref, "Mamba:Brouillon", 1);
+    err2 = open_path(vref, "Mamba:Brouillon", 0, fsRdWrPerm, &ref);
+    err3 = path_op(vref, "Mamba:Brouillon", 0);
+    i = path_op(vref, "Mamba:Brouillon", 2);
+    check(err == noErr && err2 == permErr && err3 == fLckdErr && i == noErr,
+          "ecriture SetFilLock, RstFilLock", err ? err : err2);
+    make(vref, "Mamba:Essais:Reste", 0, NULL);
+    err = path_op(vref, "Mamba:Essais", 0);
+    open_path(vref, "Mamba:Essais:Reste", 0, fsRdWrPerm, &ref);
+    err2 = path_op(vref, "Mamba:Essais:Reste", 0);
+    close_ref(ref);
+    err3 = path_op(vref, "Mamba:Lisez-moi", 0);
+    line("ecriture : Delete dossier non vide=%d, fichier ouvert=%d, fixe=%d", err, err2, err3);
+    check(err == fBsyErr && err2 == fBsyErr && err3 == fLckdErr, "ecriture refus de Delete", err);
+
+    /* Disque plein : écrire jusqu'au refus, sans troncature silencieuse. */
+    make(vref, "Mamba:Plein", 0, NULL);
+    open_path(vref, "Mamba:Plein", 0, fsRdWrPerm, &ref);
+    {
+        long total = 0, before = free_bytes(vref);
+
+        do {
+            err = rw(ref, 1, fsAtMark, 0, big, sizeof(big), &actual);
+            total += actual;
+        } while (err == noErr && total < 200000L);
+        eof_of(ref, &eof);
+        line("ecriture : disque plein err=%d ecrits=%ld libres avant=%ld apres=%ld eof=%ld", err, total,
+             before, free_bytes(vref), eof);
+        check(err == dskFulErr && total == before && free_bytes(vref) == 0 && eof == total,
+              "ecriture disque plein (dskFulErr)", err);
+    }
+    close_ref(ref);
+
+    /* Nettoyage : tout l'espace revient. */
+    err = path_op(vref, "Mamba:Plein", 0);
+    err2 = path_op(vref, "Mamba:Essais:Reste", 0);
+    err3 = path_op(vref, "Mamba:Essais", 0);
+    i = path_op(vref, "Mamba:Dossier:Notes \x8Et\x8E", 0);
+    j = path_op(vref, "Mamba:Brouillon", 0);
+    line("ecriture : nettoyage %d %d %d %ld %ld, libres=%ld", err, err2, err3, i, j, free_bytes(vref));
+    check(err == noErr && err2 == noErr && err3 == noErr && i == noErr && j == noErr &&
+              free_bytes(vref) == free0,
+          "ecriture Delete et espace rendu", err);
+
+    /* Renommage du volume, puis retour. */
+    err = rename_path(vref, "Mamba:", "Serpent");
+    memset(&hpb, 0, sizeof(hpb));
+    {
+        unsigned char vname[32];
+
+        hpb.volumeParam.ioNamePtr = vname;
+        hpb.volumeParam.ioVRefNum = vref;
+        PBHGetVInfoSync(&hpb);
+        ok = vname[0] == 7 && memcmp(vname + 1, "Serpent", 7) == 0;
+    }
+    err2 = rename_path(vref, "Serpent:", "Mamba");
+    check(err == noErr && ok && err2 == noErr, "ecriture Rename du volume", err ? err : err2);
+
+    /* Verrou logiciel par SetVolInfo (bit 15 de ioVAtrb). Comme sous HFS, le
+     * File Manager refuse ensuite tout SetVolInfo (CVFlgs avant l'appel à
+     * l'external file system) : le verrou tombe au prochain montage. */
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.volumeParam.ioVRefNum = vref;
+    PBHGetVInfoSync(&hpb);
+    hpb.volumeParam.ioNamePtr = NULL;
+    hpb.volumeParam.ioVAtrb |= 0x8000;
+    err = PBSetVInfoSync(&hpb);
+    err2 = make(vref, "Mamba:Verrou", 0, NULL);
+    hpb.volumeParam.ioVAtrb &= 0x7FFF;
+    err3 = PBSetVInfoSync(&hpb);
+    line("ecriture : SetVolInfo verrou err=%d, Create=%d, deverrouillage=%d", err, err2, err3);
+    check(err == noErr && err2 == vLckdErr && err3 == vLckdErr,
+          "ecriture verrou logiciel par SetVolInfo (definitif jusqu'au montage)", err ? err : err2);
+}
+
 static void external_probes(void)
 {
     VCB *vcb = external_vcb();
@@ -521,8 +902,7 @@ static void external_probes(void)
         return;
     }
     vref = vcb->vcbVRefNum;
-    log = vcb->vcbFndrInfo[0] == kMambaTraceMagic ? (const MambaTraceLog *)vcb->vcbFndrInfo[1]
-                                                   : NULL;
+    log = trace_log();
     p2c((char *)name, vcb->vcbVN, sizeof(name));
     line("externe vref=%d fsid=%04X drive=%d nom=%s", vref, (unsigned)vcb->vcbFSID,
          vcb->vcbDrvNum, name);
@@ -568,6 +948,7 @@ static void external_probes(void)
     check(err == fnfErr, "fin du dossier GetCatInfo index=4", err);
 
     tree_probes(vref);
+    write_probes(vref);
 
     /* Resource fork du fichier Desktop : fichier de ressources avec 'STR ' 0. */
     memset(&hpb, 0, sizeof(hpb));
@@ -598,13 +979,7 @@ static void external_probes(void)
     hpb.ioParam.ioVRefNum = vref;
     hpb.ioParam.ioPermssn = fsRdWrPerm;
     err = PBHOpenSync(&hpb);
-    check(err == wPrErr, "ouverture en ecriture refusee", err);
-
-    memset(&hpb, 0, sizeof(hpb));
-    hpb.ioParam.ioNamePtr = (StringPtr)"\pNouveau";
-    hpb.ioParam.ioVRefNum = vref;
-    err = PBHCreateSync(&hpb);
-    check(err == wPrErr, "creation refusee", err);
+    check(err == permErr, "ouverture en ecriture d'un fichier verrouille refusee", err);
 
     memset(&hpb, 0, sizeof(hpb));
     hpb.ioParam.ioNamePtr = (StringPtr)"\pLisez-moi";
@@ -776,7 +1151,7 @@ static void external_probes(void)
     pb.ioParam.ioBuffer = (Ptr)buf;
     pb.ioParam.ioReqCount = 1;
     err = PBWriteSync(&pb);
-    check(err == wPrErr, "ecriture refusee", err);
+    check(err == wrPermErr, "ecriture sur un acces en lecture refusee", err);
 
     memset(&hpb, 0, sizeof(hpb));
     hpb.ioParam.ioVRefNum = vref;
@@ -802,20 +1177,19 @@ static void external_probes(void)
 
     /* Coexistence : requête étrangère transmise à l'ancien hook. */
     if (log != NULL) {
-        short before = log->count;
+        short before = log->count + log->lost;
 
         err = foreign_mount();
         line("etranger : MountVol err=%d, reponse journalisee=%d", err,
-             log->count > before ? log->entries[log->count - 1].answer : 0);
-        check(err == extFSErr && log->count == before + 1 &&
-                  log->entries[log->count - 1].answer == 1,
+             logged(log) > before ? last_answer(log) : 0);
+        check(err == extFSErr && logged(log) == before + 1 && last_answer(log) == 1,
               "requete etrangere transmise", err);
     }
 
     /* Uninstall sous un hook chaîné au-dessus : pas d'unhook, MambaTrace reste transparent. */
     {
         long mamba_entry = LM_LONG(kToExtFS), after;
-        short unhooked, before = log != NULL ? log->count : 0;
+        short unhooked, before = log != NULL ? logged(log) : 0;
         ParamBlockRec mpb;
         OSErr mount_err, fe;
 
@@ -832,19 +1206,19 @@ static void external_probes(void)
              err, unhooked, after, mamba_drive_present(), mount_err, fe);
         check(err == noErr && unhooked == 0 && after == (long)test_hook &&
                   !mamba_drive_present() && mount_err == nsDrvErr && fe == extFSErr &&
-                  (log == NULL || log->count == before + 1),
+                  (log == NULL || logged(log) == before + 1),
               "uninstall sous un hook chaine, transmission", err);
 
         /* Le hook de test s'enlève, puis MambaTrace se unhook. */
         LM_LONG(kToExtFS) = mamba_entry;
         err = mamba_uninstall(&unhooked);
         after = LM_LONG(kToExtFS);
-        before = log != NULL ? log->count : 0;
+        before = log != NULL ? logged(log) : 0;
         fe = foreign_mount();
         line("uninstall en tete : err=%d unhook=%d ToExtFS=%08lX etranger=%d", err, unhooked,
              after, fe);
         check(err == noErr && unhooked == 1 && log != NULL && after == log->old_hook &&
-                  fe == extFSErr && log->count == before,
+                  fe == extFSErr && logged(log) == before,
               "uninstall en tete de chaine", err);
     }
 
@@ -913,6 +1287,11 @@ static void probes(void)
         line("sonde MountVol drive=%d (Mamba)", drv->dQDrive);
         err = PBMountVol(&pb);
         line("  err=%d%s", err, err == volOnLinErr ? " (deja monte au demarrage)" : "");
+        /* Comme Standard File (SniffDisk) : HGetVInfo par numéro de drive. */
+        memset(&hpb, 0, sizeof(hpb));
+        hpb.volumeParam.ioVRefNum = drv->dQDrive;
+        line("sonde HGetVInfo drive=%d err=%d atrb=%04X", drv->dQDrive, PBHGetVInfoSync(&hpb),
+             (unsigned)hpb.volumeParam.ioVAtrb);
         if (err == noErr || err == volOnLinErr)
             external_probes();
     }

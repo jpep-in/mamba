@@ -213,7 +213,7 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 - [ ] Étendre à une arborescence témoin et aux opérations nécessaires aux applications choisies.
 - [ ] Vérifier références de volumes/fichiers, working directories, catalogue, recherche, positions et erreurs.
 
-Exécuté en émulation le 16 octobre 2026 : arborescence témoin à deux niveaux, WDCB, chemins, noms MacRoman, fichier de 8 Mo, 33 contrôles et navigation dans le Finder ([détail](notes/interface-externe-system6.md#arborescence-et-noms)). Les cases restent ouvertes : applications choisies, recherche, fichiers ouverts depuis un sous-dossier par une application tierce.
+Exécuté en émulation le 16 octobre 2026 : arborescence témoin à deux niveaux, WDCB, chemins, noms MacRoman, fichier de 8 Mo, 33 contrôles et navigation dans le Finder ([détail](notes/interface-externe-system6.md#arborescence-et-noms)). Les cases restent ouvertes : applications choisies, recherche, fichiers ouverts depuis un sous-dossier par une application tierce. Écriture étudiée sur le volume en mémoire le même jour : contrat des opérations de modification, 51 contrôles, copie, lancement et enregistrement par le vrai Finder et TeachText ([détail](notes/interface-externe-system6.md#écriture-sur-le-volume-en-mémoire)) ; la validation SMB de l'écriture reste en M6.
 - [ ] Tester les chemins synchrones/asynchrones effectivement supportés et leur complétion unique.
 - [ ] Mesurer mémoire résidente, pile, coût des lectures et croissance après montages répétés.
 - [ ] Injecter erreurs et délais artificiels pour préparer la future liaison réseau.
@@ -257,7 +257,7 @@ Exécuté en émulation le 16 octobre 2026 : un `Read` asynchrone terminé 31 ti
 ### M6 — Écriture et métadonnées
 
 - [ ] Choisir et documenter les représentations supportées : AppleDouble et/ou flux nommés, avec matrice serveur.
-- [ ] Implémenter création, modification, renommage et suppression ; examiner les enregistrements par fichier temporaire et remplacement.
+- [ ] Implémenter création, modification, renommage et suppression ; examiner les enregistrements par fichier temporaire et remplacement. Contrat File Manager déjà exercé sur le volume en mémoire de MambaTrace (M2), à reprendre côté SMB.
 - [ ] Définir flush, fermeture et résultat après perte réseau : aucune réussite avant le niveau de confirmation annoncé.
 - [ ] Tester coupures entre mise à jour du data fork, du resource fork et des métadonnées ; documenter les garanties réellement possibles.
 - [ ] Vérifier aller-retour exact des deux forks, type/creator, Finder Info et dates, plus noms MacRoman/Unicode et collisions.

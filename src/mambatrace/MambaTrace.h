@@ -2,9 +2,10 @@
  * Copyright (C) 2026  Jonathan Pepin
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Journal de MambaTrace, lu par MambaTest. Son adresse est publiée dans
- * vcbFndrInfo[1] du volume Mamba, avec la signature dans vcbFndrInfo[0], et
+ * Journal de MambaTrace, lu par MambaTest. Son adresse est rendue par le
+ * Status kMambaCsTraceLog du driver .Mamba (csParam, un long), et publiée
  * dans le long qui précède l'entrée du hook (ToExtFS - 4) pour l'hôte.
+ * vcbFndrInfo reste au Finder, qui y écrit par SetVolInfo.
  * Le drive de MambaTrace se reconnaît à dQFSID = kMambaFSID.
  */
 #ifndef MAMBA_TRACE_H
@@ -13,7 +14,7 @@
 #include <stdint.h>
 
 #define kMambaTraceMagic 0x4D425452L /* 'MBTR' */
-#define kMambaTraceMax 96
+#define kMambaTraceMax 400
 #define kMambaFSID 0x4D4D /* 'MM', dQFSID et vcbFSID */
 
 /* Control du driver .Mamba : uninstall de MambaTrace (volume unmounted). En
@@ -21,6 +22,9 @@
  * à ToExtFS), 0 si un autre hook est chaîné au-dessus : MambaTrace reste alors
  * dans la chaîne et transmet toute requête. Le code reste résident dans les deux cas. */
 #define kMambaCsUninstall 128
+
+/* Status du driver .Mamba : csParam reçoit l'adresse du journal. */
+#define kMambaCsTraceLog 128
 
 typedef struct MambaTraceEntry {
     uint16_t seq;
@@ -47,6 +51,9 @@ typedef struct MambaTraceLog {
     int16_t deferred; /* CmdDone différés (appels Async) */
     int16_t released; /* attentes avec parameter block sorti de la file */
     int16_t queued;   /* réveils avec File Manager occupé : PB mis en FSQueue */
+    int32_t arena;    /* adresses pour l'hôte : arène des forks, */
+    int32_t nodes;    /* table des nœuds (MambaNode), */
+    int32_t next;     /* chaînage des blocs (int16_t par bloc) */
     MambaTraceEntry entries[kMambaTraceMax];
 } MambaTraceLog;
 

@@ -294,46 +294,39 @@ enum {
 };
 
 /* Comptes du VCB, tirés de l'arborescence (plus bas). */
-static int child_count(int32_t dir, int files_only);
-static uint16_t volume_blocks(void);
-static int file_total(int files);
+static void recount(void);
+static const unsigned char *node_by_id_root_name(void);
 
 static void mount(void)
 {
-    static const unsigned char name[] = "\pMamba";
-
     memset(&gVCB, 0, sizeof(gVCB));
     gVCB.qType = 5; /* fsQType */
     /* Signature HFS : le Finder de System 6 traite sinon le volume comme
      * plat (MFS) et ne l'énumère que par GetFileInfo, sans les dossiers. */
     gVCB.vcbSigWord = 0x4244;
-    gVCB.vcbAtrb = 0x8080; /* verrouillé par logiciel et par matériel */
-    /* Taille et dates lues par le Finder (Get Info) : blocs de 512 octets
-     * occupés par les fichiers, aucun libre ; même date que les fichiers. */
-    gVCB.vcbNmAlBlks = volume_blocks();
-    gVCB.vcbFreeBks = 0;
-    gVCB.vcbNmFls = (uint16_t)child_count(kRootDirID, 1);
-    gVCB.vcbNmRtDirs = (uint16_t)(child_count(kRootDirID, 0) - child_count(kRootDirID, 1));
-    gVCB.vcbFilCnt = (int32_t)file_total(1);
-    gVCB.vcbDirCnt = (int32_t)file_total(0) - 1;            /* sans la racine */
+    gVCB.vcbAtrb = 0;      /* déverrouillé : écriture dans l'arène en RAM */
+    /* Taille, espace libre et dates lus par le Finder (Get Info) : blocs de
+     * 512 octets ; recount() les tient à jour après chaque modification. */
     gVCB.vcbCrDate = kMambaWitnessDate;
     gVCB.vcbLsMod = kMambaWitnessDate;
     gVCB.vcbVolBkUp = 0;
     gVCB.vcbAlBlkSiz = 512;
     gVCB.vcbClpSiz = 512;
-    memcpy(gVCB.vcbVN, name, (size_t)name[0] + 1);
+    {
+        const unsigned char *vn = node_by_id_root_name();  /* renommable */
+
+        memcpy(gVCB.vcbVN, vn, (size_t)vn[0] + 1);
+    }
     gVCB.vcbDrvNum = gDriveNum;
     gVCB.vcbDRefNum = gDrive.q.dQRefNum; /* driver .Mamba */
     gVCB.vcbFSID = kMambaFSID;
     gVCB.vcbVRefNum = kMambaVRefNum;
-    /* Repère pour MambaTest : signature et adresse du journal. */
-    gVCB.vcbFndrInfo[0] = kMambaTraceMagic;
-    gVCB.vcbFndrInfo[1] = (LONGINT)&gLog;
+    recount();
     Enqueue((QElemPtr)&gVCB, (QHdrPtr)kVCBQHdr);
     gMounted = 1;
 }
 
-/* ---- Service en lecture seule du volume Mamba (M1) ------------------- */
+/* ---- Service du volume Mamba ------------------------------------------ */
 
 
 
@@ -364,19 +357,26 @@ static int any_open(void)
 }
 
 /*
- * Arborescence du volume, en lecture seule. Chaque nœud porte son CNID
- * (dirID d'un dossier, numéro d'un fichier) et celui de son parent ; les
- * enfants d'un dossier sont énumérés dans l'ordre de la table.
- * - « Desktop », invisible, type FNDR/ERIK : le Finder de System 6 exige ce
- *   fichier sur un volume verrouillé (sinon « Please unlock the disk »), et
- *   juge « à réparer » un fichier de ressources vide. Sa resource fork ne
- *   contient que 'STR ' 0 = « Finder 1.0 », comme un Desktop créé par le
- *   Finder (format : IM I-128 ; voir docs/notes/interface-externe-system6.md).
- * - « Lisez-moi », le témoin de 2 000 octets.
- * - « Dossier » : un nom accentué MacRoman, un nom de 31 octets (limite HFS)
- *   et « Sous-dossier », qui contient « Gros fichier » de 8 Mo, plus gros que
- *   la mémoire d'un Plus.
- * Les noms sont en MacRoman, uniques sans tenir compte de la casse.
+ * Arborescence du volume, en RAM. Chaque nœud porte son CNID (dirID d'un
+ * dossier, numéro d'un fichier), celui de son parent, son nom MacRoman
+ * (Pascal, 31 octets au plus), ses Finder Info (FInfo/DInfo puis
+ * FXInfo/DXInfo, 32 octets) et ses dates ; les enfants d'un dossier sont
+ * énumérés dans l'ordre de la table.
+ *
+ * Nœuds de départ (kSeeds) :
+ * - « Desktop », invisible, type FNDR/ERIK, fichier du Finder ; sa resource
+ *   fork commence par 'STR ' 0 = « Finder 1.0 » (IM I-128) et reste
+ *   modifiable : le Finder y écrit sur un volume déverrouillé.
+ * - « Lisez-moi », le témoin de 2 000 octets ; « Dossier » : un nom accentué
+ *   MacRoman, un nom de 31 octets et « Sous-dossier », qui contient « Gros
+ *   fichier » de 8 Mo. Contenus calculés, fichiers verrouillés, dossiers
+ *   fixes (ni renommés, ni déplacés, ni supprimés).
+ *
+ * Les fichiers créés, et la resource fork du Desktop, vivent dans une arène
+ * de kArenaBlocks blocs de 512 octets allouée au démarrage dans le system
+ * heap : un fork est une chaîne de blocs (gNext), sans compactage. Plafonds
+ * fixes : kMaxNodes nœuds, kArenaBlocks blocs ; au-delà, dirFulErr et
+ * dskFulErr, sans troncature silencieuse.
  */
 enum { kDesktopRsrcSize = 322 };
 
@@ -394,7 +394,8 @@ static const unsigned char kDesktopRsrc[kDesktopRsrcSize] = {
 /* Texte du fichier au nom accentué, en MacRoman (É = $83, é = $8E, à = $88). */
 static const char kSummerText[] = "\x83t\x8E \x88 Cupertino, 1987.\r";
 
-enum { kNone, kWitness, kDesktop, kSummer, kBig };
+/* Contenu d'un fork : calculé (nœuds de départ) ou dans l'arène. */
+enum { kNone, kWitness, kSummer, kBig, kArena };
 
 /* fdFlags/frFlags : fInited, position déjà attribuée ; sans lui, le Finder
  * range lui-même l'icône et ignore fdLocation. */
@@ -403,24 +404,46 @@ enum { kFinderInited = 0x0100 };
 /* frView : présentation de la fenêtre du dossier (valeur constatée sous Snow). */
 enum { kFinderIconView = 0x0100 };
 
+enum { kMaxNodes = 48, kArenaBlocks = 128, kBlock = 512, kNoBlock = -1, kFirstFreeCNID = 100 };
+
+typedef struct MambaFork {
+    int32_t eof;
+    int16_t blocks;             /* blocs alloués dans l'arène */
+    int16_t first;              /* premier bloc, kNoBlock si aucun */
+    uint8_t content;
+} MambaFork;
+
 typedef struct MambaNode {
-    const char *name;           /* MacRoman */
-    int32_t id;                 /* CNID */
+    int32_t id;                 /* CNID ; 0 : case libre */
     int32_t parent;
-    int dir;
-    int32_t data_size;
-    int32_t rsrc_size;
+    uint8_t dir;
+    uint8_t fixed;              /* nœud de départ : verrouillé, ni renommé ni déplacé */
+    unsigned char name[32];     /* Pascal, MacRoman */
+    unsigned char finder[32];   /* FInfo/DInfo puis FXInfo/DXInfo */
+    uint32_t crdate, mddate;
+    MambaFork fork[2];          /* données, ressources */
+} MambaNode;
+
+static MambaNode gNodes[kMaxNodes];
+static char *gArena;
+static int16_t gNext[kArenaBlocks];
+static int16_t gFreeHead = kNoBlock, gFreeCount;
+static int32_t gNextCNID = kFirstFreeCNID;
+
+typedef struct MambaSeed {
+    const char *name;
+    int32_t id, parent;
+    uint8_t dir;
+    int32_t data_size, rsrc_size;
     const char *type_creator;
     uint16_t finder_flags;
     int16_t v, h;               /* icône dans la fenêtre du parent */
-    int content;
-} MambaNode;
+    uint8_t data_content;
+} MambaSeed;
 
-enum { kNodeCount = 8 };
-
-static const MambaNode kNodes[kNodeCount] = {
+static const MambaSeed kSeeds[] = {
     { "Mamba", kRootDirID, 1, 1, 0, 0, NULL, 0, 0, 0, kNone },
-    { "Desktop", 17, kRootDirID, 0, 0, kDesktopRsrcSize, "FNDRERIK", 0x4000, 0, 0, kDesktop },
+    { "Desktop", 17, kRootDirID, 0, 0, kDesktopRsrcSize, "FNDRERIK", 0x4000, 0, 0, kNone },
     { "Dossier", 20, kRootDirID, 1, 0, 0, NULL, 0, 20, 50, kNone },
     { kMambaWitnessName, kWitnessFileNum, kRootDirID, 0, kMambaWitnessSize, 0, "TEXTttxt", 0,
       20, 150, kWitness },
@@ -431,35 +454,197 @@ static const MambaNode kNodes[kNodeCount] = {
     { "Gros fichier", 24, 22, 0, kMambaBigSize, 0, "BINA????", 0, 20, 50, kBig },
 };
 
-/* Nombre de fichiers (files = 1) ou de dossiers, racine comprise. */
-static int file_total(int files)
-{
-    int i, n = 0;
+enum { kSeedCount = sizeof(kSeeds) / sizeof(kSeeds[0]) };
 
-    for (i = 0; i < kNodeCount; i++)
-        if (kNodes[i].dir != files)
-            n++;
-    return n;
+/* Nom de la racine, donc du volume, une fois les nœuds initialisés. */
+static MambaNode *node_by_id(int32_t id);
+
+static const unsigned char *node_by_id_root_name(void)
+{
+    MambaNode *root = node_by_id(kRootDirID);
+
+    return root != NULL ? root->name : NULL;
 }
+
+static uint32_t now(void) { return *(volatile uint32_t *)0x20C; } /* Time */
 
 static int32_t phys(int32_t size) { return (size + 511) & ~511L; }
 
-/* Blocs de 512 octets occupés par les deux forks de tous les fichiers. */
-static uint16_t volume_blocks(void)
-{
-    int32_t n = 0;
-    int i;
+/* ---- Arène ----------------------------------------------------------- */
 
-    for (i = 0; i < kNodeCount; i++)
-        n += (phys(kNodes[i].data_size) + phys(kNodes[i].rsrc_size)) / 512;
-    return (uint16_t)n;
+static void arena_init(void)
+{
+    int16_t i;
+
+    for (i = 0; i < kArenaBlocks; i++)
+        gNext[i] = (int16_t)(i + 1 < kArenaBlocks ? i + 1 : kNoBlock);
+    gFreeHead = 0;
+    gFreeCount = kArenaBlocks;
 }
 
-static unsigned char file_byte(const MambaNode *n, int rsrc, int32_t i)
+/* n-ième bloc d'un fork (n < blocks). */
+static int16_t fork_block(const MambaFork *f, int32_t n)
 {
-    if (rsrc)
-        return n->content == kDesktop ? kDesktopRsrc[i] : 0;
-    switch (n->content) {
+    int16_t b = f->first;
+
+    while (n-- > 0 && b != kNoBlock)
+        b = gNext[b];
+    return b;
+}
+
+/* Ajuste le nombre de blocs d'un fork de l'arène ; 0 si la place manque
+ * (rien n'est alors changé). */
+static int fork_set_blocks(MambaFork *f, int32_t want)
+{
+    if (want > f->blocks) {
+        int16_t last = f->blocks > 0 ? fork_block(f, f->blocks - 1) : kNoBlock;
+
+        if (want - f->blocks > gFreeCount)
+            return 0;
+        while (f->blocks < want) {
+            int16_t b = gFreeHead;
+
+            gFreeHead = gNext[b];
+            gFreeCount--;
+            gNext[b] = kNoBlock;
+            memset(gArena + (int32_t)b * kBlock, 0, kBlock);
+            if (last == kNoBlock)
+                f->first = b;
+            else
+                gNext[last] = b;
+            last = b;
+            f->blocks++;
+        }
+    } else if (want < f->blocks) {
+        int16_t keep = want > 0 ? fork_block(f, want - 1) : kNoBlock;
+        int16_t b = keep == kNoBlock ? f->first : gNext[keep];
+
+        if (keep == kNoBlock)
+            f->first = kNoBlock;
+        else
+            gNext[keep] = kNoBlock;
+        while (b != kNoBlock) {
+            int16_t next = gNext[b];
+
+            gNext[b] = gFreeHead;
+            gFreeHead = b;
+            gFreeCount++;
+            b = next;
+        }
+        f->blocks = (int16_t)want;
+    }
+    return 1;
+}
+
+/* Copie entre un fork de l'arène et un tampon (write = 1 : vers le fork). */
+static void fork_copy(MambaFork *f, int32_t pos, unsigned char *buf, int32_t n, int write)
+{
+    int16_t b = fork_block(f, pos / kBlock);
+    int32_t off = pos % kBlock;
+
+    while (n > 0 && b != kNoBlock) {
+        int32_t chunk = kBlock - off < n ? kBlock - off : n;
+        char *p = gArena + (int32_t)b * kBlock + off;
+
+        if (write)
+            memcpy(p, buf, (size_t)chunk);
+        else
+            memcpy(buf, p, (size_t)chunk);
+        buf += chunk;
+        n -= chunk;
+        off = 0;
+        b = gNext[b];
+    }
+}
+
+static int32_t fork_phys(const MambaFork *f)
+{
+    return f->content == kArena ? (int32_t)f->blocks * kBlock : phys(f->eof);
+}
+
+/* ---- Nœuds ----------------------------------------------------------- */
+
+static MambaNode *node_by_id(int32_t id)
+{
+    int i;
+
+    for (i = 0; i < kMaxNodes; i++)
+        if (gNodes[i].id == id && id != 0)
+            return &gNodes[i];
+    return NULL;
+}
+
+static MambaNode *node_alloc(void)
+{
+    int i;
+
+    for (i = 0; i < kMaxNodes; i++)
+        if (gNodes[i].id == 0) {
+            memset(&gNodes[i], 0, sizeof(gNodes[i]));
+            gNodes[i].fork[0].first = gNodes[i].fork[1].first = kNoBlock;
+            gNodes[i].fork[0].content = gNodes[i].fork[1].content = kArena;
+            return &gNodes[i];
+        }
+    return NULL;
+}
+
+static void set_name(MambaNode *n, const unsigned char *s, int len)
+{
+    n->name[0] = (unsigned char)len;
+    memcpy(n->name + 1, s, (size_t)len);
+}
+
+/* Nœuds de départ, puis Desktop recopié dans l'arène. */
+static void nodes_init(void)
+{
+    int i;
+
+    for (i = 0; i < kSeedCount; i++) {
+        const MambaSeed *s = &kSeeds[i];
+        MambaNode *n = node_alloc();
+
+        n->id = s->id;
+        n->parent = s->parent;
+        n->dir = s->dir;
+        n->fixed = s->id != 17;                             /* Desktop modifiable */
+        set_name(n, (const unsigned char *)s->name, (int)strlen(s->name));
+        n->crdate = n->mddate = kMambaWitnessDate;
+        if (s->dir) {
+            if (s->id != kRootDirID) {
+                /* DInfo : frRect, décalé selon la profondeur, frFlags,
+                 * frLocation, frView. */
+                int16_t d = (int16_t)(s->id == 20 ? 0 : 30);
+
+                wr16((char *)n->finder + 0, (int16_t)(80 + d));
+                wr16((char *)n->finder + 2, (int16_t)(60 + d));
+                wr16((char *)n->finder + 4, (int16_t)(270 + d));
+                wr16((char *)n->finder + 6, (int16_t)(400 + d));
+                wr16((char *)n->finder + 8, kFinderInited);
+                wr16((char *)n->finder + 10, s->v);
+                wr16((char *)n->finder + 12, s->h);
+                wr16((char *)n->finder + 14, kFinderIconView);
+            }
+            continue;
+        }
+        memcpy(n->finder, s->type_creator, 8);              /* FInfo */
+        wr16((char *)n->finder + 8, (int16_t)(s->finder_flags | kFinderInited));
+        wr16((char *)n->finder + 10, s->v);
+        wr16((char *)n->finder + 12, s->h);
+        n->fork[0].content = s->data_content;
+        n->fork[0].eof = s->data_size;
+        n->fork[1].content = kNone;
+        if (s->id == 17) {
+            n->fork[0].content = n->fork[1].content = kArena;
+            fork_set_blocks(&n->fork[1], phys(kDesktopRsrcSize) / kBlock);
+            fork_copy(&n->fork[1], 0, (unsigned char *)kDesktopRsrc, kDesktopRsrcSize, 1);
+            n->fork[1].eof = kDesktopRsrcSize;
+        }
+    }
+}
+
+static unsigned char generated_byte(uint8_t content, int32_t i)
+{
+    switch (content) {
     case kWitness: return mamba_witness_byte(i);
     case kSummer: return (unsigned char)kSummerText[i];
     case kBig: return mamba_big_byte(i);
@@ -467,35 +652,60 @@ static unsigned char file_byte(const MambaNode *n, int rsrc, int32_t i)
     return 0;
 }
 
-static const MambaNode *node_by_id(int32_t id)
-{
-    int i;
-
-    for (i = 0; i < kNodeCount; i++)
-        if (kNodes[i].id == id)
-            return &kNodes[i];
-    return NULL;
-}
-
 /* Enfants d'un dossier ; files_only pour GetFileInfo, qui ne voit pas les dossiers. */
 static int child_count(int32_t dir, int files_only)
 {
     int i, n = 0;
 
-    for (i = 1; i < kNodeCount; i++)
-        if (kNodes[i].parent == dir && !(files_only && kNodes[i].dir))
+    for (i = 0; i < kMaxNodes; i++)
+        if (gNodes[i].id != 0 && gNodes[i].id != kRootDirID && gNodes[i].parent == dir &&
+            !(files_only && gNodes[i].dir))
             n++;
     return n;
 }
 
-static const MambaNode *child_at(int32_t dir, int index, int files_only)
+static MambaNode *child_at(int32_t dir, int index, int files_only)
 {
     int i;
 
-    for (i = 1; i < kNodeCount; i++)
-        if (kNodes[i].parent == dir && !(files_only && kNodes[i].dir) && --index == 0)
-            return &kNodes[i];
+    for (i = 0; i < kMaxNodes; i++)
+        if (gNodes[i].id != 0 && gNodes[i].id != kRootDirID && gNodes[i].parent == dir &&
+            !(files_only && gNodes[i].dir) && --index == 0)
+            return &gNodes[i];
     return NULL;
+}
+
+/* Comptes du VCB : fichiers et dossiers de la racine, totaux, blocs. */
+static void recount(void)
+{
+    int32_t used = 0, files = 0, dirs = 0;
+    int i;
+
+    for (i = 0; i < kMaxNodes; i++) {
+        MambaNode *n = &gNodes[i];
+
+        if (n->id == 0 || n->id == kRootDirID)
+            continue;
+        if (n->dir)
+            dirs++;
+        else
+            files++;
+        if (n->fork[0].content != kArena)
+            used += phys(n->fork[0].eof) / kBlock;
+    }
+    gVCB.vcbNmAlBlks = (uint16_t)(used + kArenaBlocks);
+    gVCB.vcbFreeBks = (uint16_t)gFreeCount;
+    gVCB.vcbNmFls = (uint16_t)child_count(kRootDirID, 1);
+    gVCB.vcbNmRtDirs = (uint16_t)(child_count(kRootDirID, 0) - child_count(kRootDirID, 1));
+    gVCB.vcbFilCnt = files;
+    gVCB.vcbDirCnt = dirs;
+    gVCB.vcbNxtCNID = gNextCNID;
+}
+
+static void touch(MambaNode *n)
+{
+    n->mddate = now();
+    gVCB.vcbLsMod = n->mddate;
 }
 
 /* Majuscule MacRoman, accents conservés (comme la comparaison HFS : casse
@@ -518,20 +728,25 @@ static unsigned char fold(unsigned char c)
     return c;
 }
 
-static const MambaNode *child_by_name(int32_t dir, const unsigned char *s, int len)
+static int same_name(const unsigned char *pname, const unsigned char *s, int len)
 {
-    int i, j;
+    int j;
 
-    for (i = 1; i < kNodeCount; i++) {
-        const unsigned char *w = (const unsigned char *)kNodes[i].name;
+    if (pname[0] != len)
+        return 0;
+    for (j = 0; j < len && fold(s[j]) == fold(pname[j + 1]); j++)
+        ;
+    return j == len;
+}
 
-        if (kNodes[i].parent != dir || (int)strlen((const char *)w) != len)
-            continue;
-        for (j = 0; j < len && fold(s[j]) == fold(w[j]); j++)
-            ;
-        if (j == len)
-            return &kNodes[i];
-    }
+static MambaNode *child_by_name(int32_t dir, const unsigned char *s, int len)
+{
+    int i;
+
+    for (i = 0; i < kMaxNodes; i++)
+        if (gNodes[i].id != 0 && gNodes[i].id != kRootDirID && gNodes[i].parent == dir &&
+            same_name(gNodes[i].name, s, len))
+            return &gNodes[i];
     return NULL;
 }
 
@@ -569,15 +784,17 @@ static int32_t base_dir(const char *pb, int hfs)
 }
 
 /*
- * Résout ioNamePtr depuis le dossier de départ : nom simple, chemin relatif
+ * Résout un chemin depuis le dossier de départ : nom simple, chemin relatif
  * (« :a:b », « :: » pour le parent) ou complet (« Mamba:a:b », dont le premier
  * élément, le volume, a déjà servi au File Manager pour choisir ReqstVol).
  * Élément de plus de 31 octets : bdNamErr. Le nom n'est jamais tronqué.
+ * Avec leaf non nul, s'arrête avant le dernier élément : *out reçoit le
+ * dossier parent et *leaf, *leaf_len le nom à créer ou à chercher.
  */
-static short resolve(const char *pb, int hfs, const MambaNode **out)
+static short resolve_path(const unsigned char *name, int32_t start, MambaNode **out,
+                          const unsigned char **leaf, int *leaf_len)
 {
-    const unsigned char *name = (const unsigned char *)rd32(pb + 18);
-    const MambaNode *cur = node_by_id(base_dir(pb, hfs));
+    MambaNode *cur = node_by_id(start);
     int n, i = 1;
 
     if (cur == NULL || !cur->dir)
@@ -589,28 +806,39 @@ static short resolve(const char *pb, int hfs, const MambaNode **out)
         for (j = 1; j <= n && name[j] != ':'; j++)
             ;
         if (j <= n) {                                       /* chemin complet */
-            cur = &kNodes[0];
+            cur = node_by_id(kRootDirID);
             i = j + 1;
         }
     } else if (n > 0) {
         i = 2;                                              /* chemin relatif */
     }
+    if (leaf != NULL) {
+        *leaf = NULL;
+        *leaf_len = 0;
+    }
     while (i <= n) {
-        int start = i, len;
+        int start_i = i, len;
 
         while (i <= n && name[i] != ':')
             i++;
-        len = i - start;
+        len = i - start_i;
+        if (leaf != NULL && i > n && len > 0) {             /* dernier élément */
+            if (len > 31)
+                return bdNamErr;
+            *leaf = name + start_i;
+            *leaf_len = len;
+            break;
+        }
         if (len == 0) {                                     /* « :: » : parent */
             if (cur->id == kRootDirID)
                 return dirNFErr;
             cur = node_by_id(cur->parent);
         } else {
-            const MambaNode *c;
+            MambaNode *c;
 
             if (len > 31)
                 return bdNamErr;
-            c = child_by_name(cur->id, name + start, len);
+            c = child_by_name(cur->id, name + start_i, len);
             if (c == NULL)
                 return i > n ? fnfErr : dirNFErr;
             cur = c;
@@ -625,16 +853,22 @@ static short resolve(const char *pb, int hfs, const MambaNode **out)
     return noErr;
 }
 
-static void put_name(char *pb, const char *s)
+static short resolve(const char *pb, int hfs, MambaNode **out)
+{
+    return resolve_path((const unsigned char *)rd32(pb + 18), base_dir(pb, hfs), out, NULL, NULL);
+}
+
+static void put_name(char *pb, const unsigned char *pname)
 {
     unsigned char *out = (unsigned char *)rd32(pb + 18);
-    size_t n = strlen(s);
 
-    if (out != NULL) {
-        out[0] = (unsigned char)n;
-        memcpy(out + 1, s, n);
-    }
+    if (out != NULL)
+        memcpy(out, pname, (size_t)pname[0] + 1);
 }
+
+/* ---- FCB ------------------------------------------------------------- */
+
+enum { kFCBWrite = 0x01, kFCBRsrc = 0x02, kFCBDirty = 0x80 };
 
 static int16_t open_refnum(int32_t num)
 {
@@ -647,30 +881,73 @@ static int16_t open_refnum(int32_t num)
     return 0;
 }
 
+/* Premier FCB ouvert en écriture sur ce fork, ou 0. */
+static int16_t writer_refnum(int32_t num, int rsrc)
+{
+    char *base = fcb_base();
+    int16_t len = rd16(base), step = rd16((char *)kFSFCBLen), off;
+
+    for (off = 2; off + step <= len; off += step)
+        if (rd32(base + off) == num && rd32(base + off + 20) == (int32_t)&gVCB &&
+            ((base[off + 4] & kFCBRsrc) != 0) == rsrc && (base[off + 4] & kFCBWrite))
+            return off;
+    return 0;
+}
+
+/* Tous les FCB d'un fork reprennent sa longueur logique et physique
+ * (comme AdjEOF dans HFS). */
+static void sync_fcbs(const MambaNode *n, int rsrc)
+{
+    char *base = fcb_base();
+    int16_t len = rd16(base), step = rd16((char *)kFSFCBLen), off;
+    const MambaFork *f = &n->fork[rsrc];
+
+    for (off = 2; off + step <= len; off += step) {
+        char *fcb = base + off;
+
+        if (rd32(fcb) != n->id || rd32(fcb + 20) != (int32_t)&gVCB ||
+            ((fcb[4] & kFCBRsrc) != 0) != rsrc)
+            continue;
+        wr32(fcb + 8, f->eof);                              /* fcbEOF */
+        wr32(fcb + 12, fork_phys(f));                       /* fcbPLen */
+        if (rd32(fcb + 16) > f->eof)
+            wr32(fcb + 16, f->eof);                         /* fcbCrPs */
+        fcb[62] = (char)n->name[0];                         /* fcbCName */
+        memcpy(fcb + 63, n->name + 1, n->name[0]);
+        wr32(fcb + 58, n->parent);                          /* fcbDirID */
+    }
+}
+
+static int node_open(const MambaNode *n)
+{
+    return open_refnum(n->id) != 0;
+}
+
+static short writable(void);
+
+/* ---- Informations ---------------------------------------------------- */
+
 /* Champs communs à GetFileInfo (bloc de 80 octets) et GetCatInfo (IM IV-122, IV-155). */
 static void fill_file(char *pb, const MambaNode *n, int catalog)
 {
     int16_t refnum = open_refnum(n->id);
 
     wr16(pb + 24, refnum);                                  /* ioFRefNum */
-    pb[30] = (char)(0x01 | (refnum ? 0x80 : 0));            /* verrouillé, ouvert */
-    memset(pb + 32, 0, 16);                                 /* ioFlFndrInfo */
-    memcpy(pb + 32, n->type_creator, 8);
-    wr16(pb + 40, (int16_t)(n->finder_flags | kFinderInited)); /* fdFlags */
-    wr16(pb + 42, n->v);                                    /* fdLocation */
-    wr16(pb + 44, n->h);
+    pb[30] = (char)((n->fixed ? 0x01 : 0) | (refnum ? 0x80 : 0)); /* verrouillé, ouvert */
+    pb[31] = 0;                                             /* ioACUser, voir fill_dir */
+    memcpy(pb + 32, n->finder, 16);                         /* ioFlFndrInfo */
     wr32(pb + 48, n->id);                                   /* ioFlNum / ioDirID */
     wr16(pb + 52, 0);
-    wr32(pb + 54, n->data_size);                            /* ioFlLgLen */
-    wr32(pb + 58, phys(n->data_size));
+    wr32(pb + 54, n->fork[0].eof);                          /* ioFlLgLen */
+    wr32(pb + 58, fork_phys(&n->fork[0]));
     wr16(pb + 62, 0);
-    wr32(pb + 64, n->rsrc_size);                            /* ioFlRLgLen */
-    wr32(pb + 68, phys(n->rsrc_size));
-    wr32(pb + 72, (int32_t)kMambaWitnessDate);
-    wr32(pb + 76, (int32_t)kMambaWitnessDate);
+    wr32(pb + 64, n->fork[1].eof);                          /* ioFlRLgLen */
+    wr32(pb + 68, fork_phys(&n->fork[1]));
+    wr32(pb + 72, (int32_t)n->crdate);
+    wr32(pb + 76, (int32_t)n->mddate);
     if (catalog) {
         wr32(pb + 80, 0);
-        memset(pb + 84, 0, 16);                             /* ioFlXFndrInfo */
+        memcpy(pb + 84, n->finder + 16, 16);                /* ioFlXFndrInfo */
         wr32(pb + 100, n->parent);                          /* ioFlParID */
         wr32(pb + 104, 0);
     }
@@ -679,28 +956,19 @@ static void fill_file(char *pb, const MambaNode *n, int catalog)
 static void fill_dir(char *pb, const MambaNode *n)
 {
     pb[30] = 0x10;                                          /* dossier */
-    memset(pb + 32, 0, 16);                                 /* ioDrUsrWds (DInfo) */
-    if (n->id != kRootDirID) {
-        /* frRect : fenêtre du dossier, décalée selon sa profondeur. */
-        int16_t d = (int16_t)(n->id == 20 ? 0 : 30);
-
-        wr16(pb + 32, (int16_t)(80 + d));
-        wr16(pb + 34, (int16_t)(60 + d));
-        wr16(pb + 36, (int16_t)(270 + d));
-        wr16(pb + 38, (int16_t)(400 + d));
-        wr16(pb + 40, kFinderInited);                       /* frFlags */
-        wr16(pb + 42, n->v);                                /* frLocation */
-        wr16(pb + 44, n->h);
-        wr16(pb + 46, kFinderIconView);                     /* frView */
-    }
+    /* ioACUser (IM V-390) : privilèges AppleShare de l'utilisateur, lus par
+     * Standard File sur un volume externe ; 0 = tous les droits. Laissé tel
+     * quel, l'octet de l'appelant peut interdire l'écriture. */
+    pb[31] = 0;
+    memcpy(pb + 32, n->finder, 16);                         /* ioDrUsrWds (DInfo) */
     wr32(pb + 48, n->id);                                   /* ioDrDirID */
     wr16(pb + 52, (int16_t)child_count(n->id, 0));          /* ioDrNmFls : valence */
     memset(pb + 54, 0, 18);
-    wr32(pb + 72, (int32_t)kMambaWitnessDate);
-    wr32(pb + 76, (int32_t)kMambaWitnessDate);
+    wr32(pb + 72, (int32_t)n->crdate);
+    wr32(pb + 76, (int32_t)n->mddate);
     wr32(pb + 80, 0);
-    memset(pb + 84, 0, 16);
-    wr32(pb + 100, n->parent);                              /* ioDrParID */
+    memcpy(pb + 84, n->finder + 16, 16);                    /* ioDrFndrInfo (DXInfo) */
+    wr32(pb + 100, n->id == kRootDirID ? 1 : n->parent);    /* ioDrParID */
 }
 
 /* GetCatInfo (IM IV-155) : index < 0, le dossier ioDirID lui-même ; index > 0,
@@ -708,7 +976,7 @@ static void fill_dir(char *pb, const MambaNode *n)
 static short get_cat_info(char *pb)
 {
     int16_t index = rd16(pb + 28);
-    const MambaNode *n;
+    MambaNode *n;
     short err;
 
     if (index < 0) {
@@ -739,7 +1007,7 @@ static short get_file_info(char *pb)
 {
     int hfs = (rd16(pb + 6) & kHFSBit) != 0;
     int16_t index = rd16(pb + 28);
-    const MambaNode *n;
+    MambaNode *n;
     short err;
 
     if (index > 0) {
@@ -758,13 +1026,281 @@ static short get_file_info(char *pb)
     return noErr;
 }
 
+/* SetFileInfo : FInfo et dates. Permis sur un fichier verrouillé, comme les
+ * positions d'icônes que le Finder y enregistre. */
+static short set_file_info(char *pb)
+{
+    int hfs = (rd16(pb + 6) & kHFSBit) != 0;
+    MambaNode *n;
+    short err;
+
+    if ((err = writable()) != noErr)
+        return err;
+    if ((err = resolve(pb, hfs, &n)) != noErr)
+        return err;
+    if (n->dir)
+        return fnfErr;
+    memcpy(n->finder, pb + 32, 16);
+    n->crdate = (uint32_t)rd32(pb + 72);
+    n->mddate = (uint32_t)rd32(pb + 76);
+    gVCB.vcbLsMod = now();
+    return noErr;
+}
+
+/* SetCatInfo : Finder Info complètes et dates, fichier ou dossier. */
+static short set_cat_info(char *pb)
+{
+    MambaNode *n;
+    short err;
+
+    if ((err = writable()) != noErr)
+        return err;
+    if ((err = resolve(pb, 1, &n)) != noErr)
+        return err;
+    memcpy(n->finder, pb + 32, 16);
+    memcpy(n->finder + 16, pb + 84, 16);
+    n->crdate = (uint32_t)rd32(pb + 72);
+    n->mddate = (uint32_t)rd32(pb + 76);
+    gVCB.vcbLsMod = now();
+    return noErr;
+}
+
+/* Volume modifiable (TFSVOL.a, CVFlgs) : verrou logiciel, vLckdErr ; verrou
+ * matériel, wPrErr. */
+static short writable(void)
+{
+    if (gVCB.vcbAtrb & 0x8000)
+        return vLckdErr;
+    if (gVCB.vcbAtrb & 0x0080)
+        return wPrErr;
+    return noErr;
+}
+
+/*
+ * SetVolInfo (TFSVOL.a) : pour un volume externe, le File Manager rend
+ * extFSErr avant de toucher au VCB (ExtOffLinCk) ; on fait ce que fait HFS :
+ * dates, verrou logiciel seul, clump size, sauvegarde, numéro de séquence,
+ * vcbFndrInfo (32 octets) et nom, coupé au premier « : » et à 27 octets.
+ */
+static short set_vol_info(char *pb)
+{
+    const unsigned char *name = (const unsigned char *)rd32(pb + 18);
+    MambaNode *root = node_by_id(kRootDirID);
+    short err = writable();
+
+    if (err != noErr && err != vLckdErr)                    /* déverrouiller reste permis */
+        return err;
+    gVCB.vcbCrDate = (uint32_t)rd32(pb + 30);
+    gVCB.vcbLsMod = (uint32_t)rd32(pb + 34);
+    gVCB.vcbAtrb = (uint16_t)((gVCB.vcbAtrb & 0x7FFF) | (rd16(pb + 38) & 0x8000));
+    gVCB.vcbClpSiz = rd32(pb + 52);
+    gVCB.vcbVolBkUp = (uint32_t)rd32(pb + 72);
+    gVCB.vcbVSeqNum = rd16(pb + 76);
+    memcpy(gVCB.vcbFndrInfo, pb + 90, 32);
+    if (name != NULL && name[0] > 0) {
+        int len = 0;
+
+        while (len < name[0] && len < 27 && name[len + 1] != ':')
+            len++;
+        if (len > 0) {
+            set_name(root, name + 1, len);
+            memcpy(gVCB.vcbVN, root->name, (size_t)len + 1);
+        }
+    }
+    return noErr;
+}
+
+/* ---- Création, suppression, renommage, déplacement ------------------- */
+
+static short check_leaf(const unsigned char *leaf, int len)
+{
+    int i;
+
+    if (leaf == NULL || len == 0 || len > 31)
+        return bdNamErr;
+    for (i = 0; i < len; i++)
+        if (leaf[i] == ':')
+            return bdNamErr;
+    return noErr;
+}
+
+/* Create et DirCreate (TFSDIR1.a, CreateCN) : nom existant, dupFNErr. */
+static short create_node(char *pb, int dir)
+{
+    int hfs = dir || (rd16(pb + 6) & kHFSBit) != 0;
+    const unsigned char *leaf;
+    int len;
+    MambaNode *parent, *n;
+    short err;
+
+    if ((err = writable()) != noErr)
+        return err;
+    err = resolve_path((const unsigned char *)rd32(pb + 18), base_dir(pb, hfs), &parent, &leaf,
+                       &len);
+    if (err != noErr)
+        return err;
+    if ((err = check_leaf(leaf, len)) != noErr)
+        return err;
+    if (child_by_name(parent->id, leaf, len) != NULL)
+        return dupFNErr;
+    if ((n = node_alloc()) == NULL)
+        return dirFulErr;
+    n->id = gNextCNID++;
+    n->parent = parent->id;
+    n->dir = (uint8_t)dir;
+    set_name(n, leaf, len);
+    n->crdate = n->mddate = now();
+    touch(parent);
+    if (dir)
+        wr32(pb + 48, n->id);                               /* ioDirID */
+    recount();
+    return noErr;
+}
+
+static short delete_node(char *pb)
+{
+    int hfs = (rd16(pb + 6) & kHFSBit) != 0;
+    MambaNode *n, *parent;
+    short err;
+
+    if ((err = writable()) != noErr)
+        return err;
+    if ((err = resolve(pb, hfs, &n)) != noErr)
+        return err;
+    if (n->id == kRootDirID || n->fixed)
+        return fLckdErr;
+    if (n->dir ? child_count(n->id, 0) != 0 : node_open(n))
+        return fBsyErr;
+    fork_set_blocks(&n->fork[0], 0);
+    fork_set_blocks(&n->fork[1], 0);
+    parent = node_by_id(n->parent);
+    n->id = 0;
+    if (parent != NULL)
+        touch(parent);
+    recount();
+    return noErr;
+}
+
+/* Rename (IM II-105) : nouveau nom dans ioMisc ; sur la racine, le volume. */
+static short rename_node(char *pb)
+{
+    int hfs = (rd16(pb + 6) & kHFSBit) != 0;
+    const unsigned char *newname = (const unsigned char *)rd32(pb + 28);
+    const unsigned char *leaf;
+    MambaNode *n, *other;
+    int len, j;
+    short err;
+
+    if ((err = writable()) != noErr)
+        return err;
+    if ((err = resolve(pb, hfs, &n)) != noErr)
+        return err;
+    if (newname == NULL)
+        return bdNamErr;
+    /* Dernier élément du nouveau nom (« Mamba:Nouveau » ou « Nouveau: »). */
+    len = newname[0];
+    while (len > 0 && newname[len] == ':')
+        len--;
+    for (j = len; j > 0 && newname[j] != ':'; j--)
+        ;
+    leaf = newname + j + 1;
+    len -= j;
+    if (n->id == kRootDirID) {
+        if (len == 0 || len > 27)
+            return bdNamErr;
+        set_name(n, leaf, len);
+        memcpy(gVCB.vcbVN, n->name, (size_t)len + 1);
+        gVCB.vcbLsMod = now();
+        return noErr;
+    }
+    if ((err = check_leaf(leaf, len)) != noErr)
+        return err;
+    if (n->fixed)
+        return fLckdErr;
+    other = child_by_name(n->parent, leaf, len);
+    if (other != NULL && other != n)
+        return dupFNErr;
+    set_name(n, leaf, len);
+    if (!n->dir) {
+        sync_fcbs(n, 0);
+        sync_fcbs(n, 1);
+    }
+    touch(node_by_id(n->parent));
+    return noErr;
+}
+
+/* CatMove (IM IV-158) : ioNewName (28) et ioNewDirID (36) désignent le
+ * dossier de destination ; refus de déplacer un dossier dans sa descendance. */
+static short cat_move(char *pb)
+{
+    MambaNode *n, *dest, *p;
+    short err;
+
+    if ((err = writable()) != noErr)
+        return err;
+    if ((err = resolve(pb, 1, &n)) != noErr)
+        return err;
+    err = resolve_path((const unsigned char *)rd32(pb + 28),
+                       rd32(pb + 36) != 0 ? rd32(pb + 36) : kRootDirID, &dest, NULL, NULL);
+    if (err != noErr)
+        return err == fnfErr ? dirNFErr : err;
+    if (!dest->dir)
+        return dirNFErr;
+    if (n->id == kRootDirID || n->fixed)
+        return fLckdErr;
+    for (p = dest; p != NULL && p->id != kRootDirID; p = node_by_id(p->parent))
+        if (p == n)
+            return badMovErr;
+    if (child_by_name(dest->id, n->name + 1, n->name[0]) != NULL)
+        return dupFNErr;
+    touch(node_by_id(n->parent));
+    n->parent = dest->id;
+    touch(dest);
+    if (!n->dir) {
+        sync_fcbs(n, 0);
+        sync_fcbs(n, 1);
+    }
+    recount();
+    return noErr;
+}
+
+/* SetFilLock, RstFilLock : sur les fichiers créés ; les nœuds de départ
+ * restent verrouillés. */
+static short set_lock(char *pb, int lock)
+{
+    int hfs = (rd16(pb + 6) & kHFSBit) != 0;
+    MambaNode *n;
+    short err;
+
+    if ((err = writable()) != noErr)
+        return err;
+    if ((err = resolve(pb, hfs, &n)) != noErr)
+        return err;
+    if (n->dir)
+        return fnfErr;
+    if (n->id <= 24)                                        /* nœud de départ */
+        return lock ? noErr : fLckdErr;
+    n->fixed = (uint8_t)lock;
+    touch(n);
+    return noErr;
+}
+
+/* ---- Ouverture, lecture, écriture ------------------------------------ */
+
+/*
+ * Open, OpenRF (TFSDIR1.a, PermssnChk) : lecture (1) toujours accordée ;
+ * fichier verrouillé, lecture seule pour ioPermssn 0, permErr sinon ; un
+ * second écrivain sur le même fork reçoit opWrErr et le refnum du premier
+ * (ioPermssn 0 : lecture seule). L'écriture partagée (fsRdWrShPerm) n'est
+ * accordée que s'il n'y a pas d'autre écrivain.
+ */
 static short open_file(char *pb, int rsrc, char *f)
 {
     int16_t step = rd16((char *)kFSFCBLen);
     unsigned char perm = (unsigned char)pb[27];
     int hfs = (rd16(pb + 6) & kHFSBit) != 0;
-    const MambaNode *n;
-    int32_t size;
+    int write = perm != fsRdPerm;
+    MambaNode *n;
     short err;
 
     /* FCB libre choisi par le File Manager et passé dans D1 (FileOpen). */
@@ -774,22 +1310,33 @@ static short open_file(char *pb, int rsrc, char *f)
         return err;
     if (n->dir)
         return fnfErr;
-    if (perm == fsWrPerm || perm == fsRdWrPerm || perm == fsRdWrShPerm)
-        return wPrErr;
-    size = rsrc ? n->rsrc_size : n->data_size;
+    if (write && n->fixed) {
+        if (perm != fsCurPerm) {
+            wr16(pb + 24, 0);
+            return permErr;
+        }
+        write = 0;
+    }
+    if (write) {
+        int16_t other = writer_refnum(n->id, rsrc);
+
+        if (other != 0) {
+            if (perm != fsCurPerm) {
+                wr16(pb + 24, other);
+                return opWrErr;
+            }
+            write = 0;
+        }
+    }
     memset(f, 0, (size_t)step);
     wr32(f + 0, n->id);                                     /* fcbFlNum */
-    f[4] = (char)(rsrc ? 0x02 : 0x00);                      /* fcbMdRByt : lecture seule */
-    wr32(f + 8, size);                                      /* fcbEOF */
-    wr32(f + 12, phys(size));                               /* fcbPLen */
-    wr32(f + 16, 0);                                        /* fcbCrPs */
+    f[4] = (char)((rsrc ? kFCBRsrc : 0) | (write ? kFCBWrite : 0)); /* fcbMdRByt */
     wr32(f + 20, (int32_t)&gVCB);                           /* fcbVPtr */
-    wr32(f + 30, 512);                                      /* fcbClmpSize */
-    memcpy(f + 50, n->type_creator, 4);                     /* fcbFType */
-    wr32(f + 58, n->parent);                                /* fcbDirID */
-    f[62] = (char)strlen(n->name);                          /* fcbCName */
-    memcpy(f + 63, n->name, strlen(n->name));
+    wr32(f + 30, kBlock);                                   /* fcbClmpSize */
+    memcpy(f + 50, n->finder, 4);                           /* fcbFType */
     wr16(pb + 24, (int16_t)(f - fcb_base()));               /* ioRefNum */
+    sync_fcbs(n, rsrc);                                     /* EOF, PLen, nom, dossier */
+    wr32(f + 16, 0);                                        /* fcbCrPs */
     gVCB.vcbAtrb |= kBusyBit;
     return noErr;
 }
@@ -807,23 +1354,155 @@ static int32_t position(const char *pb, const char *f)
     }
 }
 
+static MambaNode *fcb_node(const char *f, MambaFork **fork)
+{
+    MambaNode *n = node_by_id(rd32(f));
+
+    if (n != NULL)
+        *fork = &n->fork[(f[4] & kFCBRsrc) != 0];
+    return n;
+}
+
 static short read_file(char *pb, char *f)
 {
-    int32_t pos = position(pb, f), eof = rd32(f + 8), req = rd32(pb + 36), n, i;
+    int32_t pos = position(pb, f), req = rd32(pb + 36), n, i, eof;
     unsigned char *buf = (unsigned char *)rd32(pb + 32);
-    const MambaNode *node = node_by_id(rd32(f));
-    int rsrc = (f[4] & 0x02) != 0;
+    MambaFork *fork = NULL;
+    MambaNode *node = fcb_node(f, &fork);
 
     wr32(pb + 40, 0);
     if (pos < 0 || node == NULL)
         return posErr;
+    eof = fork->eof;
     n = pos >= eof ? 0 : (req < eof - pos ? req : eof - pos);
-    for (i = 0; i < n; i++)
-        buf[i] = file_byte(node, rsrc, pos + i);
+    if (fork->content == kArena)
+        fork_copy(fork, pos, buf, n, 0);
+    else
+        for (i = 0; i < n; i++)
+            buf[i] = generated_byte(fork->content, pos + i);
     wr32(pb + 40, n);                                       /* ioActCount */
     wr32(f + 16, pos + n);                                  /* fcbCrPs */
     wr32(pb + 46, pos + n);                                 /* ioPosOffset */
     return n < req ? eofErr : noErr;
+}
+
+/* Write (TFSRFN1.a, FileWrite) : permission d'écriture du FCB, puis
+ * allocation ; si la place manque, écrit ce qui tient et rend dskFulErr. */
+static short write_file(char *pb, char *f)
+{
+    int32_t pos = position(pb, f), req = rd32(pb + 36), end, n;
+    unsigned char *buf = (unsigned char *)rd32(pb + 32);
+    MambaFork *fork = NULL;
+    MambaNode *node = fcb_node(f, &fork);
+    short err = noErr;
+
+    wr32(pb + 40, 0);
+    if (!(f[4] & kFCBWrite))
+        return wrPermErr;
+    if (writable() != noErr)
+        return writable();
+    if (pos < 0 || node == NULL || req < 0)
+        return posErr;
+    /* Au-delà de l'EOF, HFS écrit à la position demandée (FileWrite : « extend
+     * added to cur pos ») ; l'écart est rempli de zéros par l'allocation. Le
+     * Resource Manager s'en sert pour écrire la carte d'un fichier. */
+    end = pos + req;
+    /* Une écriture ne fait que grandir le fork : après un Allocate, il peut
+     * avoir plus de blocs que l'EOF n'en demande (réduire perdrait la carte
+     * d'un fichier de ressources écrite plus loin). */
+    if (phys(end) / kBlock > fork->blocks && !fork_set_blocks(fork, phys(end) / kBlock)) {
+        fork_set_blocks(fork, fork->blocks + gFreeCount);   /* tout ce qui reste */
+        end = (int32_t)fork->blocks * kBlock;
+        if (end < pos)
+            end = pos;
+        err = dskFulErr;
+    }
+    if (pos > fork->eof && fork->eof < (int32_t)fork->blocks * kBlock) {
+        static const unsigned char zero[kBlock];
+        int32_t gap = pos - fork->eof, at = fork->eof;
+
+        while (gap > 0) {                                   /* écart entre EOF et position */
+            int32_t chunk = gap < kBlock ? gap : kBlock;
+
+            fork_copy(fork, at, (unsigned char *)zero, chunk, 1);
+            at += chunk;
+            gap -= chunk;
+        }
+    }
+    n = end - pos;
+    fork_copy(fork, pos, buf, n, 1);
+    if (end > fork->eof)
+        fork->eof = end;
+    wr32(pb + 40, n);                                       /* ioActCount */
+    wr32(f + 16, pos + n);                                  /* fcbCrPs */
+    wr32(pb + 46, pos + n);                                 /* ioPosOffset */
+    f[4] |= (char)kFCBDirty;
+    touch(node);
+    sync_fcbs(node, (f[4] & kFCBRsrc) != 0);
+    wr32(f + 16, pos + n);
+    recount();
+    return err;
+}
+
+/* SetEOF (ioMisc) : allonge avec des zéros ou raccourcit et libère. */
+static short set_eof(char *pb, char *f)
+{
+    int32_t eof = rd32(pb + 28);
+    MambaFork *fork = NULL;
+    MambaNode *node = fcb_node(f, &fork);
+
+    if (!(f[4] & kFCBWrite))
+        return wrPermErr;
+    if (writable() != noErr)
+        return writable();
+    if (node == NULL || eof < 0)
+        return posErr;
+    if (eof > (int32_t)fork->blocks * kBlock && !fork_set_blocks(fork, phys(eof) / kBlock))
+        return dskFulErr;
+    if (eof < fork->eof) {
+        int32_t tail = phys(eof) - eof;
+
+        fork_set_blocks(fork, phys(eof) / kBlock);
+        if (tail > 0) {                                     /* zéros au-delà du nouvel EOF */
+            static const unsigned char zero[kBlock];
+
+            fork_copy(fork, eof, (unsigned char *)zero, tail, 1);
+        }
+    }
+    fork->eof = eof;
+    f[4] |= (char)kFCBDirty;
+    touch(node);
+    sync_fcbs(node, (f[4] & kFCBRsrc) != 0);
+    recount();
+    return noErr;
+}
+
+/* Allocate (ioReqCount) : réserve de la place sans changer l'EOF. */
+static short allocate(char *pb, char *f)
+{
+    int32_t req = rd32(pb + 36), want;
+    MambaFork *fork = NULL;
+    MambaNode *node = fcb_node(f, &fork);
+    short err = noErr;
+    int16_t before;
+
+    wr32(pb + 40, 0);
+    if (!(f[4] & kFCBWrite))
+        return wrPermErr;
+    if (writable() != noErr)
+        return writable();
+    if (node == NULL || req < 0)
+        return paramErr;
+    before = fork->blocks;
+    want = phys((int32_t)fork->blocks * kBlock + req) / kBlock;
+    if (!fork_set_blocks(fork, want)) {
+        fork_set_blocks(fork, fork->blocks + gFreeCount);
+        err = dskFulErr;
+    }
+    wr32(pb + 40, (int32_t)(fork->blocks - before) * kBlock); /* ioActCount */
+    sync_fcbs(node, (f[4] & kFCBRsrc) != 0);
+    recount();
+    return err;
 }
 
 static short set_fpos(char *pb, char *f)
@@ -864,7 +1543,7 @@ static WDPBRec gWDPB;
  */
 static short open_wd(char *pb)
 {
-    const MambaNode *n;
+    MambaNode *n;
     short err;
 
     if ((err = resolve(pb, 1, &n)) != noErr)
@@ -903,7 +1582,7 @@ static short get_wd_info(char *pb, char *wdcb)
     wr16(pb + 32, kMambaVRefNum);                           /* ioWDVRefNum */
     wr32(pb + 48, kRootDirID);                              /* ioWDDirID */
     wr32(pb + 28, 0);                                       /* ioWDProcID */
-    put_name(pb, "Mamba");
+    put_name(pb, node_by_id_root_name());
     return noErr;
 }
 
@@ -967,6 +1646,18 @@ static short serve(long d0, char *pb, long d1, char *a3)
         if ((rd16(pb + 6) & kAsyncBit) && !gPending)
             gDeferNext = 1;
         return read_file(pb, f);
+    case 0x03:                                              /* Write */
+        if ((rd16(pb + 6) & kAsyncBit) && !gPending)
+            gDeferNext = 1;
+        return write_file(pb, f);
+    case 0x10: return allocate(pb, f);                      /* Allocate */
+    case 0x12: return set_eof(pb, f);                       /* SetEOF */
+    case 0x08: return create_node(pb, 0);                   /* Create */
+    case 0x09: return delete_node(pb);                      /* Delete */
+    case 0x0B: return rename_node(pb);                      /* Rename */
+    case 0x0D: return set_file_info(pb);                    /* SetFileInfo */
+    case 0x41: return set_lock(pb, 1);                      /* SetFilLock */
+    case 0x42: return set_lock(pb, 0);                      /* RstFilLock */
     case 0x11: wr32(pb + 28, rd32(f + 8)); return noErr;    /* GetEOF → ioMisc */
     case 0x18: wr32(pb + 46, rd32(f + 16)); return noErr;   /* GetFPos */
     case 0x44: return set_fpos(pb, f);                      /* SetFPos */
@@ -974,17 +1665,16 @@ static short serve(long d0, char *pb, long d1, char *a3)
     case 0x07: return get_vol_info(pb, a3);                 /* GetVolInfo, A3 = WDCB */
     case 0x13: case 0x45: return noErr;                     /* FlushVol, FlushFile */
     case 0x0E: return unmount();                            /* UnmountVol */
-    case 0x03: case 0x08: case 0x09: case 0x0B: case 0x0D:  /* Write, Create, Delete, */
-    case 0x10: case 0x12: case 0x41: case 0x42: case 0x43:  /* Rename, SetFileInfo, … */
-        return wPrErr;                                      /* volume verrouillé */
     case 0x60:                                              /* _HFSDispatch, D0 = selector */
         switch (d0) {
         case 9: return get_cat_info(pb);                    /* GetCatInfo */
         case 1: return open_wd(pb);                         /* OpenWD */
         case 2: return close_wd((char *)d1);                /* CloseWD, D1 = WDCB */
         case 7: return get_wd_info(pb, (char *)d1);         /* GetWDInfo, D1 = WDCB */
-        case 5: case 6: case 10:                            /* CatMove, DirCreate, SetCatInfo */
-            return wPrErr;
+        case 5: return cat_move(pb);                        /* CatMove */
+        case 6: return create_node(pb, 1);                  /* DirCreate */
+        case 10: return set_cat_info(pb);                   /* SetCatInfo */
+        case 11: return set_vol_info(pb);                   /* SetVolInfo */
         }
         return paramErr;
     }
@@ -1080,7 +1770,11 @@ __asm__(
     "    moveq #-19,%d0\n"                /* readErr : aucun bloc à lire */
     "    bra.s mamba_drvr_done\n"
     "mamba_drvr_stat:\n"
-    "    moveq #-18,%d0\n"                /* statusErr */
+    "    movem.l %d1-%d2/%a0-%a1,-(%sp)\n"
+    "    move.l %a0,-(%sp)\n"
+    "    jsr mamba_drvr_status\n"
+    "    addq.l #4,%sp\n"
+    "    movem.l (%sp)+,%d1-%d2/%a0-%a1\n"
     "    bra.s mamba_drvr_done\n"
     "mamba_drvr_ctl:\n"
     "    movem.l %d1-%d2/%a0-%a1,-(%sp)\n"
@@ -1127,6 +1821,15 @@ static short uninstall(char *pb)
     }
     wr16(pb + 28, (int16_t)unhooked);                       /* csParam[0] */
     return noErr;
+}
+
+int mamba_drvr_status(char *pb)
+{
+    if (rd16(pb + 26) == kMambaCsTraceLog) {                /* csCode */
+        wr32(pb + 28, (int32_t)&gLog);                      /* csParam */
+        return noErr;
+    }
+    return statusErr;
 }
 
 int mamba_drvr_control(char *pb)
@@ -1201,6 +1904,15 @@ void _start(void)
     if (self != NULL)
         DetachResource(self);
     gLog.magic = kMambaTraceMagic;
+    /* Arène des forks modifiables, réservée pour toute la session. */
+    gArena = NewPtrSysClear((long)kArenaBlocks * kBlock);
+    if (gArena == NULL)
+        return;
+    arena_init();
+    nodes_init();
+    gLog.arena = (int32_t)gArena;
+    gLog.nodes = (int32_t)gNodes;
+    gLog.next = (int32_t)gNext;
     gDriveNum = first_free_drive();
     gDrive.q.qType = 3; /* drvQType */
     gDrive.q.dQDrive = gDriveNum;
