@@ -15,7 +15,7 @@ Le premier code Macintosh existe : le squelette CMake et l'application de diagno
 | Banc Snow v1.5.0 piloté sans fenêtre | [tools/snow-runner](../tools/snow-runner/README.md) | Constaté : ROM Plus v3 et System 6.0.8 démarrent jusqu'au Finder |
 | Squelette CMake, MambaTest et MambaTrace, boucle de test | [CMakeLists.txt](../CMakeLists.txt), [MambaTest.c](../src/mambatest/MambaTest.c), [MambaTrace.c](../src/mambatrace/MambaTrace.c), [scripts/banc-snow.sh](../scripts/banc-snow.sh) | Exécuté sous Snow (Plus, SE), environ 1,2 s par essai ; constats dans la [roadmap M0](ROADMAP.md#m0--infrastructure-et-faisabilité) |
 
-Cases M0 restantes : lancement sous 6.0.7 (image à fournir), fenêtre minimale ou écart assumé, SE/30, documentation complète du banc, note d'interface externe System 6.
+Cases M0 restantes : fenêtre minimale ou écart assumé, documentation complète du banc, note d'interface externe System 6. Base retenue par l'utilisateur : System 6.0.8 ; 6.0.7 et 7.0.1 essayés régulièrement, sur Plus et SE/30 ([détail](notes/interface-externe-system6.md#autres-systèmes-et-se30)).
 
 ## Boucle de test
 
@@ -41,7 +41,9 @@ Fait aussi : arborescence avec dossiers, WDCB par `SetupWDCB`, chemins complets 
 
 Fait aussi : attente async à la manière d'AppleShare ; parameter block sorti de la FSQueue et `FSBusy` libéré pendant l'attente ; au réveil, remise en tête, ou en queue de FSQueue si le File Manager est occupé ; VBL task one-shot ; 36 contrôles ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)).
 
-1. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
+Fait aussi : matrice Plus et SE/30 × 6.0.8, 6.0.7 et 7.0.1, 36 contrôles partout (`scripts/matrice-snow.sh`) ; la SE/30 a révélé un bus error dans le journal de MambaTrace, corrigé.
+
+1. **Transport MacTCP (M3)** : MacTCP sous Snow sur DaynaPORT, échange TCP avec le Samba témoin.
 2. **Coexistence avec un volume AFP monté** par AppleShare (Netatalk), quand le banc réseau sera prêt.
 
 Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `MAMBA_APPLICATIONS` installe des applications (par exemple `build/snow/applications/TeachText-1.2.bin`, extrait de l'image MacPack de l'utilisateur : `/Users/john/Mac Classic/macpack/MacPack-20240825-RC1/boot.dsk`, dossier `:Utilities:`, où d'autres logiciels sont disponibles) ; `--double-click X,Y,MS`, `--click`, `--keys MS,SÉQUENCE` et `--screenshot-at MS` pilotent et photographient ; `--dump-deref 3F2,-4,FD0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace.
@@ -56,13 +58,13 @@ En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres
 | Rust | 1.95.0 par rustup dans `~/.cargo` ; le `PATH` du shell n'est pas modifié : préfixer `PATH="$HOME/.cargo/bin:$PATH"` |
 | Snow.app 1.5.0 | `~/Documents/MacEmulator/Snow-1.5.0/app/Snow.app` ; archive vérifiée par SHA-256 (voir [snow-runner](../tools/snow-runner/README.md)) |
 | ROM | `~/Documents/MacEmulator/ROMs/Old_World_Mac_Roms/` : Plus v3 `4D1F8172`, SE `B2E362A8`, SE FDHD `B306E171`, IIx/IIcx/SE/30 `97221136`, Quadra 800 `F1ACAD13` |
-| Images système | `/Applications/Mini vMac/boot608.hda` : System 6.0.8, table de partitions Apple, client AppleShare de 1989, extension Responder. Pas d'image 6.0.7 |
+| Images système | `/Applications/Mini vMac/boot608.hda` : System 6.0.8, table de partitions Apple, client AppleShare de 1989, extension Responder. `build/snow/systemes/` (hors Git) : « System 6.0.7 HD.dsk », « System 7.0.1 HD.dsk » et `se30-video.rom` d'[Infinite Mac](https://github.com/mihaip/infinite-mac), avec leurs versions partitionnées `system6.0.7.hda` et `system7.0.1.hda`. D'autres systèmes y sont disponibles |
 | Podman | 5.4.1, machine `podman-machine-default` arrêtée ; l'image Samba témoin se reconstruit au lancement |
 | Outils hôte | CMake 4.3.3, Ninja 1.13.1, Apple clang 17.0.0, macOS 15.7.4 |
 | Consignes RTK | `AGENTS.md` importe `/Users/john/.codex/RTK.md` ; les commandes shell sont préfixées par `rtk` |
 | Dépôts voisins en lecture seule | `../shufflepuck-cybercafe` (méthodes Retro68), `../mac68k-rpi-circle` (Okapia, note AppleTalk/SMB), `../minivmac`, `../Retro68` |
 
-À fournir par l'utilisateur : image System 6.0.7, MacTCP 2.0.6, driver DaynaPORT compatible System 6, MacsBug, éventuellement les Universal Interfaces d'Apple.
+À fournir par l'utilisateur : MacTCP 2.0.6, driver DaynaPORT compatible System 6, MacsBug, éventuellement les Universal Interfaces d'Apple.
 
 ## Reconstruire ce qui est hors Git
 
@@ -80,6 +82,16 @@ experiments/libsmb2/run.sh m68k allege
 cd tools/snow-runner && PATH="$HOME/.cargo/bin:$PATH" cargo build --release
 ```
 
+Images 6.0.7 et 7.0.1, puis matrice :
+
+```bash
+python3 -I scripts/image-partitionnee.py "/Applications/Mini vMac/boot608.hda" "build/snow/systemes/System 6.0.7 HD.dsk" build/snow/systemes/system6.0.7.hda
+```
+
+```bash
+scripts/matrice-snow.sh
+```
+
 L'image de base du banc, `build/snow/base/system608-mamba.img`, est `boot608.hda` sans l'extension Responder ; la commande exacte est dans [snow-runner](../tools/snow-runner/README.md#image-de-base-system-6). Les sessions contre le Samba témoin demandent `podman machine start` puis `experiments/libsmb2/run.sh samba-start`.
 
 ## Pièges déjà rencontrés
@@ -90,6 +102,9 @@ L'image de base du banc, `build/snow/base/system608-mamba.img`, est `boot608.hda
 - **Carte d'édition de liens Retro68** : `ld` la traduit selon la locale ; forcer `LC_ALL=C` avant de l'analyser.
 - **Signature libsmb2** : `smb2_set_security_mode(SIGNING_REQUIRED)` ne fait qu'annoncer ; `smb2_set_sign()` fait signer.
 - **Mini vMac** n'émule pas, d'après ses sources, les erreurs d'adresse du 68000 : les bugs d'alignement ne s'y voient pas.
+- **`hls`** de hfsutils rend 0 même pour un chemin absent : tester la liste du dossier.
+- **VBL task** : le Vertical Retrace Manager retire une tâche laissée à `vblCount` 0 ; la ROM du Plus recalcule le compteur initial selon la phase.
+- **SE/30** : une lecture à une adresse non initialisée passe sur Plus (repli 24 bits) mais fait un bus error ; les instants de snow-runner sont en millisecondes émulées, converties selon le modèle.
 - **Snow** journalise au démarrage une instruction illégale en ROM (`$00400594`) et un registre SCC non implémenté, sans effet constaté.
 
 ## Décisions en attente de l'utilisateur

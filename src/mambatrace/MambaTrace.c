@@ -247,6 +247,8 @@ long mamba_take(void)
 }
 
 
+static int by_refnum(int low);
+
 static void record(long d0, const char *pb, long ret, short answer)
 {
     MambaTraceEntry *e;
@@ -268,7 +270,12 @@ static void record(long d0, const char *pb, long ret, short answer)
     e->vref = rd16(pb + 22);
     e->refnum = rd16(pb + 24);
     e->answer = answer;
-    name = (const unsigned char *)rd32(pb + 18);
+    /* ioNamePtr n'a de sens que hors des appels par refnum : FSClose, par
+     * exemple, le laisse non initialisé, et sa lecture a provoqué un bus
+     * error sur SE/30 (adresse $6BC4007F). Pointeur borné par MemTop. */
+    name = by_refnum(e->trap & 0xFF) ? NULL : (const unsigned char *)rd32(pb + 18);
+    if (((unsigned long)name & 0x00FFFFFFUL) >= *(unsigned long *)0x108UL) /* MemTop */
+        name = NULL;
     n = 0;
     if (name != NULL) {
         n = name[0] < sizeof(e->name) - 1 ? name[0] : sizeof(e->name) - 1;

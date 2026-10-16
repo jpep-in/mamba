@@ -4,7 +4,7 @@ Date de l'étude : **16 octobre 2026**. Référence de besoin : [Mamba_Codex_Bri
 
 ## 1. Objectif et état réel
 
-Permettre au Mac Plus et au SE/30 sous **System 6.0.7** de monter un partage SMB2/3 comme un volume Finder, avec un client exécuté sur le Macintosh. Une passerelle MacIP de transport reste possible sur LocalTalk ; la traduction AFP ↔ SMB ne fait pas partie de cette architecture.
+Permettre au Mac Plus et au SE/30 sous **System 6** (base 6.0.8, 6.0.7 essayé régulièrement, 7.0.1 en contrôle) de monter un partage SMB2/3 comme un volume Finder, avec un client exécuté sur le Macintosh. Une passerelle MacIP de transport reste possible sur LocalTalk ; la traduction AFP ↔ SMB ne fait pas partie de cette architecture.
 
 Cette intervention produit les consignes et la planification. Le dépôt possédait déjà un commit initial (`535226f`, `Initial commit`) et un fichier `LICENSE` contenant la GPLv3 ; le brief était non suivi. Aucune application Mamba, extension résidente, preuve de montage ou intégration SMB n'a été construite ni exécutée pendant cette étude.
 
@@ -204,7 +204,7 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 - [ ] Ouvrir le témoin depuis une application classique via les services normaux du système.
 - [ ] Tester démontage, montage répété, fichier ouvert, mémoire insuffisante et coexistence AppleShare.
 
-**Exécuté en émulation le 16 octobre 2026** (Snow, Plus, image « 6.0.8 » annoncée `$0607`) : montage du volume « Mamba » sur un drive à `dQFSID` non nul, énumération, ouverture, lecture, EOF, fermeture, refus d'écriture et démontage, 15 contrôles de MambaTest, puis volume affiché et ouvert par le vrai Finder et « Lisez-moi » lu par TeachText 1.2 ([détail](notes/interface-externe-system6.md#finder-réel)). Ensuite : uninstall refusé tant que le volume est monté, uninstall avec unhook en tête de chaîne ou sans unhook sous un autre hook, requête étrangère transmise, avec et sans AppleShare, 21 contrôles ([détail](notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)). Restent montage répété, mémoire insuffisante, un volume AFP monté en même temps, System 6.0.7 et le matériel.
+**Exécuté en émulation le 16 octobre 2026** (Snow, Plus, image « 6.0.8 » annoncée `$0607`) : montage du volume « Mamba » sur un drive à `dQFSID` non nul, énumération, ouverture, lecture, EOF, fermeture, refus d'écriture et démontage, 15 contrôles de MambaTest, puis volume affiché et ouvert par le vrai Finder et « Lisez-moi » lu par TeachText 1.2 ([détail](notes/interface-externe-system6.md#finder-réel)). Ensuite : uninstall refusé tant que le volume est monté, uninstall avec unhook en tête de chaîne ou sans unhook sous un autre hook, requête étrangère transmise, avec et sans AppleShare, 21 contrôles ([détail](notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)). Restent montage répété, mémoire insuffisante, un volume AFP monté en même temps et le matériel. Le 16 octobre 2026, la même série passe sur Plus et SE/30 sous 6.0.8, 6.0.7 et 7.0.1, 36 contrôles ([détail](notes/interface-externe-system6.md#autres-systèmes-et-se30)).
 
 **Acceptation :** volume réellement visible et lisible sous **System 6.0.7**, appels tracés et cycle de vie compris. Volumes locaux intacts après les scénarios. C'est le premier verrou de faisabilité ; aucune intégration libsmb2 avant son franchissement.
 

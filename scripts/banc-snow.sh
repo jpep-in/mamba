@@ -8,8 +8,9 @@
 # Usage : scripts/banc-snow.sh [application.bin | --finder] [options de snow-runner…]
 # --finder garde le vrai Finder et n'attend aucun marqueur : l'essai dure
 # MAMBA_SECONDS secondes (60 par défaut).
-# Variables : MAMBA_ROM, MAMBA_SYSTEM (image SCSI d'origine), MAMBA_APPLICATIONS, MAMBA_EXTENSIONS,
-# MAMBA_RETIRER, RETRO68_ROOT.
+# Variables : MAMBA_ROM, MAMBA_SYSTEM (image SCSI partitionnée d'origine, voir
+# scripts/image-partitionnee.py), MAMBA_APPLICATIONS, MAMBA_EXTENSIONS, MAMBA_RETIRER,
+# RETRO68_ROOT. SE/30 : MAMBA_ROM sur la ROM 97221136 et l'option --model SE30.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -35,13 +36,15 @@ hfs() { HOME="$SNOW" "${RETRO68_ROOT}/bin/$@"; }
 
 mkdir -p "${SNOW}/base" "${SNOW}/banc"
 
-# Image de base : l'image d'origine sans Responder, qui bloque le démarrage
-# sur une demande de nom du Macintosh. L'original n'est jamais modifié.
-base="${SNOW}/base/system608-mamba.img"
+# Image de base, une par système : l'image d'origine sans Responder, qui bloque
+# le démarrage sur une demande de nom du Macintosh. L'original n'est jamais modifié.
+system_name="$(basename "${MAMBA_SYSTEM%.*}")"
+[ "$system_name" = boot608 ] && system_name=system608
+base="${SNOW}/base/${system_name}-mamba.img"
 if [ ! -f "$base" ]; then
     cp "$MAMBA_SYSTEM" "$base"
     hfs hmount "$base" >/dev/null
-    hfs hdel ":System Folder:Responder"
+    hfs hdel ":System Folder:Responder" 2>/dev/null || true
     hfs humount
 fi
 
@@ -58,10 +61,14 @@ IFS=',' read -r -a applications <<< "${MAMBA_APPLICATIONS:-}"
 for f in "${applications[@]}"; do
     [ -n "$f" ] && hfs hcopy -m "$f" ":" && echo "application : $(basename "$f")"
 done
-# MAMBA_EXTENSIONS : extensions MacBinary à copier dans le System Folder, séparées par « , ».
+# MAMBA_EXTENSIONS : extensions MacBinary à copier dans le System Folder (System 6) ou
+# dans son dossier Extensions (System 7), séparées par « , ».
+ext_dir=":System Folder:"
+# hls rend 0 même pour un chemin absent : tester la liste du System Folder.
+hfs hls -1 ":System Folder:" | grep -qx Extensions && ext_dir=":System Folder:Extensions:"
 IFS=',' read -r -a extensions <<< "${MAMBA_EXTENSIONS:-}"
 for f in "${extensions[@]}"; do
-    [ -n "$f" ] && hfs hcopy -m "$f" ":System Folder:" && echo "extension : $(basename "$f")"
+    [ -n "$f" ] && hfs hcopy -m "$f" "$ext_dir" && echo "extension : $(basename "$f") dans $ext_dir"
 done
 # MAMBA_RETIRER : fichiers du System Folder à retirer de cette copie, séparés par « , ».
 IFS=',' read -r -a retirer <<< "${MAMBA_RETIRER:-}"

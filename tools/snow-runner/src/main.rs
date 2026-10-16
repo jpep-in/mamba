@@ -19,7 +19,7 @@ use snow_core::cpu_m68k::cpu::{Breakpoint, BusBreakpoint, SystrapHistoryEntry};
 use snow_core::emulator::Emulator;
 use snow_core::keymap::{KeyEvent, Keymap};
 use snow_core::emulator::comm::{EmulatorCommand, EmulatorEvent, EmulatorSpeed, EmulatorStatus};
-use snow_core::mac::MacModel;
+use snow_core::mac::{ExtraROMs, MacModel};
 use snow_core::mac::scc::SccCh;
 use snow_core::mac::scsi::ethernet::EthernetLinkType;
 use snow_core::renderer::DisplayBuffer;
@@ -35,6 +35,10 @@ struct Args {
     /// Modèle imposé (Plus, SE, SeFdhd, MacIIx, SE30…)
     #[arg(long)]
     model: Option<MacModel>,
+
+    /// ROM vidéo de la SE/30, exigée par Snow pour ce modèle
+    #[arg(long = "video-rom")]
+    video_rom: Option<PathBuf>,
 
     /// Disque SCSI « ID=image » ; l'image est copiée dans --work-dir
     #[arg(long = "hdd", value_parser = parse_hdd)]
@@ -179,7 +183,12 @@ fn run(args: Args) -> Result<Outcome> {
         None => MacModel::detect_from_rom(&rom).context("modèle non reconnu d'après la ROM")?,
     };
 
-    let (mut emulator, frame_recv) = Emulator::new(&rom, &[], model)?;
+    let video_rom = match &args.video_rom {
+        Some(p) => Some(fs::read(p).with_context(|| format!("ROM vidéo {}", p.display()))?),
+        None => None,
+    };
+    let extra: Vec<ExtraROMs> = video_rom.iter().map(|v| ExtraROMs::SE30Video(v)).collect();
+    let (mut emulator, frame_recv) = Emulator::new(&rom, &extra, model)?;
     let cmd = emulator.create_cmd_sender();
     let events = emulator.create_event_recv();
 
@@ -246,7 +255,8 @@ fn run(args: Args) -> Result<Outcome> {
     };
     let mut hits = 0usize;
     let mut pending: Option<PendingHit> = None;
-    let mut mouse = mouse_schedule(&args);
+    let cpm = cycles_per_ms(model);
+    let mut mouse = mouse_schedule(&args, cpm);
     let mut shots: Vec<u64> = args.screenshots_at.clone();
     shots.sort_unstable_by(|a, b| b.cmp(a));
 
@@ -286,7 +296,7 @@ fn run(args: Args) -> Result<Outcome> {
             cmd.send(mouse.pop().unwrap().1)?;
         }
         if let Some(ms) = shots.last().copied()
-            && ms * CYCLES_PER_MS <= emulator.get_cycles()
+            && ms * cpm <= emulator.get_cycles()
             && let Some(frame) = &last_frame
         {
             shots.pop();
@@ -468,21 +478,29 @@ fn parse_click(s: &str) -> Result<(u16, u16, u64), String> {
     Ok((num(x)? as u16, num(y)? as u16, num(ms)?))
 }
 
-/// Cycles du 68000 par milliseconde sur Plus et SE (7,8336 MHz).
-const CYCLES_PER_MS: u64 = 7834;
+/// Cycles CPU par milliseconde : 7,8336 MHz pour les compacts à 68000,
+/// 15,6672 MHz pour la famille Mac II et la SE/30. Les instants de --click,
+/// --keys et --screenshot-at sont des millisecondes émulées.
+fn cycles_per_ms(model: MacModel) -> u64 {
+    match model {
+        MacModel::MacII | MacModel::MacIIFDHD | MacModel::MacIIx | MacModel::MacIIcx
+        | MacModel::SE30 => 15667,
+        _ => 7834,
+    }
+}
 
 /// Actions de souris programmées : cycle, commande.
-fn mouse_schedule(args: &Args) -> Vec<(Ticks, EmulatorCommand)> {
+fn mouse_schedule(args: &Args, cpm: u64) -> Vec<(Ticks, EmulatorCommand)> {
     let mut plan = Vec::new();
     let press = |plan: &mut Vec<(Ticks, EmulatorCommand)>, x: u16, y: u16, ms: u64, times: u64| {
-        let base = ms * CYCLES_PER_MS;
+        let base = ms * cpm;
         plan.push((base, EmulatorCommand::MouseUpdateAbsolute { x, y }));
         for k in 0..times {
             // 20 ms avant l'appui, 60 ms d'appui, 80 ms entre deux clics.
-            let down = base + (20 + k * 140) * CYCLES_PER_MS;
+            let down = base + (20 + k * 140) * cpm;
             let btn = |b| EmulatorCommand::MouseUpdateRelative { relx: 0, rely: 0, btn: Some(b) };
             plan.push((down, btn(true)));
-            plan.push((down + 60 * CYCLES_PER_MS, btn(false)));
+            plan.push((down + 60 * cpm, btn(false)));
         }
     };
     for (x, y, ms) in &args.clicks {
@@ -503,15 +521,15 @@ fn mouse_schedule(args: &Args) -> Vec<(Ticks, EmulatorCommand)> {
     for (ms, seq) in &args.keys {
         let strokes = key_strokes(seq).unwrap_or_default();
         for (i, (code, cmd, shift)) in strokes.into_iter().enumerate() {
-            let t0 = (ms + i as u64 * 80) * CYCLES_PER_MS;
+            let t0 = (ms + i as u64 * 80) * cpm;
             let modifier = if cmd { Some(0x37) } else if shift { Some(0x38) } else { None };
             if let Some(m) = modifier {
                 plan.push((t0, key(true, m)));
             }
-            plan.push((t0 + 5 * CYCLES_PER_MS, key(true, code)));
-            plan.push((t0 + 35 * CYCLES_PER_MS, key(false, code)));
+            plan.push((t0 + 5 * cpm, key(true, code)));
+            plan.push((t0 + 35 * cpm, key(false, code)));
             if let Some(m) = modifier {
-                plan.push((t0 + 45 * CYCLES_PER_MS, key(false, m)));
+                plan.push((t0 + 45 * cpm, key(false, m)));
             }
         }
     }

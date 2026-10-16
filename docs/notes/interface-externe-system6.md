@@ -285,6 +285,25 @@ Limites : uninstall demandé par l'application de test seulement, sans interface
 
 Limites : arborescence fixe compilée dans l'INIT ; « Where: » affiche « Mamba, Mamba », volume puis chaîne du driver ; ordre d'énumération de la table et non celui de HFS ; aucune application tierce n'a encore ouvert un fichier de sous-dossier.
 
+## Autres systèmes et SE/30
+
+**Banc** (16 octobre 2026) :
+- Images « System 6.0.7 HD » et « System 7.0.1 HD » du dépôt [Infinite Mac](https://github.com/mihaip/infinite-mac/tree/main/Images) (SHA-256 `4a0c33fc…` et `b0132804…`). Ce sont des volumes HFS nus, que [scripts/image-partitionnee.py](../../scripts/image-partitionnee.py) enveloppe dans la carte de partitions et le driver de `boot608.hda`, car Snow exige un disque SCSI partitionné.
+- SE/30 : ROM `97221136`, option `--model SE30` et ROM vidéo `se30-video.rom` (32 Ko, même dépôt), que Snow exige pour ce modèle.
+- [scripts/matrice-snow.sh](../../scripts/matrice-snow.sh) joue MambaTest sur Plus et SE/30 × 6.0.8, 6.0.7 et 7.0.1, AppleShare présent.
+- Sous System 7, `banc-snow.sh` copie l'extension dans `System Folder:Extensions`.
+
+**Constaté** :
+- **36 contrôles sur 36 dans les six cases.**
+- Sous 7.0.1, `ToExtFS` reste `$FFFFFFFF` même avec AppleShare dans Extensions ; l'image contient aussi le File System Manager et File Sharing.
+- Le Finder de 7.0.1 affiche le volume avec l'icône du driver et ouvre sa fenêtre : « 2 items », « 8 MB in disk », « zero K available », cadenas. Sur Plus, l'extension QuickTime de cette image affiche d'abord une alerte (machine non prise en charge).
+- Sur SE/30 sous 6.0.8, navigation Finder et Get Info identiques au Plus.
+- Sur SE/30, un `Close` d'un fichier Mamba arrive par le code System 6 en RAM (`$143BE`).
+
+**Défaut trouvé par la SE/30** : bus error, cadre d'exception de format B, PC dans `record()` de MambaTrace. Le journal copiait le nom pointé par `ioNamePtr`, que `FSClose` laisse non initialisé (`$6BC4007F`). Sur Plus, l'adresse se replie en 24 bits et la lecture passe ; sur SE/30, elle fait un bus error. Le journal ne lit plus `ioNamePtr` pour les appels par refnum, ni au-delà de `MemTop`.
+
+**Défaut du banc** : snow-runner convertissait les millisecondes en cycles à 7,83 MHz. Sur SE/30 (15,67 MHz), clics, touches et captures arrivaient deux fois trop tôt et les appuis étaient trop brefs pour l'ADB. La conversion dépend désormais du modèle.
+
 ## Blocage du montage par `NoMacDskErr`
 
 Constaté le 16 octobre 2026 avec la version de MambaTrace qui sert le volume (M1, non validée) : `PBMountVol` sur la disquette marquée entre dans le hook, qui lit le bloc 0 par `_Read` puis insère son VCB et rend `noErr` ; ensuite le Mac boucle en ROM (`$403010`), sur une adresse de maillon aberrante (`$60C860C8`), sans nouveau trap. L'ancienne version d'observation se bloque aussi avec le MambaTest actuel : le défaut ne vient pas du service M1.

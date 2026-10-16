@@ -5,7 +5,7 @@
 ## Mission et priorités
 
 - Client SMB2/3 natif pour Macintosh classique, en C avec Retro68/CMake. Le système Apple reste en place.
-- Cibles initiales : Mac Plus 68000 à 8 MHz et SE/30, sous **System 6.0.7**. System 7 viendra ensuite ; le LC475 n'est pas une cible System 6.
+- Cibles initiales : Mac Plus 68000 à 8 MHz et SE/30, sous **System 6.0.8**, système de base du banc ; 6.0.7 et 7.0.1 sont essayés régulièrement (`scripts/matrice-snow.sh`). System 7 viendra ensuite ; le LC475 n'est pas une cible System 6.
 - Priorités : intégrité des données et du système > compatibilité System 6 > réactivité et mémoire > fonctionnalités > style moderne.
 - Suivre [le brief](Mamba_Codex_Brief.md) et [la planification](docs/ROADMAP.md). Valider M0, puis le volume virtuel M1, avant le portage SMB.
 - Pour reprendre le travail : état, acquis, prochaine étape et prérequis du poste dans [docs/REPRISE.md](docs/REPRISE.md). Le mettre à jour à la fin de chaque étape significative.
@@ -78,7 +78,7 @@
 - Réutiliser la toolchain locale existante avant d'en reconstruire une. Séparer les presets partagés et les chemins propres au poste.
 - Distinguer binaire de code, application avec ressources et image `.dsk`. Vérifier les forks, type/creator et ressources après packaging et transfert.
 - Ne jamais modifier une image disque ouverte par un émulateur. Employer des copies de travail et vérifier les transferts par relecture ; conserver les images système et ROM hors Git.
-- Tester les calculs et transformations purs sur l'hôte ; tester les traps, l'ABI, le montage et les callbacks sous System 6.0.7. L'émulation rapide ne remplace pas les mesures Mac Plus et SE/30.
+- Tester les calculs et transformations purs sur l'hôte ; tester les traps, l'ABI, le montage et les callbacks sous System 6.0.8, et régulièrement sous 6.0.7 et 7.0.1, sur Plus et SE/30. L'émulation rapide ne remplace pas les mesures Mac Plus et SE/30.
 - Pour chaque essai significatif, noter commande exacte, code de sortie, révision, machine/émulateur, système, mémoire, résultat attendu et observé. Indiquer explicitement ce qui n'a pas été exécuté.
 - Un changement uniquement documentaire appelle une relecture, des liens locaux valides et un contrôle du diff ; ne pas annoncer un build applicatif.
 - Préfixer les commandes shell par `rtk`, conformément à la consigne importée en tête de ce fichier.
