@@ -4,7 +4,7 @@
 
 ## Où en est le projet
 
-Aucun code Macintosh de Mamba n'existe encore : ni squelette CMake, ni application de diagnostic, ni extension. Le travail fait prépare M0 et réduit deux risques :
+Le premier code Macintosh existe : le squelette CMake et l'application de diagnostic MambaTest, exécutée sous Snow sur Plus et SE. Aucune extension ni volume Mamba n'existe encore.
 
 | Acquis | Où | Statut |
 | --- | --- | --- |
@@ -13,16 +13,28 @@ Aucun code Macintosh de Mamba n'existe encore : ni squelette CMake, ni applicati
 | Catalogue des dépôts d'étude, clonés à la demande dans `reference/` | [scripts/fetch-reference.sh](../scripts/fetch-reference.sh) | libsmb2 `4cce769` clonée localement |
 | Décision libsmb2 : adaptée en voie principale, fork réduit en repli | [Sonde libsmb2 et décision](ROADMAP.md#sonde-libsmb2-et-décision), [experiments/libsmb2](../experiments/libsmb2/README.md) | Mesuré : liaison Retro68, sessions hôte contre Samba 4.19.9 |
 | Banc Snow v1.5.0 piloté sans fenêtre | [tools/snow-runner](../tools/snow-runner/README.md) | Constaté : ROM Plus v3 et System 6.0.8 démarrent jusqu'au Finder |
+| Squelette CMake et MambaTest, boucle de test | [CMakeLists.txt](../CMakeLists.txt), [MambaTest.c](../src/mambatest/MambaTest.c), [scripts/banc-snow.sh](../scripts/banc-snow.sh) | Exécuté sous Snow (Plus, SE), environ 1,2 s par essai ; constats dans la [roadmap M0](ROADMAP.md#m0--infrastructure-et-faisabilité) |
 
-Cases M0 restantes : squelette Retro68/CMake, application de diagnostic, lancement sous 6.0.7, documentation complète du banc, note d'interface externe System 6.
+Cases M0 restantes : lancement sous 6.0.7 (image à fournir), fenêtre minimale ou écart assumé, SE/30, documentation complète du banc, note d'interface externe System 6.
 
-## Prochaine étape : MambaTest et la boucle de test
+## Boucle de test
 
-1. **Application MambaTest (Retro68, M0).** Diagnostic en texte sur le port modem : `SysEnvirons` (machine, système), `FreeMem`, taille du tas système, valeur de `ToExtFS` (`$3F2`), parcours de la file des volumes et de la file des lecteurs, présence des pilotes `.XPP` (AppleShare) et `.IPP` (MacTCP). Écriture par le pilote `.AOut`, puis un marqueur de fin, par exemple `MAMBA-FIN`.
-2. **Lancement au démarrage.** Le plus simple, à vérifier : dans une copie de l'image de base, renommer le Finder et installer MambaTest sous le nom `Finder`, que les blocs de démarrage lancent par défaut. Retro68 fait l'équivalent avec AutoQuit dans `LaunchAPPL/Client/MiniVMac.cc`. Copier avec `hcopy -m` pour préserver les forks.
-3. **Boucle complète.** `snow-runner --until MAMBA-FIN` ; la sortie du port modem arrive dans `serie-a.log`. Code de sortie 2 si le marqueur n'arrive pas.
-4. **Squelette CMake et presets** sur le modèle de Shufflepuck, en séparant presets partagés et chemins du poste.
-5. **Puis :** image System 6.0.7, modèles SE et SE/30 ; traceur d'AppleShare et note d'interface externe ; M1.
+```bash
+cmake --preset retro68-local
+```
+
+```bash
+scripts/banc-snow.sh
+```
+
+Le script reconstruit MambaTest, dérive au besoin l'image de base sans Responder, installe l'application comme Finder d'une copie, démarre Snow sans fenêtre et affiche le port modem jusqu'à `MAMBA-FIN`. `MAMBA_ROM` choisit la ROM ; les options supplémentaires passent à snow-runner. `CMakeUserPresets.json`, non suivi, porte le chemin de la toolchain Retro68 : le recréer sur un autre poste à partir du preset `retro68`.
+
+## Prochaine étape
+
+1. **Attribuer `ToExtFS`.** Retirer AppleShare dans une copie et comparer `ToExtFS`, `BufPtr` et les pilotes ; puis tracer les appels qui passent par ce crochet (historique des traps de Snow, puis traceur chaîné).
+2. **Rapport étendu de MambaTest** : contenu de la file d'E/S du File Manager, adresse de `HFSDispatch` et des traps du File Manager, taille du tas système demandée par les ressources `sysz`.
+3. **Image System 6.0.7** et SE/30 dès qu'elles sont disponibles.
+4. **Note d'interface externe System 6**, puis M1.
 
 En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres à Mamba ; pilote DaynaPORT et MacTCP sous Snow vers le Samba témoin ; mesure des correctifs libsmb2 (`SMB2_MAX_VECTORS`, table d'erreurs NT, `NTLM_USER_FILE`).
 

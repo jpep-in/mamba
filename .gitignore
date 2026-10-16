@@ -6,3 +6,6 @@
 # Produits de construction et de mesure
 /build/
 __pycache__/
+
+# Chemins propres au poste
+CMakeUserPresets.json

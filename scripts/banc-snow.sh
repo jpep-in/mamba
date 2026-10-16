@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Copyright (C) 2026  Jonathan Pepin
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Banc System 6 sous Snow : installe une application Mamba comme application de
+# démarrage d'une copie de l'image de base, démarre le Macintosh émulé sans
+# fenêtre et affiche ce que l'application écrit sur le port modem.
+#
+# Usage : scripts/banc-snow.sh [application.bin] [options de snow-runner…]
+# Variables : MAMBA_ROM, MAMBA_SYSTEM (image SCSI d'origine), RETRO68_ROOT.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+RETRO68_ROOT="${RETRO68_ROOT:-${REPO_ROOT}/../Retro68-build/toolchain}"
+MAMBA_ROM="${MAMBA_ROM:-$HOME/Documents/MacEmulator/ROMs/Old_World_Mac_Roms/128KB ROMs/1986-03 - 4D1F8172 - MacPlus v3.ROM}"
+MAMBA_SYSTEM="${MAMBA_SYSTEM:-/Applications/Mini vMac/boot608.hda}"
+SNOW="${REPO_ROOT}/build/snow"
+RUNNER="${REPO_ROOT}/build/snow-runner/release/snow-runner"
+APP="${1:-${REPO_ROOT}/build/retro68/MambaTest.bin}"
+[ $# -gt 0 ] && shift
+
+[ -x "$RUNNER" ] || { echo "snow-runner absent : voir tools/snow-runner/README.md" >&2; exit 1; }
+# Application par défaut : reconstruite à chaque essai pour ne jamais lancer un binaire périmé.
+if [ "$APP" = "${REPO_ROOT}/build/retro68/MambaTest.bin" ]; then
+    cmake --build "${REPO_ROOT}/build/retro68" >/dev/null || { echo "Échec de construction" >&2; exit 1; }
+fi
+[ -f "$APP" ] || { echo "Application absente : $APP (cmake --build build/retro68)" >&2; exit 1; }
+
+# hfsutils garde son volume courant dans $HOME/.hcwd : pas dans le dossier personnel.
+hfs() { HOME="$SNOW" "${RETRO68_ROOT}/bin/$@"; }
+
+mkdir -p "${SNOW}/base" "${SNOW}/banc"
+
+# Image de base : l'image d'origine sans Responder, qui bloque le démarrage
+# sur une demande de nom du Macintosh. L'original n'est jamais modifié.
+base="${SNOW}/base/system608-mamba.img"
+if [ ! -f "$base" ]; then
+    cp "$MAMBA_SYSTEM" "$base"
+    hfs hmount "$base" >/dev/null
+    hfs hdel ":System Folder:Responder"
+    hfs humount
+fi
+
+# Disque du banc : l'application remplace le Finder, que System 6 lance au démarrage.
+disk="${SNOW}/banc/disque.img"
+cp "$base" "$disk"
+hfs hmount "$disk" >/dev/null
+hfs hrename ":System Folder:Finder" ":System Folder:Finder.orig"
+hfs hcopy -m "$APP" ":System Folder:Finder"
+hfs humount
+
+run="${SNOW}/banc/execution"
+rm -rf "$run"
+status=0
+"$RUNNER" --rom "$MAMBA_ROM" --hdd "0=$disk" --work-dir "$run" \
+    --datetime "2026-10-16 12:00:00" --until MAMBA-FIN --seconds 60 \
+    --screenshot "${run}/ecran.png" --traps "${run}/traps.txt" "$@" || status=$?
+printf '\n--- port modem (%s) ---\n' "${run}/serie-a.log"
+tr '\r' '\n' < "${run}/serie-a.log" | sed '/^$/d'
+exit "$status"
