@@ -31,6 +31,34 @@ L'image de disquette est un fichier de 819 200 octets nuls (`head -c 819200 /dev
 | Pile pendant l'appel | A7 se trouve en haut de mémoire (`$3F7032`), pas sur la pile de l'application : le File Manager travaille sur sa propre pile | Constaté ; taille disponible à mesurer |
 | Appels sans effet sur le crochet | Volume inexistant (-35), fichier absent (-43), `PBMountVol` sur lecteur vide (-65), `PBHGetVolParms` sur le volume local (-50, avec ou sans AppleShare) : aucun passage en `$3F8482` | Constaté |
 
+## Volume externe réclamé : MambaTrace
+
+[MambaTrace](../../src/mambatrace/MambaTrace.c), extension de 5,1 Ko, se chaîne à `ToExtFS` au démarrage, note chaque appel et réclame la disquette dont le bloc 0 commence par `MAMBA-DISQUE`. Il lit ce bloc par le pilote du lecteur, puis insère un VCB préparé d'avance : volume « Mamba », `vRefNum` -77, `vcbFSID` `'MM'`, verrouillé. Toute autre requête sur ce volume reçoit `extFSErr`. Le journal est publié dans `vcbFndrInfo` et relu par MambaTest.
+
+```bash
+MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin scripts/banc-snow.sh build/retro68/MambaTest.bin --floppy build/snow/banc/disque-mamba-800k.dsk --floppy-after attente-disquette
+```
+
+La disquette est un fichier de 819 200 octets commençant par `MAMBA-DISQUE`, le reste à zéro. Constaté le 16 octobre 2026, sur Plus, sans AppleShare (ancien crochet `$FFFFFFFF`) :
+
+| Appel de l'application | Arrivée dans le crochet | Retour à l'application |
+| --- | --- | --- |
+| `PBMountVol` lecteur 1 | `_MountVol` (`$A00F`), `D0` = -58, retour `$E202` (code System 6 en RAM) ; réclamé | `noErr` ; le VCB est dans la file des volumes |
+| `PBHGetVInfo` sur -77 | **aucune** : le File Manager répond depuis le VCB | `noErr` |
+| `PBHGetVolParms` sur -77 | **aucune** | `paramErr` (-50) : appel absent sans le patch d'AppleShare (IM V-386) |
+| `PBGetCatInfo` index 1, dossier 2 | `_HFSDispatch` (`$A260`), **`D0` = 9, le sélecteur**, retour `$00402A26` (ROM) | -58, notre réponse inchangée |
+| `PBHOpen` « Lisez-moi » | `$A200`, `D0` = -58, retour `$00402A26`, nom présent dans le bloc | -58 |
+| `PBFlushVol` | `$A013`, `D0` = -58, retour `$00402A26` | -58 |
+| `PBUnmountVol` | `$A00E`, `D0` = -58, retour `$00402A26` | -58 ; le VCB reste en file |
+
+Dans tous les cas, A0 désigne le bloc de l'appelant : `qType` 5, `ioResult` 1 (en cours), `ioVRefNum` tel que passé (-77).
+
+Enseignements :
+- Les requêtes visant un volume externe passent par un point commun de la ROM (retour `$00402A26`), distinct du code System 6 en RAM qui ne traite que le montage d'un disque non Macintosh et la fermeture.
+- `D0` porte -58 pour les traps ordinaires et le **sélecteur** pour `_HFSDispatch` : le système externe doit décoder les deux.
+- Certaines requêtes ne lui parviennent pas : `GetVInfo` est servi depuis le VCB. Les champs du VCB (nombre de fichiers, blocs, dates, attributs) font donc partie de l'interface.
+- Le résultat rendu dans `D0` parvient tel quel à l'application, pour les appels synchrones observés.
+
 ## Conséquences pour Mamba
 
 - Installer Mamba en chaînant l'ancienne valeur de `ToExtFS`, et rendre la main avec `D0 = extFSErr` pour toute requête qui ne le concerne pas, comme le fait AppleShare.
@@ -39,6 +67,8 @@ L'image de disquette est un fichier de 819 200 octets nuls (`head -c 819200 /dev
 
 ## À vérifier
 
-- Chemin d'appel pour un volume dont `vcbFSID` est non nul : c'est le cas central de Mamba, non couvert par le code observé ; il passe probablement par une autre partie du File Manager (ROM).
+- Code de la ROM autour de `$00402A26` : table de répartition, registres transmis en plus de D0 et A0, traitement d'un résultat différent de -58.
+- Appels asynchrones : `ioResult` vaut 1 à l'entrée ; comment terminer une requête plus tard (fin de commande, `IODone` ou équivalent).
+- Appels non transmis : liste complète de ce que le File Manager sert lui-même depuis le VCB ou les FCB.
 - Rôle de `$3EE`, du crochet interne en `$E1CA`, et origine exacte du code en `$E1CE` (ressource du fichier System).
 - Registres préservés attendus, traitement asynchrone (`ioResult` positif, fin de commande) et différences sur System 6.0.7 réel, SE/30 et System 7.

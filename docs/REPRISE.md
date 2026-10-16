@@ -13,7 +13,7 @@ Le premier code Macintosh existe : le squelette CMake et l'application de diagno
 | Catalogue des dépôts d'étude, clonés à la demande dans `reference/` | [scripts/fetch-reference.sh](../scripts/fetch-reference.sh) | libsmb2 `4cce769` clonée localement |
 | Décision libsmb2 : adaptée en voie principale, fork réduit en repli | [Sonde libsmb2 et décision](ROADMAP.md#sonde-libsmb2-et-décision), [experiments/libsmb2](../experiments/libsmb2/README.md) | Mesuré : liaison Retro68, sessions hôte contre Samba 4.19.9 |
 | Banc Snow v1.5.0 piloté sans fenêtre | [tools/snow-runner](../tools/snow-runner/README.md) | Constaté : ROM Plus v3 et System 6.0.8 démarrent jusqu'au Finder |
-| Squelette CMake et MambaTest, boucle de test | [CMakeLists.txt](../CMakeLists.txt), [MambaTest.c](../src/mambatest/MambaTest.c), [scripts/banc-snow.sh](../scripts/banc-snow.sh) | Exécuté sous Snow (Plus, SE), environ 1,2 s par essai ; constats dans la [roadmap M0](ROADMAP.md#m0--infrastructure-et-faisabilité) |
+| Squelette CMake, MambaTest et MambaTrace, boucle de test | [CMakeLists.txt](../CMakeLists.txt), [MambaTest.c](../src/mambatest/MambaTest.c), [MambaTrace.c](../src/mambatrace/MambaTrace.c), [scripts/banc-snow.sh](../scripts/banc-snow.sh) | Exécuté sous Snow (Plus, SE), environ 1,2 s par essai ; constats dans la [roadmap M0](ROADMAP.md#m0--infrastructure-et-faisabilité) |
 
 Cases M0 restantes : lancement sous 6.0.7 (image à fournir), fenêtre minimale ou écart assumé, SE/30, documentation complète du banc, note d'interface externe System 6.
 
@@ -31,12 +31,13 @@ Le script reconstruit MambaTest, dérive au besoin l'image de base sans Responde
 
 ## Prochaine étape
 
-Fait : `ToExtFS` attribué à AppleShare et premier appel du crochet observé ; voir la [note d'interface](notes/interface-externe-system6.md).
+Fait : `ToExtFS` attribué à AppleShare ; MambaTrace réclame une disquette marquée et trace les requêtes du File Manager sur un volume externe. Voir la [note d'interface](notes/interface-externe-system6.md).
 
-1. **Chemin des volumes externes.** Observer un appel File Manager sur un volume dont `vcbFSID` est non nul : monter un volume AppleShare (serveur AFP Netatalk joignable depuis Snow) ou, sans réseau, écrire le plus petit système externe de M1 qui se déclare sur une disquette et tracer ce que le File Manager lui transmet.
-2. **Rapport étendu de MambaTest** : adresse de `HFSDispatch` et des traps du File Manager, contenu de `$3EE`, taille de la pile du File Manager.
-3. **Image System 6.0.7** et SE/30 dès qu'elles sont disponibles.
-4. **M1** : volume en mémoire, à partir du contrat établi.
+1. **Répartition en ROM.** Vider et désassembler le code autour de `$00402A26` pour établir la table des requêtes transmises et les registres en jeu.
+2. **Répondre au lieu d'observer** : `GetCatInfo` sur la racine, `Open`, `Read`, `GetEOF`, `Close` pour un fichier témoin en mémoire, d'abord en synchrone ; refuser explicitement l'écriture. C'est le début de M1.
+3. **Asynchrone** : observer un appel `Async` (`ioResult` positif à l'entrée) et la façon d'en signaler la fin.
+4. **Finder** : remettre le vrai Finder et observer ce qu'il demande au volume Mamba.
+5. **Image System 6.0.7** et SE/30 dès qu'elles sont disponibles.
 
 En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres à Mamba ; pilote DaynaPORT et MacTCP sous Snow vers le Samba témoin ; mesure des correctifs libsmb2 (`SMB2_MAX_VECTORS`, table d'erreurs NT, `NTLM_USER_FILE`).
 

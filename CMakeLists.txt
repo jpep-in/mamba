@@ -19,3 +19,16 @@ add_application(MambaTest
     src/mambatest/MambaTest.c
     CREATOR "Mmba"
 )
+target_include_directories(MambaTest PRIVATE src/mambatrace)
+
+# Extension d'observation : plus petit système de fichiers externe. Ressource
+# de code plate (--mac-flat), assemblée en INIT par Rez (méthode de l'exemple
+# SystemExtension de Retro68).
+add_executable(MambaTrace src/mambatrace/MambaTrace.c src/mambatrace/MambaTrace.h)
+set_target_properties(MambaTrace PROPERTIES OUTPUT_NAME MambaTrace.flt LINK_FLAGS -Wl,--mac-flat)
+add_custom_command(
+    OUTPUT MambaTrace.bin
+    COMMAND ${REZ} -I${REZ_INCLUDE_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/src/mambatrace/MambaTrace.r
+            -o MambaTrace.bin -t INIT -c Mmba
+    DEPENDS MambaTrace src/mambatrace/MambaTrace.r)
+add_custom_target(MambaTrace_INIT ALL DEPENDS MambaTrace.bin)

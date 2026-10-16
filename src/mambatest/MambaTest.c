@@ -18,6 +18,8 @@
 #include <Multiverse.h>
 #include <OSUtils.h>
 
+#include "MambaTrace.h"
+
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
@@ -138,6 +140,100 @@ static void report_drivers(void)
     }
 }
 
+/* Volume d'un système externe (vcbFSID non nul), ou NULL. */
+static VCB *external_vcb(void)
+{
+    VCB *vcb = (VCB *)((QHdr *)kVCBQHdr)->qHead;
+
+    for (; vcb != NULL; vcb = (VCB *)vcb->qLink)
+        if (vcb->vcbFSID != 0)
+            return vcb;
+    return NULL;
+}
+
+static void dump_trace(const MambaTraceLog *log)
+{
+    int i;
+
+    line("trace ancien_crochet=%08lX entrees=%d perdues=%d", (long)log->old_hook, log->count,
+         log->lost);
+    for (i = 0; i < log->count && i < kMambaTraceMax; i++) {
+        const MambaTraceEntry *e = &log->entries[i];
+
+        line("trace %u trap=%04X d0=%ld ret=%08lX pb=%08lX qtype=%d iores=%d vref=%d ref=%d "
+             "reponse=%d nom=%s",
+             e->seq, (unsigned)(uint16_t)e->trap, (long)e->d0, (long)e->ret, (long)e->pb,
+             e->qtype, e->ioresult, e->vref, e->refnum, e->answer, e->name);
+    }
+}
+
+/* Appels sur le volume réclamé par MambaTrace, puis lecture de son journal. */
+static void external_probes(void)
+{
+    VCB *vcb = external_vcb();
+    const MambaTraceLog *log;
+    HParamBlockRec hpb;
+    CInfoPBRec cpb;
+    unsigned char parms[32];
+    unsigned char name[64];
+    short vref;
+
+    if (vcb == NULL) {
+        line("externe : aucun volume a vcbFSID non nul");
+        return;
+    }
+    vref = vcb->vcbVRefNum;
+    log = vcb->vcbFndrInfo[0] == kMambaTraceMagic ? (const MambaTraceLog *)vcb->vcbFndrInfo[1]
+                                                   : NULL;
+    p2c((char *)name, vcb->vcbVN, sizeof(name));
+    line("externe vref=%d fsid=%04X drive=%d nom=%s", vref, (unsigned)vcb->vcbFSID,
+         vcb->vcbDrvNum, name);
+
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.volumeParam.ioVRefNum = vref;
+    line("sonde externe HGetVInfo");
+    line("  err=%d", PBHGetVInfoSync(&hpb));
+
+    memset(&hpb, 0, sizeof(hpb));
+    memset(parms, 0, sizeof(parms));
+    hpb.ioParam.ioVRefNum = vref;
+    hpb.ioParam.ioBuffer = (Ptr)parms;
+    hpb.ioParam.ioReqCount = sizeof(parms);
+    line("sonde externe GetVolParms");
+    line("  err=%d", PBHGetVolParmsSync(&hpb));
+
+    memset(&cpb, 0, sizeof(cpb));
+    name[0] = 0;
+    cpb.hFileInfo.ioNamePtr = name;
+    cpb.hFileInfo.ioVRefNum = vref;
+    cpb.hFileInfo.ioFDirIndex = 1;
+    cpb.hFileInfo.ioDirID = 2;
+    line("sonde externe GetCatInfo index=1");
+    line("  err=%d", PBGetCatInfoSync(&cpb));
+
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioNamePtr = (StringPtr)"\pLisez-moi";
+    hpb.ioParam.ioVRefNum = vref;
+    hpb.ioParam.ioPermssn = fsRdPerm;
+    line("sonde externe HOpen Lisez-moi");
+    line("  err=%d", PBHOpenSync(&hpb));
+
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioVRefNum = vref;
+    line("sonde externe FlushVol");
+    line("  err=%d", PBFlushVolSync((ParmBlkPtr)&hpb));
+
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioVRefNum = vref;
+    line("sonde externe UnmountVol");
+    line("  err=%d", PBUnmountVol((ParmBlkPtr)&hpb));
+
+    if (log != NULL)
+        dump_trace(log);
+    else
+        line("trace : journal introuvable");
+}
+
 /*
  * Sondes en lecture seule : appels File Manager dont on veut savoir s'ils
  * passent par ToExtFS. Chaque sonde est annoncée avant l'appel pour être
@@ -189,6 +285,8 @@ static void probes(void)
         Delay(30, &ticks);
     }
     line("  err=%d vref=%d", err, pb.volumeParam.ioVRefNum);
+    if (err == noErr)
+        external_probes();
 }
 
 int main(void)

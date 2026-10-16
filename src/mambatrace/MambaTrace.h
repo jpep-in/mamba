@@ -1,0 +1,38 @@
+/*
+ * Copyright (C) 2026  Jonathan Pepin
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Journal de MambaTrace, lu par MambaTest. Son adresse est publiée dans
+ * vcbFndrInfo[1] du volume Mamba, avec la signature dans vcbFndrInfo[0].
+ */
+#ifndef MAMBA_TRACE_H
+#define MAMBA_TRACE_H
+
+#include <stdint.h>
+
+#define kMambaTraceMagic 0x4D425452L /* 'MBTR' */
+#define kMambaTraceMax 48
+
+typedef struct MambaTraceEntry {
+    uint16_t seq;
+    int16_t trap;     /* ioTrap du bloc */
+    int32_t d0;       /* D0 à l'entrée du crochet */
+    int32_t ret;      /* adresse de retour dans le File Manager */
+    int32_t pb;       /* adresse du bloc de paramètres (A0) */
+    int16_t qtype;
+    int16_t ioresult;
+    int16_t vref;     /* ioVRefNum */
+    int16_t refnum;   /* ioRefNum (offset 24) */
+    int16_t answer;   /* réponse : résultat, ou 1 si transmis */
+    char name[16];    /* ioNamePtr, tronqué */
+} MambaTraceEntry;
+
+typedef struct MambaTraceLog {
+    int32_t magic;
+    int32_t old_hook; /* ToExtFS trouvé au démarrage */
+    int16_t count;
+    int16_t lost;
+    MambaTraceEntry entries[kMambaTraceMax];
+} MambaTraceLog;
+
+#endif
