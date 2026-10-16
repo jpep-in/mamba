@@ -1,12 +1,12 @@
-# Interface du système de fichiers externe sous System 6
+# Interface de l'external file system sous System 6
 
 Note d'interface M0, ouverte le 16 octobre 2026. Elle consigne ce qui est **constaté** sur le banc Snow, ce qui est **déduit** du code observé et ce qui reste **à vérifier**. Inside Macintosh IV-182 renvoie à un document Apple séparé, introuvable à ce jour ; cette note le reconstitue par l'observation et par les sources d'époque.
 
 ## Banc et méthode
 
-Snow v1.5.0 piloté par [snow-runner](../../tools/snow-runner/README.md), Mac Plus (ROM v3 `4D1F8172`) et SE, 4 Mo, image `boot608.hda` sans Responder ; `SysEnvirons` y annonce le système `$0607`. [MambaTest](../../src/mambatest/MambaTest.c) écrit son diagnostic sur le port modem ; [scripts/banc-snow.sh](../../scripts/banc-snow.sh) l'installe comme Finder et accepte `MAMBA_RETIRER` pour retirer des fichiers du Dossier Système. Les points d'arrêt traceurs (`--break`, `--watch`) relèvent registres, bloc pointé par A0 et sommet de pile, puis reprennent l'exécution ; `--dump` vide une zone mémoire, désassemblée avec `m68k-apple-macos-objdump -b binary -m m68k:68000`.
+Snow v1.5.0 piloté par [snow-runner](../../tools/snow-runner/README.md), Mac Plus (ROM v3 `4D1F8172`) et SE, 4 Mo, image `boot608.hda` sans Responder ; `SysEnvirons` y annonce le système `$0607`. [MambaTest](../../src/mambatest/MambaTest.c) écrit son diagnostic sur le port modem ; [scripts/banc-snow.sh](../../scripts/banc-snow.sh) l'installe comme Finder et accepte `MAMBA_RETIRER` pour retirer des fichiers du System Folder. Les breakpoints traceurs (`--break`, `--watch`) relèvent registres, bloc pointé par A0 et sommet de pile, puis reprennent l'exécution ; `--dump` vide une zone mémoire, désassemblée avec `m68k-apple-macos-objdump -b binary -m m68k:68000`.
 
-Commande type de l'observation du crochet :
+Commande type de l'observation du hook :
 
 ```bash
 scripts/banc-snow.sh build/retro68/MambaTest.bin --floppy build/snow/banc/non-mac-800k.dsk --floppy-after attente-disquette --break 3F8482
@@ -19,34 +19,34 @@ L'image de disquette est un fichier de 819 200 octets nuls (`head -c 819200 /dev
 | Sujet | Observation | Statut |
 | --- | --- | --- |
 | Valeur initiale | La ROM écrit `$FFFFFFFF` dans `ToExtFS` (`$3F2`) au démarrage (accès en `$0040035C`) | Constaté |
-| Sans système externe | Sans le fichier AppleShare, `ToExtFS` reste `$FFFFFFFF` et `.AFPTranslator` est absent | Constaté |
+| Sans external file system | Sans le fichier AppleShare, `ToExtFS` reste `$FFFFFFFF` et `.AFPTranslator` est absent | Constaté |
 | Installation par AppleShare | Avec AppleShare, `ToExtFS` = `$003F8482`, dans une zone réservée en haut de mémoire : `BufPtr` passe de `$3FA700` à `$3F7E82` (10 366 octets). Deux accès consécutifs à `$3F2` pendant le chargement des INIT (`$20970`, `$20974`, `A2 = $003F8482`) : lecture de l'ancienne valeur puis écriture | Constaté ; le chaînage à l'ancienne valeur est déduit |
-| Lecture à chaque appel | Code de System 6 en RAM, tas système, `$E1CE`–`$E258` : relit `ToExtFS` à chaque requête du File Manager (252 accès pendant un essai) | Constaté |
-| Condition « aucun système » | `move.l $3F2,D2 ; ble` : une valeur nulle ou négative signifie qu'aucun système externe n'est installé | Constaté dans le code désassemblé |
+| Lecture à chaque appel | Code de System 6 en RAM, system heap, `$E1CE`–`$E258` : relit `ToExtFS` à chaque requête du File Manager (252 accès pendant un essai) | Constaté |
+| Condition « aucun système » | `move.l $3F2,D2 ; ble` : une valeur nulle ou négative signifie qu'aucun external file system n'est installé | Constaté dans le code désassemblé |
 | Requête courante | A0 = `FSQHead` (`$362`) ; le code exige `qType` = 5 à l'offset 4 | Constaté dans le code désassemblé |
-| Crochet chaîné interne | Avant `ToExtFS`, le même code appelle une adresse stockée en `$E1CA` si elle est positive ; elle valait `$FFFFFFFF` | Constaté ; rôle à établir |
+| Hook chaîné interne | Avant `ToExtFS`, le même code appelle une adresse stockée en `$E1CA` si elle est positive ; elle valait `$FFFFFFFF` | Constaté ; rôle à établir |
 | Disque non Macintosh | Si HFS renvoie `noMacDskErr` (-57), `ToExtFS` est appelé avec `D0 = extFSErr` (-58) et `$3EE` remis à zéro ; si `D0` revient à -58, l'erreur -57 est restaurée | Constaté dans le code ; vérifié par l'appel ci-dessous |
 | `_Close` externe | Si le résultat vaut -58 et `ioTrap` = `$A001` (`_Close`), `ToExtFS` est appelé ; une réponse -124 (`volGoneErr`) mène à un traitement du FCB (`FCBSPtr` + `ioRefNum`) | Constaté dans le code, non exécuté |
-| Appel réel observé | `PBMountVol` du lecteur 1 contenant une disquette de zéros : entrée en `$3F8482` avec `D0 = -58`, A0 = bloc (`qType` 5, `ioTrap` `$A00F`, `ioCmdAddr` `$00402E4C` en ROM, `ioResult` 1, `ioVRefNum` 1), retour vers `$E202`, A7 = `$3F7032`. AppleShare décline (-58) ; l'application reçoit -57 | Constaté |
+| Appel réel observé | `PBMountVol` du drive 1 contenant une disquette de zéros : entrée en `$3F8482` avec `D0 = -58`, A0 = bloc (`qType` 5, `ioTrap` `$A00F`, `ioCmdAddr` `$00402E4C` en ROM, `ioResult` 1, `ioVRefNum` 1), retour vers `$E202`, A7 = `$3F7032`. AppleShare décline (-58) ; l'application reçoit -57 | Constaté |
 | Pile pendant l'appel | A7 se trouve en haut de mémoire (`$3F7032`), pas sur la pile de l'application : le File Manager travaille sur sa propre pile | Constaté ; taille disponible à mesurer |
-| Appels sans effet sur le crochet | Volume inexistant (-35), fichier absent (-43), `PBMountVol` sur lecteur vide (-65), `PBHGetVolParms` sur le volume local (-50, avec ou sans AppleShare) : aucun passage en `$3F8482` | Constaté |
+| Appels sans effet sur le hook | Volume inexistant (-35), fichier absent (-43), `PBMountVol` sur drive vide (-65), `PBHGetVolParms` sur le volume local (-50, avec ou sans AppleShare) : aucun passage en `$3F8482` | Constaté |
 
 ## Volume externe réclamé : MambaTrace
 
-[MambaTrace](../../src/mambatrace/MambaTrace.c), extension de 5,1 Ko, se chaîne à `ToExtFS` au démarrage, note chaque appel et réclame la disquette dont le bloc 0 commence par `MAMBA-DISQUE`. Il lit ce bloc par le pilote du lecteur, puis insère un VCB préparé d'avance : volume « Mamba », `vRefNum` -77, `vcbFSID` `'MM'`, verrouillé. Toute autre requête sur ce volume reçoit `extFSErr`. Le journal est publié dans `vcbFndrInfo` et relu par MambaTest.
+[MambaTrace](../../src/mambatrace/MambaTrace.c), extension de 5,1 Ko, se chaîne à `ToExtFS` au démarrage, note chaque appel et réclame la disquette dont le bloc 0 commence par `MAMBA-DISQUE`. Il lit ce bloc par le driver du drive, puis insère un VCB préparé d'avance : volume « Mamba », `vRefNum` -77, `vcbFSID` `'MM'`, verrouillé. Toute autre requête sur ce volume reçoit `extFSErr`. Le journal est publié dans `vcbFndrInfo` et relu par MambaTest.
 
 ```bash
 MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin scripts/banc-snow.sh build/retro68/MambaTest.bin --floppy build/snow/banc/disque-mamba-800k.dsk --floppy-after attente-disquette
 ```
 
-La disquette est un fichier de 819 200 octets commençant par `MAMBA-DISQUE`, le reste à zéro. Constaté le 16 octobre 2026, sur Plus, sans AppleShare (ancien crochet `$FFFFFFFF`) :
+La disquette est un fichier de 819 200 octets commençant par `MAMBA-DISQUE`, le reste à zéro. Constaté le 16 octobre 2026, sur Plus, sans AppleShare (ancien hook `$FFFFFFFF`) :
 
-| Appel de l'application | Arrivée dans le crochet | Retour à l'application |
+| Appel de l'application | Arrivée dans le hook | Retour à l'application |
 | --- | --- | --- |
-| `PBMountVol` lecteur 1 | `_MountVol` (`$A00F`), `D0` = -58, retour `$E202` (code System 6 en RAM) ; réclamé | `noErr` ; le VCB est dans la file des volumes |
+| `PBMountVol` drive 1 | `_MountVol` (`$A00F`), `D0` = -58, retour `$E202` (code System 6 en RAM) ; réclamé | `noErr` ; le VCB est dans la VCB queue |
 | `PBHGetVInfo` sur -77 | **aucune** : le File Manager répond depuis le VCB | `noErr` |
 | `PBHGetVolParms` sur -77 | **aucune** | `paramErr` (-50) : appel absent sans le patch d'AppleShare (IM V-386) |
-| `PBGetCatInfo` index 1, dossier 2 | `_HFSDispatch` (`$A260`), **`D0` = 9, le sélecteur**, retour `$00402A26` (ROM) | -58, notre réponse inchangée |
+| `PBGetCatInfo` index 1, dossier 2 | `_HFSDispatch` (`$A260`), **`D0` = 9, le selector**, retour `$00402A26` (ROM) | -58, notre réponse inchangée |
 | `PBHOpen` « Lisez-moi » | `$A200`, `D0` = -58, retour `$00402A26`, nom présent dans le bloc | -58 |
 | `PBFlushVol` | `$A013`, `D0` = -58, retour `$00402A26` | -58 |
 | `PBUnmountVol` | `$A00E`, `D0` = -58, retour `$00402A26` | -58 ; le VCB reste en file |
@@ -55,7 +55,7 @@ Dans tous les cas, A0 désigne le bloc de l'appelant : `qType` 5, `ioResult` 1 (
 
 Enseignements :
 - Les requêtes visant un volume externe passent par un point commun de la ROM (retour `$00402A26`), distinct du code System 6 en RAM qui ne traite que le montage d'un disque non Macintosh et la fermeture.
-- `D0` porte -58 pour les traps ordinaires et le **sélecteur** pour `_HFSDispatch` : le système externe doit décoder les deux.
+- `D0` porte -58 pour les traps ordinaires et le **selector** pour `_HFSDispatch` : l'external file system doit décoder les deux.
 - Certaines requêtes ne lui parviennent pas : `GetVInfo` est servi depuis le VCB. Les champs du VCB (nombre de fichiers, blocs, dates, attributs) font donc partie de l'interface.
 - Le résultat rendu dans `D0` parvient tel quel à l'application, pour les appels synchrones observés.
 
@@ -63,22 +63,22 @@ Enseignements :
 
 Lu le 16 octobre 2026, en lecture seule et sans reprise de code : sources ROM SuperMario du 9 février 1994 (`reference/supermario` d'Okapia, code Apple sans licence) et Inside Macintosh II, « Using an External File System » (II-128 à II-129). La ROM de 1994 est postérieure à celle du Plus ; ses commentaires décrivent toutefois un contrat stable depuis 1985-1987.
 
-- **Point d'appel** (`OS/HFS/TFS.a`, `cd_CkExtFS`) : à la **fin de commande** (`CmdDone`), si le résultat vaut `ExtFSErr`, ou `NoMacDskErr` pour `_MountVol` après remise à zéro de `ReqstVol` (`$3EE`). Le crochet est appelé par `jsr` : l'adresse de retour est la suite de la fin de commande, qui poste ensuite `D0` dans `ioResult`, retire la requête de la file et appelle la routine de fin. Le code System 6 en `$E1CE` est un remplacement de ce passage.
-- **Entrées** (`OS/HFS/FileMgrHooks.a`, `ExtFSHookPatch`) : `D0.w` = `ExtFSErr` ou sélecteur pour `$Ax60`, A0 = bloc de l'appelant, **D1 = FCB libre préparé par le File Manager, pour `Open` seulement**, A3 = WDCB éventuel. Le mot `ioTrap` est restauré avant l'appel.
-- **Registres** : d'après le chapitre 21 non publié d'Inside Macintosh IV cité par ce commentaire, un système externe ne peut modifier que **D1, D2, A0 et A1**.
+- **Point d'appel** (`OS/HFS/TFS.a`, `cd_CkExtFS`) : dans **`CmdDone`**, si le résultat vaut `ExtFSErr`, ou `NoMacDskErr` pour `_MountVol` après remise à zéro de `ReqstVol` (`$3EE`). Le hook est appelé par `jsr` : l'adresse de retour est la suite de CmdDone, qui poste ensuite `D0` dans `ioResult`, retire la requête de la file et appelle la completion routine. Le code System 6 en `$E1CE` est un remplacement de ce passage.
+- **Entrées** (`OS/HFS/FileMgrHooks.a`, `ExtFSHookPatch`) : `D0.w` = `ExtFSErr` ou selector pour `$Ax60`, A0 = bloc de l'appelant, **D1 = FCB libre préparé par le File Manager, pour `Open` seulement**, A3 = WDCB éventuel. Le mot `ioTrap` est restauré avant l'appel.
+- **Registres** : d'après le chapitre 21 non publié d'Inside Macintosh IV cité par ce commentaire, un external file system ne peut modifier que **D1, D2, A0 et A1**.
 - **Résultat** : 0 si l'appel est traité, `ExtFSErr` s'il ne l'est pas ; une autre erreur est rendue telle quelle.
-- **Lecteurs** : `FindDrive` (`OS/HFS/TFSVOL.a`) renvoie `ExtFSErr` quand **`dQFSID`** est non nul ; Inside Macintosh II demande au système externe d'inscrire ses lecteurs dans la file des lecteurs. `MountVol` sur un tel lecteur arrive donc au crochet sans que HFS lise le disque ni alloue de VCB.
-- **Structures** (IM II) : le système externe fournit son VCB, chaîné à la file des volumes, et un FCB par chemin d'accès ; `SetVol`, `GetVol` et `GetVolInfo` sont servis par le File Manager.
-- **Asynchrone et réentrance** (`FileMgrHooks.a`) : AppleShare « déroute » un appel en mémorisant l'adresse de retour, retire le bloc de la file, libère `FSBusy`, puis saute plus tard à l'adresse mémorisée. La fin de commande doit donc rester réentrante.
+- **Drives** : `FindDrive` (`OS/HFS/TFSVOL.a`) renvoie `ExtFSErr` quand **`dQFSID`** est non nul ; Inside Macintosh II demande à l'external file system d'inscrire ses drives dans la drive queue. `MountVol` sur un tel drive arrive donc au hook sans que HFS lise le disque ni alloue de VCB.
+- **Structures** (IM II) : l'external file system fournit son VCB, chaîné à la VCB queue, et un FCB par access path ; `SetVol`, `GetVol` et `GetVolInfo` sont servis par le File Manager.
+- **Asynchrone et réentrance** (`FileMgrHooks.a`) : pour un appel async, AppleShare mémorise l'adresse de retour, retire le bloc de la file, libère `FSBusy`, puis saute plus tard à l'adresse mémorisée. CmdDone doit donc rester réentrant.
 
-### Montage, ouverture et numéros d'accès
+### Montage, ouverture et refnums
 
 Lu dans `TFSVOL.a`, `TFSDIR1.a`, `TFSDIR3.a` et `TFSRFN2.a` (SuperMario, 1994) :
 
-- **`FindDrive`** : renvoie `ExtFSErr` si `dQFSID` du lecteur est non nul (modification du 1er juin 1983, donc antérieure aux ROM du Plus). `MountVol` part alors en fin de commande sans lire le disque ni allouer de VCB.
-- **Volume ciblé** : la résolution du volume (`DtrmVol`) et celle d'un numéro d'accès (`RfNCall`) rangent le VCB dans **`ReqstVol`** (`$3EE`) ; `CkExtFS` renvoie `ExtFSErr` si `vcbFSID` est non nul, et `ExtOffLinCk` renvoie `VolOffLinErr` si `vcbDrvNum` vaut 0. Le système externe reconnaît donc ses requêtes par `ReqstVol` = son VCB. Pour `MountVol`, `ReqstVol` est remis à zéro et le lecteur se lit dans `ioVRefNum`.
-- **Numéro d'accès valide** (`CkFileRfn`) : (numéro mod `FSFCBLen`) = 2, numéro inférieur à la longueur du tampon de FCB, `fcbFlNum` non nul ; sinon `rfNumErr` ou `fnOpnErr`, sans appel au système externe.
-- **`Open`** (`FileOpen`) : le File Manager choisit un FCB libre (sinon `tmfoErr`), écrit son offset dans `ioRefNum` et son adresse dans D1, puis cherche le fichier. Pour un volume externe, il **remet `ioRefNum` à zéro** (`OpnErrExit`) avant la fin de commande : le système externe écrit `ioRefNum` = D1 − `FCBSPtr` et remplit le FCB, déjà mis à zéro au moins dans la ROM de 1994.
+- **`FindDrive`** : renvoie `ExtFSErr` si `dQFSID` du drive est non nul (modification du 1er juin 1983, donc antérieure aux ROM du Plus). `MountVol` part alors dans CmdDone sans lire le disque ni allouer de VCB.
+- **Volume ciblé** : la résolution du volume (`DtrmVol`) et celle d'un refnum (`RfNCall`) rangent le VCB dans **`ReqstVol`** (`$3EE`) ; `CkExtFS` renvoie `ExtFSErr` si `vcbFSID` est non nul, et `ExtOffLinCk` renvoie `VolOffLinErr` si `vcbDrvNum` vaut 0. L'external file system reconnaît donc ses requêtes par `ReqstVol` = son VCB. Pour `MountVol`, `ReqstVol` est remis à zéro et le drive se lit dans `ioVRefNum`.
+- **Refnum valide** (`CkFileRfn`) : (numéro mod `FSFCBLen`) = 2, numéro inférieur à la longueur du tampon de FCB, `fcbFlNum` non nul ; sinon `rfNumErr` ou `fnOpnErr`, sans appel à l'external file system.
+- **`Open`** (`FileOpen`) : le File Manager choisit un FCB libre (sinon `tmfoErr`), écrit son offset dans `ioRefNum` et son adresse dans D1, puis cherche le fichier. Pour un volume externe, il **remet `ioRefNum` à zéro** (`OpnErrExit`) avant CmdDone : l'external file system écrit `ioRefNum` = D1 − `FCBSPtr` et remplit le FCB, déjà mis à zéro au moins dans la ROM de 1994.
 - **Volume protégé** : `Open` en écriture réussit sur un volume HFS verrouillé, l'erreur n'arrivant qu'à l'écriture. Mamba refuse plus tôt (`wPrErr` dès l'ouverture en écriture), choix assumé pour un volume en lecture seule.
 
 ## M1 : volume en mémoire servi en lecture seule
@@ -89,7 +89,7 @@ Constaté le 16 octobre 2026 sous Snow, Mac Plus, image « 6.0.8 » (`SysEnviron
 MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin scripts/banc-snow.sh
 ```
 
-[MambaTrace](../../src/mambatrace/MambaTrace.c) inscrit au démarrage le lecteur 9, sans pilote, avec `dQFSID` = `'MM'`, et se chaîne à `ToExtFS`. `PBMountVol` sur ce lecteur monte le volume « Mamba » (`vRefNum` -77) sans aucune lecture. Les requêtes sont reconnues par `ReqstVol`, et `Open` remplit le FCB passé dans D1. Les 13 contrôles de MambaTest passent :
+[MambaTrace](../../src/mambatrace/MambaTrace.c) inscrit au démarrage le drive 9, sans driver, avec `dQFSID` = `'MM'`, et se chaîne à `ToExtFS`. `PBMountVol` sur ce drive monte le volume « Mamba » (`vRefNum` -77) sans aucune lecture. Les requêtes sont reconnues par `ReqstVol`, et `Open` remplit le FCB passé dans D1. Les 13 contrôles de MambaTest passent :
 
 | Contrôle | Résultat |
 | --- | --- |
@@ -105,17 +105,17 @@ MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin scripts/b
 
 Observations tirées du journal :
 - `MountVol` arrive par la ROM (retour `$00402A26`), comme les autres requêtes, et non plus par le code System 6 en RAM.
-- **Le démontage refusé n'atteint pas le système externe** : le File Manager constate lui-même le fichier ouvert.
-- `Close` arrive par le code System 6 en RAM (retour `$E21C`), branche `_Close` de la fin de commande.
+- **Le démontage refusé n'atteint pas l'external file system** : le File Manager constate lui-même le fichier ouvert.
+- `Close` arrive par le code System 6 en RAM (retour `$E21C`), branche `_Close` de CmdDone.
 - `GetEOF`, `Read`, `Write` et `Close` portent `ioVRefNum` 0 : seul `ReqstVol`, rempli d'après le FCB, désigne le volume.
 
-Limites : mode « nouvelle ligne » de `Read` ignoré, aucun appel asynchrone essayé (fait depuis : [appel asynchrone](#appel-asynchrone-et-fin-de-commande-différée)), aucune désinstallation de l'extension, Finder et applications tierces non essayés.
+Limites : mode « nouvelle ligne » de `Read` ignoré, aucun appel asynchrone essayé (fait depuis : [appel asynchrone](#appel-asynchrone-et-cmddone-différé)), aucune désinstallation de l'extension, Finder et applications tierces non essayés.
 
 ## Finder réel
 
 ### Ce que disent les sources
 
-- **`OpenWD`** (`TFSVOL.a`, `OpenWDTrap`) passe par `FndFilName` : sur un volume externe, la requête arrive au crochet avec `ExtFSErr` (sélecteur 1 de `_HFSDispatch`). Pour la racine, HFS rend le `vRefNum` du volume sans créer de WDCB ; MambaTrace fait de même. `CloseWD` et `GetWDInfo` renvoient `ExtFSErr` quand le WDCB vise un volume à `vcbFSID` non nul, avec `ReqstVol` rempli et D1 sur le WDCB.
+- **`OpenWD`** (`TFSVOL.a`, `OpenWDTrap`) passe par `FndFilName` : sur un volume externe, la requête arrive au hook avec `ExtFSErr` (selector 1 de `_HFSDispatch`). Pour la racine, HFS rend le `vRefNum` du volume sans créer de WDCB ; MambaTrace fait de même. `CloseWD` et `GetWDInfo` renvoient `ExtFSErr` quand le WDCB vise un volume à `vcbFSID` non nul, avec `ReqstVol` rempli et D1 sur le WDCB.
 - **Fichier Desktop** (Inside Macintosh IV-243) : sur un volume hiérarchique, le Finder garde dans le fichier de ressources « Desktop » la liste des applications et les commentaires ; le reste vient du File Manager.
 
 ### Constaté sous Snow
@@ -130,7 +130,7 @@ MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SEC
 python3 -I scripts/journal-mambatrace.py build/snow/banc/execution/memoire-deref-0003F2.bin
 ```
 
-MambaTrace monte le volume depuis son INIT au démarrage (`PBMountVol` hors du crochet). Trois versions successives du volume :
+MambaTrace monte le volume depuis son INIT au démarrage (`PBMountVol` hors du hook). Trois versions successives du volume :
 
 | Volume servi | Requêtes du Finder | Résultat |
 | --- | --- | --- |
@@ -138,13 +138,13 @@ MambaTrace monte le volume depuis son INIT au démarrage (`PBMountVol` hors du c
 | Desktop invisible, resource fork vide valide (286 octets) | `OpenRF`, `GetEOF`, `Read` ×2, `Close` | Alerte « The disk "Mamba" needs minor repairs. Do you want to repair it? » |
 | Desktop dont la resource fork contient `STR ` 0 = « Finder 1.0 » (322 octets) | `OpenRF`, `GetEOF`, `Read` ×4 ; `GetFileInfo` par index : Desktop, Lisez-moi, puis -43 ; `SetEOF` et `Allocate` sur Desktop (-44) | **Icône « Mamba » sur le bureau, sans alerte** |
 
-Le contenu retenu reprend la première ressource d'un Desktop créé par le Finder sur le volume de démarrage (`STR ` 0 de 11 octets, « Finder 1.0 »). Ce Desktop contient aussi `APPL` 0, des `BNDL`, `FREF` et `ICN#` recopiés et une ressource de signature par application ; aucune n'est nécessaire pour l'affichage du volume.
+Le contenu retenu reprend la première ressource d'un Desktop créé par le Finder sur le startup volume (`STR ` 0 de 11 octets, « Finder 1.0 »). Ce Desktop contient aussi `APPL` 0, des `BNDL`, `FREF` et `ICN#` recopiés et une ressource de signature par application ; aucune n'est nécessaire pour l'affichage du volume.
 
 Enseignements :
 - Sur un volume verrouillé, le Finder de System 6 **exige** un fichier Desktop existant ; il ne le construit pas en mémoire. Il juge un fichier de ressources sans `STR ` 0 « à réparer ».
 - Il **tente d'écrire** dans le Desktop (`SetEOF`, `Allocate`) et tolère `wPrErr`.
 - Il énumère la racine par **`GetFileInfo` indexé** (`$A00C`), pas par `GetCatInfo`, tant que la fenêtre n'est pas ouverte.
-- `FlushVol` arrive d'abord avec le numéro de lecteur (9) comme `vRefNum`.
+- `FlushVol` arrive d'abord avec le numéro de drive (9) comme `vRefNum`.
 
 ### Fenêtre du volume et ouverture du témoin
 
@@ -187,73 +187,73 @@ Le texte s'affiche correctement ; les fins de ligne LF du motif apparaissent com
 
 ## Icône et informations du volume
 
-**Source** : Inside Macintosh V-470 (Disk Driver). Le Finder demande l'icône d'un volume au **pilote de son lecteur** par `Control` : `csCode` 21 renvoie un pointeur sur l'icône et le masque du support suivis d'une chaîne Pascal affichée après « Where: », `csCode` 22 l'icône du lecteur. Sans pilote, le Finder affiche une disquette ; c'était le cas du lecteur 9 tant que `dQRefNum` valait 0.
+**Source** : Inside Macintosh V-470 (Disk Driver). Le Finder demande l'icône d'un volume au **driver de son drive** par `Control` : `csCode` 21 renvoie un pointeur sur l'icône et le masque du support suivis d'une chaîne Pascal affichée après « Where: », `csCode` 22 l'icône du drive. Sans driver, le Finder affiche une disquette ; c'était le cas du drive 9 tant que `dQRefNum` valait 0.
 
-**Mise en œuvre** : MambaTrace contient un pilote `.Mamba` non relogeable, dans son code résident. L'en-tête (`drvrFlags` `$4C00` : `dNeedLock`, `dStatEnable`, `dCtlEnable`) et les retours suivent IM III-76 à 78 : `Open` et `Close` par `rts` ; `Prime`, `Control` et `Status` par `IODone` (`JIODone`, `$8FC`, A1 = DCE) sauf appel immédiat (`noQueueBit`, bit 9 de `ioTrap`). L'INIT crée le DCE en tas système, l'inscrit dans la première case libre de la table des unités à partir de 12, ouvre le pilote par son nom ; le lecteur 9 et le VCB pointent sur lui (référence -13 sur le banc). `Control` 21 et 22 rendent une icône originale de disque réseau, générée par [scripts/icone-mamba.py](../../scripts/icone-mamba.py), et la chaîne « Mamba ». `Prime` répond `readErr`, `Status` `statusErr`.
+**Mise en œuvre** : MambaTrace contient un driver `.Mamba` non relogeable, dans son code résident. L'en-tête (`drvrFlags` `$4C00` : `dNeedLock`, `dStatEnable`, `dCtlEnable`) et les retours suivent IM III-76 à 78 : `Open` et `Close` par `rts` ; `Prime`, `Control` et `Status` par `IODone` (`JIODone`, `$8FC`, A1 = DCE) sauf appel immédiat (`noQueueBit`, bit 9 de `ioTrap`). L'INIT crée le DCE en system heap, l'inscrit dans la première case libre de la unit table à partir de 12, ouvre le driver par son nom ; le drive 9 et le VCB pointent sur lui (référence -13 sur le banc). `Control` 21 et 22 rendent une icône originale de disque réseau, générée par [scripts/icone-mamba.py](../../scripts/icone-mamba.py), et la chaîne « Mamba ». `Prime` répond `readErr`, `Status` `statusErr`.
 
-**Mémoire** : avec le pilote, l'INIT atteint 13 Ko de code et 4,6 Ko de BSS. Sans demande, l'allocation du BSS a échoué : la relocation de Retro68 l'a alors placé à l'adresse 0, les globales ont écrasé la mémoire basse et le Mac s'est arrêté sur « coprocessor not installed ». Le fichier de l'INIT porte désormais une ressource **`sysz`** (identifiant 0, un long : 32 Ko), que le chargeur d'extensions honore depuis janvier 1987 (`OS/StartMgr/Boot3.a` de SuperMario) ; `_start` refuse aussi de s'installer si le BSS n'est pas alloué.
+**Mémoire** : avec le driver, l'INIT atteint 13 Ko de code et 4,6 Ko de BSS. Sans demande, l'allocation du BSS a échoué : la relocation de Retro68 l'a alors placé à l'adresse 0, les globales ont écrasé la low memory et le Mac s'est arrêté sur « coprocessor not installed ». Le fichier de l'INIT porte désormais une ressource **`sysz`** (identifiant 0, un long : 32 Ko), que le chargeur d'extensions honore depuis janvier 1987 (`OS/StartMgr/Boot3.a` de SuperMario) ; `_start` refuse aussi de s'installer si le BSS n'est pas alloué.
 
-**Constaté le 16 octobre 2026** (Snow, Plus, vrai Finder) : l'icône de disque réseau s'affiche sur le bureau ; Lire les informations montre « Kind: disk », « Size: 2,560 bytes used, 3K on disk, for 1 files », « Where: Mamba », dates du 16 octobre 2026 et case « Locked » cochée. Taille, nombre de fichiers et dates viennent du VCB (`vcbNmAlBlks`, `vcbFreeBks`, `vcbNmFls`, `vcbCrDate`, `vcbLsMod`). Les 15 contrôles de MambaTest passent.
+**Constaté le 16 octobre 2026** (Snow, Plus, vrai Finder) : l'icône de disque réseau s'affiche sur le bureau ; Get Info montre « Kind: disk », « Size: 2,560 bytes used, 3K on disk, for 1 files », « Where: Mamba », dates du 16 octobre 2026 et case « Locked » cochée. Taille, nombre de fichiers et dates viennent du VCB (`vcbNmAlBlks`, `vcbFreeBks`, `vcbNmFls`, `vcbCrDate`, `vcbLsMod`). Les 15 contrôles de MambaTest passent.
 
-## Appel asynchrone et fin de commande différée
+## Appel asynchrone et CmdDone différé
 
-**Sources** (lecture seule, sans reprise de code) : `OS/HFS/FileMgrHooks.a` de SuperMario, figure 1 du commentaire d'`ExtFSHookPatch`, et la suite de la fin de commande en ROM du Plus (`$402A26`, désassemblée sous Snow).
+**Sources** (lecture seule, sans reprise de code) : `OS/HFS/FileMgrHooks.a` de SuperMario, figure 1 du commentaire d'`ExtFSHookPatch`, et la suite de CmdDone en ROM du Plus (`$402A26`, désassemblée sous Snow).
 
-- Le crochet est appelé par `jsr` depuis la fin de commande : **le sommet de pile est l'adresse de `CmdDone`**, sous lequel se trouve le contexte de l'appelant. Pour un appel `Async`, `ioResult` vaut déjà 1.
-- AppleShare « déroute » l'appel : il dépile cette adresse et la garde, puis rend la main par `rts`, ce qui ramène directement au **contexte asynchrone** (le dispatcher rend `noErr` à l'application, la requête restant en cours). Plus tard, la réponse réseau arrivée, il place le résultat dans `D0` et **saute** à l'adresse gardée.
-- La suite `$402A26` n'utilise que `D0` : elle libère `FSBusy` (`$360`), retire la tête de `FSQHead` (`$362`), poste `ioResult`, appelle `ioCompletion` (A0 = bloc) puis lance la requête suivante et se termine par `rts`. Le saut doit donc se faire depuis un contexte qui accepte ce `rts` : MambaTrace le fait par `jsr` depuis une tâche VBL.
-- AppleShare retire en plus le bloc de la file et libère `FSBusy` pour que le File Manager serve d'autres volumes pendant l'attente. **MambaTrace ne le fait pas** : le File Manager reste occupé pendant le délai, les autres requêtes s'empilent dans la file et repartent à la fin de commande. Ce choix simple suffit pour un délai court ; un vrai client réseau devra soit adopter le schéma d'AppleShare (et rendre sa fin de commande réentrante), soit borner strictement l'attente.
+- Le hook est appelé par `jsr` depuis CmdDone : **le sommet de pile est l'adresse de `CmdDone`**, sous lequel se trouve le contexte de l'appelant. Pour un appel `Async`, `ioResult` vaut déjà 1.
+- Pour un appel async, AppleShare dépile cette adresse et la garde, puis rend la main par `rts`, ce qui ramène directement à l'**async context** (le dispatcher rend `noErr` à l'application, la requête restant en cours). Plus tard, la réponse réseau arrivée, il place le résultat dans `D0` et **saute** à l'adresse gardée.
+- La suite `$402A26` n'utilise que `D0` : elle libère `FSBusy` (`$360`), retire la tête de `FSQHead` (`$362`), poste `ioResult`, appelle `ioCompletion` (A0 = bloc) puis lance la requête suivante et se termine par `rts`. Le saut doit donc se faire depuis un contexte qui accepte ce `rts` : MambaTrace le fait par `jsr` depuis une VBL task.
+- AppleShare retire en plus le bloc de la file et libère `FSBusy` pour que le File Manager serve d'autres volumes pendant l'attente. **MambaTrace ne le fait pas** : le File Manager reste occupé pendant le délai, les autres requêtes s'empilent dans la file et repartent à CmdDone. Ce choix simple suffit pour un délai court ; un vrai client réseau devra soit adopter le schéma d'AppleShare (et rendre son CmdDone réentrant), soit borner strictement l'attente.
 
-**Mise en œuvre** : pour un `Read` dont `ioTrap` porte le bit `Async` (`$0400`), MambaTrace copie les données tout de suite, garde le résultat, rend 2 au code d'assemblage du crochet ; celui-ci met 0 dans le `D0` sauvé, restaure les registres, dépile l'adresse de `CmdDone` dans `mamba_cmddone` et fait `rts`. Une tâche VBL installée en sommeil (`vblCount` = 0) est armée pour 30 ticks ; à son réveil elle sauve tous les registres, charge le résultat dans `D0`, efface `mamba_cmddone` et appelle l'adresse gardée par `jsr`. La routine de fin de l'application s'exécute donc au niveau d'interruption VBL, comme toute fin d'E/S asynchrone.
+**Mise en œuvre** : pour un `Read` dont `ioTrap` porte le bit `Async` (`$0400`), MambaTrace copie les données tout de suite, garde le résultat, rend 2 au code d'assemblage du hook ; celui-ci met 0 dans le `D0` sauvé, restaure les registres, dépile l'adresse de `CmdDone` dans `mamba_cmddone` et fait `rts`. Une VBL task installée en sommeil (`vblCount` = 0) est armée pour 30 ticks ; à son réveil elle sauve tous les registres, charge le résultat dans `D0`, efface `mamba_cmddone` et appelle l'adresse gardée par `jsr`. La completion routine de l'application s'exécute donc au niveau d'interruption VBL, comme toute fin d'E/S asynchrone.
 
-**Constaté le 16 octobre 2026** (Snow, Plus, image « 6.0.8 », AppleShare retiré, MambaTest) : `PBReadAsync` de 100 octets du témoin rend `noErr` avec `ioResult` = 1 ; `ioResult` passe à 0 après **31 ticks** ; la routine de fin est appelée une fois avec `ioResult` = 0 ; 100 octets justes. Le journal montre l'appel `$A402` arrivé par `$402A26` et un compteur de fins différées à 1. Les **16 contrôles** de MambaTest passent, dont les 15 précédents.
+**Constaté le 16 octobre 2026** (Snow, Plus, image « 6.0.8 », AppleShare retiré, MambaTest) : `PBReadAsync` de 100 octets du témoin rend `noErr` avec `ioResult` = 1 ; `ioResult` passe à 0 après **31 ticks** ; la completion routine est appelée une fois avec `ioResult` = 0 ; 100 octets justes. Le journal montre l'appel `$A402` arrivé par `$402A26` et un compteur de CmdDone différés à 1. Les **16 contrôles** de MambaTest passent, dont les 15 précédents.
 
-**Requête locale pendant l'attente** (même essai) : un `PBHGetVInfoSync` sur le volume de démarrage, lancé juste après le `PBReadAsync`, rend `noErr` au bout de 31 à 32 ticks, la lecture Mamba étant déjà terminée. Le choix de garder le File Manager occupé fait donc attendre les volumes locaux pendant toute la fin différée : acceptable pour un délai court et borné, pas pour une attente réseau.
+**Requête locale pendant l'attente** (même essai) : un `PBHGetVInfoSync` sur le startup volume, lancé juste après le `PBReadAsync`, rend `noErr` au bout de 31 à 32 ticks, la lecture Mamba étant déjà terminée. Le choix de garder le File Manager occupé fait donc attendre les volumes locaux pendant toute le CmdDone différé : acceptable pour un délai court et borné, pas pour une attente réseau.
 
 Limites : seul `Read` est différé ; aucune annulation, aucun essai avec le Finder ni sous System 6.0.7.
 
 ## Retrait et coexistence avec AppleShare
 
 **Sources** (lecture seule) :
-- `OS/HFS/FileMgrHooks.a` : la chaîne des systèmes externes n'admet qu'une adresse au sommet de la pile. Un crochet qui appelle le précédent par `bsr` « casse le système » ; il faut lui **sauter** dessus avec la pile intacte. MambaTrace le fait depuis le début : il écrit l'ancien crochet dans une case sous ses registres, les restaure, puis `rts`.
-- `OS/NetBoot/NetBootUtil.a` et `BootUtils.a` : NetBoot se retire en recopiant l'ancienne valeur dans `ToExtFS`, sans vérifier qu'il est en tête. C'est sûr au démarrage seulement. Aucun mécanisme du système ne retire un maillon du milieu de la chaîne : chaque crochet ne connaît que son prédécesseur.
+- `OS/HFS/FileMgrHooks.a` : la chaîne des external file systems n'admet qu'une adresse au sommet de la pile. Un hook qui appelle le précédent par `bsr` « casse le système » ; il faut lui **sauter** dessus avec la pile intacte. MambaTrace le fait depuis le début : il écrit l'ancien hook dans une case sous ses registres, les restaure, puis `rts`.
+- `OS/NetBoot/NetBootUtil.a` et `BootUtils.a` : NetBoot se retire en recopiant l'ancienne valeur dans `ToExtFS`, sans vérifier qu'il est en tête. C'est sûr au démarrage seulement. Aucun mécanisme du système ne retire un maillon du milieu de la chaîne : chaque hook ne connaît que son prédécesseur.
 
-**Ordre d'installation constaté** : avec AppleShare présent dans le Dossier Système, `ToExtFS` vaut `$3F8482` avant MambaTrace (code d'AppleShare au-dessus de `BufPtr`). MambaTrace s'installe donc au-dessus d'AppleShare, et les contrôles M1 passent avec AppleShare dans la chaîne.
+**Ordre d'installation constaté** : avec AppleShare présent dans le System Folder, `ToExtFS` vaut `$3F8482` avant MambaTrace (code d'AppleShare au-dessus de `BufPtr`). MambaTrace s'installe donc au-dessus d'AppleShare, et les contrôles M1 passent avec AppleShare dans la chaîne.
 
-**Mise en œuvre du retrait** (proposé puis exécuté en émulation) : `Control` du pilote `.Mamba` avec `csCode` 128 (`kMambaCsRemove`, MambaTrace.h).
-- Il est refusé avec `fBsyErr` si le volume est monté ou si une fin de commande est en attente.
-- Sinon, le lecteur quitte la file des lecteurs et la tâche VBL est retirée.
-- `ToExtFS` ne retrouve son ancienne valeur que si `ToExtFS` désigne encore MambaTrace. Sinon un autre crochet a été chaîné au-dessus et garde notre adresse : MambaTrace reste dans la chaîne et transmet toute requête sans la servir ni la journaliser comme sienne.
-- `csParam[0]` dit lequel des deux cas s'est produit. Le code, le journal, le DCE et le pilote restent résidents dans les deux cas.
+**Mise en œuvre du retrait** (proposé puis exécuté en émulation) : `Control` du driver `.Mamba` avec `csCode` 128 (`kMambaCsRemove`, MambaTrace.h).
+- Il est refusé avec `fBsyErr` si le volume est monté ou si un CmdDone est en attente.
+- Sinon, le drive quitte la drive queue et la VBL task est retirée.
+- `ToExtFS` ne retrouve son ancienne valeur que si `ToExtFS` désigne encore MambaTrace. Sinon un autre hook a été chaîné au-dessus et garde notre adresse : MambaTrace reste dans la chaîne et transmet toute requête sans la servir ni la journaliser comme sienne.
+- `csParam[0]` dit lequel des deux cas s'est produit. Le code, le journal, le DCE et le driver restent résidents dans les deux cas.
 
 **Constaté le 16 octobre 2026** (Snow, Plus, image « 6.0.8 », MambaTest, avec et sans AppleShare) :
-- retrait refusé (`-47`) tant que le volume est monté, lecteur toujours présent ;
-- requête étrangère : `MountVol` sur un faux lecteur à `dQFSID` `'XX'` rend `extFSErr` après avoir traversé MambaTrace (réponse journalisée « transmis »), puis AppleShare quand il est là ;
-- retrait sous un crochet témoin chaîné au-dessus : `noErr`, `ToExtFS` inchangé, lecteur absent, `MountVol` du lecteur 9 rend `nsDrvErr`, requête étrangère encore transmise ;
-- crochet témoin retiré puis second retrait : `noErr`, `ToExtFS` revenu à l'ancienne valeur (`$FFFFFFFF` sans AppleShare, `$3F8482` avec), requête étrangère rendue `extFSErr` sans passer par MambaTrace ;
+- retrait refusé (`-47`) tant que le volume est monté, drive toujours présent ;
+- requête étrangère : `MountVol` sur un faux drive à `dQFSID` `'XX'` rend `extFSErr` après avoir traversé MambaTrace (réponse journalisée « transmis »), puis AppleShare quand il est là ;
+- retrait sous un hook témoin chaîné au-dessus : `noErr`, `ToExtFS` inchangé, drive absent, `MountVol` du drive 9 rend `nsDrvErr`, requête étrangère encore transmise ;
+- hook témoin retiré puis second retrait : `noErr`, `ToExtFS` revenu à l'ancienne valeur (`$FFFFFFFF` sans AppleShare, `$3F8482` avec), requête étrangère rendue `extFSErr` sans passer par MambaTrace ;
 - **21 contrôles** sur 21 dans les deux configurations.
 
 Limites : retrait demandé par l'application de test seulement, sans interface utilisateur ; aucune réinstallation ; AppleShare présent mais sans volume AFP monté ; Finder non relancé après retrait ; System 6.0.7 non essayé.
 
 ## Blocage du montage par `NoMacDskErr`
 
-Constaté le 16 octobre 2026 avec la version de MambaTrace qui sert le volume (M1, non validée) : `PBMountVol` sur la disquette marquée entre dans le crochet, qui lit le bloc 0 par `_Read` puis insère son VCB et rend `noErr` ; ensuite le Mac boucle en ROM (`$403010`), sur une adresse de maillon aberrante (`$60C860C8`), sans nouveau trap. L'ancienne version d'observation se bloque aussi avec le MambaTest actuel : le défaut ne vient pas du service M1.
+Constaté le 16 octobre 2026 avec la version de MambaTrace qui sert le volume (M1, non validée) : `PBMountVol` sur la disquette marquée entre dans le hook, qui lit le bloc 0 par `_Read` puis insère son VCB et rend `noErr` ; ensuite le Mac boucle en ROM (`$403010`), sur une adresse de maillon aberrante (`$60C860C8`), sans nouveau trap. L'ancienne version d'observation se bloque aussi avec le MambaTest actuel : le défaut ne vient pas du service M1.
 
-Hypothèse principale, non prouvée : le code System 6 en `$E1CE` range son adresse de retour dans une case unique (`$E1C6`) ; la lecture imbriquée faite dans le crochet, en pleine fin de commande, la réécrit. Au premier tour de boucle, A1 vaut `$E1C6` et D0 contient des octets d'instruction (`$4EF90002`), ce qui concorde.
+Hypothèse principale, non prouvée : le code System 6 en `$E1CE` range son adresse de retour dans une case unique (`$E1C6`) ; la lecture imbriquée faite dans le hook, en plein CmdDone, la réécrit. Au premier tour de boucle, A1 vaut `$E1C6` et D0 contient des octets d'instruction (`$4EF90002`), ce qui concorde.
 
-**Conception révisée, validée (section M1 ci-dessus) :** ne plus détourner `NoMacDskErr` ni faire d'entrée-sortie imbriquée dans le crochet. MambaTrace inscrira son propre lecteur avec `dQFSID` = `'MM'`, et `PBMountVol` sur ce lecteur montera le volume en mémoire de M1 sans disquette. `Open` utilisera le FCB fourni dans D1.
+**Conception révisée, validée (section M1 ci-dessus) :** ne plus détourner `NoMacDskErr` ni faire d'entrée-sortie imbriquée dans le hook. MambaTrace inscrira son propre drive avec `dQFSID` = `'MM'`, et `PBMountVol` sur ce drive montera le volume en mémoire de M1 sans disquette. `Open` utilisera le FCB fourni dans D1.
 
 ## Conséquences pour Mamba
 
 - Installer Mamba en chaînant l'ancienne valeur de `ToExtFS`, et rendre la main avec `D0 = extFSErr` pour toute requête qui ne le concerne pas, comme le fait AppleShare.
 - Le code appelé tourne sur la pile du File Manager et à l'intérieur de son traitement de file : aucune réentrée dans le File Manager, aucune allocation du Memory Manager.
-- La résidence d'AppleShare au-dessus de `BufPtr` est un modèle à évaluer pour le code résident de Mamba, le tas système n'ayant que 16 à 19 Ko libres.
+- La résidence d'AppleShare au-dessus de `BufPtr` est un modèle à évaluer pour le code résident de Mamba, le system heap n'ayant que 16 à 19 Ko libres.
 
 ## À vérifier
 
 - Code de la ROM autour de `$00402A26` : table de répartition, registres transmis en plus de D0 et A0, traitement d'un résultat différent de -58.
-- Appels asynchrones : schéma d'AppleShare (bloc retiré de la file, `FSBusy` libéré) et réentrance de la fin de commande.
+- Appels asynchrones : schéma d'AppleShare (bloc retiré de la file, `FSBusy` libéré) et réentrance de CmdDone.
 - Coexistence avec un volume AFP réellement monté par AppleShare (serveur Netatalk) pendant que le volume Mamba est servi.
 - Appels non transmis : liste complète de ce que le File Manager sert lui-même depuis le VCB ou les FCB.
-- Rôle de `$3EE`, du crochet interne en `$E1CA`, et origine exacte du code en `$E1CE` (ressource du fichier System).
+- Rôle de `$3EE`, du hook interne en `$E1CA`, et origine exacte du code en `$E1CE` (ressource du fichier System).
 - Registres préservés attendus et différences sur System 6.0.7 réel, SE/30 et System 7.

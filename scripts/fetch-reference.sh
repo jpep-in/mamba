@@ -15,10 +15,10 @@ REF_DIR="${REPO_ROOT}/reference"
 CATALOG="$(cat <<'EOF'
 libsmb2|https://github.com/sahlberg/libsmb2.git||Client SMB2/3 candidat (M4). Bibliothèque LGPL-2.1, autres licences pour certaines parties : lire COPYING. Transport (lib/socket.c, lib/compat.h), allocation (lib/alloc.c), NTLMSSP et signature. Deviendra le sous-module external/libsmb2, épinglé, à son intégration et pas avant.
 smb2fs|https://github.com/salass00/smb2fs.git||Port AmigaOS de libsmb2 (GPL-2.0) : comparateur pour l'adaptation à une pile TCP non POSIX, les pertes de connexion et le montage. Son CPU minimal n'est pas établi : il ne prouve rien sur l'alignement 68000.
-macemu|https://github.com/cebix/macemu.git|/README.md /BasiliskII/|Basilisk II (GPL-2.0), BasiliskII/src/extfs.cpp : opérations d'un système de fichiers externe sous FSM 1.2. Référence conceptuelle et piste System 7.5+, pas une voie System 6. Clonage partiel, sans SheepShaver ni cxmon.
+macemu|https://github.com/cebix/macemu.git|/README.md /BasiliskII/|Basilisk II (GPL-2.0), BasiliskII/src/extfs.cpp : opérations d'un external file system sous FSM 1.2. Référence conceptuelle et piste System 7.5+, pas une voie System 6. Clonage partiel, sans SheepShaver ni cxmon.
 executor|https://github.com/autc04/executor.git||Executor (ARDI), réimplémentation de la Toolbox, licence MIT. File Manager : VCB, FCB, working directories, globales basses et erreurs, à confronter à Inside Macintosh et aux traces sous System 6.0.7.
 netatalk|https://github.com/Netatalk/netatalk.git|/COPYING /COPYRIGHT /README.md /include/ /libatalk/ /etc/|Serveur AFP (GPL-2.0) : base CNID (chemins et identifiants, modèle pour les dirID), AppleDouble (libatalk/adouble), conversions MacRoman/Unicode. Historique volumineux : clonage partiel des sources utiles.
-supermario|https://github.com/elliotnunn/supermario.git||Sources ROM Macintosh (dump SuperMario du 9 février 1994). AUCUNE LICENCE, code Apple : y lire l'aiguillage du File Manager vers ToExtFS, la file des requêtes et la fin de commande pour comprendre le comportement, ne jamais en copier une ligne. Postérieur à System 6 : confronter à IM IV et aux traces.
+supermario|https://github.com/elliotnunn/supermario.git||Sources ROM Macintosh (dump SuperMario du 9 février 1994). AUCUNE LICENCE, code Apple : y lire l'aiguillage du File Manager vers ToExtFS, la file des requêtes et CmdDone pour comprendre le comportement, ne jamais en copier une ligne. Postérieur à System 6 : confronter à IM IV et aux traces.
 EOF
 )"
 

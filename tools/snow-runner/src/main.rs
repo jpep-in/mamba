@@ -44,7 +44,7 @@ struct Args {
     #[arg(long)]
     work_dir: PathBuf,
 
-    /// Disquette insérée dans le lecteur interne (lecture seule)
+    /// Disquette insérée dans le drive interne (lecture seule)
     #[arg(long)]
     floppy: Option<PathBuf>,
 
@@ -98,7 +98,7 @@ struct Args {
     #[arg(long = "watch", value_parser = parse_addr)]
     watches: Vec<u32>,
 
-    /// Nombre d'arrêts relevés avant de retirer les points d'arrêt
+    /// Nombre d'arrêts relevés avant de retirer les breakpoints
     #[arg(long, default_value_t = 200)]
     break_max: usize,
 
@@ -110,7 +110,7 @@ struct Args {
     /// Vidage indirect « ADRESSE,DÉCALAGE,LONGUEUR » : p = long en ADRESSE,
     /// q = long en p + DÉCALAGE (signé), puis LONGUEUR octets en q ; écrit
     /// memoire-deref-ADRESSE.bin. Sert à lire le journal de MambaTrace
-    /// (« 3F2,-4,LONGUEUR » : pointeur rangé juste avant le crochet ToExtFS).
+    /// (« 3F2,-4,LONGUEUR » : pointeur rangé juste avant le hook ToExtFS).
     #[arg(long = "dump-deref", value_parser = parse_deref)]
     derefs: Vec<(u32, i32, usize)>,
 
@@ -639,12 +639,12 @@ fn write_png(path: &Path, frame: &Frame) -> Result<()> {
     Ok(())
 }
 
-/// Un arrêt non demandé vient d'un point d'arrêt ou d'une erreur du cœur.
+/// Un arrêt non demandé vient d'un breakpoint ou d'une erreur du cœur.
 fn bail_if_breakpoint(status: &Option<Box<EmulatorStatus>>) -> Result<()> {
     if let Some(s) = status
         && !s.breakpoints.is_empty()
     {
-        bail!("arrêt sur point d'arrêt à PC {:08X}", s.regs.pc);
+        bail!("arrêt sur breakpoint à PC {:08X}", s.regs.pc);
     }
     Ok(())
 }

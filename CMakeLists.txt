@@ -21,7 +21,7 @@ add_application(MambaTest
 )
 target_include_directories(MambaTest PRIVATE src/mambatrace)
 
-# Extension d'observation : plus petit système de fichiers externe. Ressource
+# Extension d'observation : plus petit external file system. Ressource
 # de code plate (--mac-flat), assemblée en INIT par Rez (méthode de l'exemple
 # SystemExtension de Retro68).
 add_executable(MambaTrace src/mambatrace/MambaTrace.c src/mambatrace/MambaTrace.h)

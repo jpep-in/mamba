@@ -2,7 +2,7 @@
 
 Exécutant en ligne de commande fondé sur `snow_core`, le cœur de l'émulateur [Snow](https://github.com/twvd/snow) (licence MIT), révision publiée `v1.5.0`. Il sert de banc itératif pour Mamba : Macintosh Plus, SE ou SE/30 fidèles, System 6, erreurs d'adresse du 68000 émulées, carte DaynaPORT en NAT, historique des traps système.
 
-Snow a été retenu parce que son cœur se pilote entièrement par programme (disques SCSI, Ethernet, port série, points d'arrêt, registres, mémoire, historique des traps, sauvegardes d'état), alors que sa documentation ne décrit que l'interface graphique.
+Snow a été retenu parce que son cœur se pilote entièrement par programme (disques SCSI, Ethernet, port série, breakpoints, registres, mémoire, historique des traps, sauvegardes d'état), alors que sa documentation ne décrit que l'interface graphique.
 
 ## Installation sur le poste
 
@@ -44,7 +44,7 @@ build/snow-runner/release/snow-runner --rom ROM --hdd 0=image.img --work-dir bui
 | `--keys MS,SÉQUENCE` | Frappe à l'instant MS : lettres, chiffres, ponctuation simple, `{return}`, `{tab}`, `{delete}`, `{cmd-X}` ; codes de touches virtuels Macintosh, traduits par Snow pour le clavier du modèle |
 | `--screenshot-at MS` | Capture intermédiaire `ecran-MS.png` |
 | `--dump adresse,longueur` | Vidage mémoire en fin d'exécution dans `memoire-ADRESSE.bin` (valeurs hexadécimales) |
-| `--dump-deref adresse,décalage,longueur` | Vidage indirect : pointeur lu à l'adresse, second pointeur au décalage signé, puis la zone ; `3F2,-4,FD0` lit le journal de MambaTrace ; rien n'est écrit si le pointeur est illisible (crochet retiré) |
+| `--dump-deref adresse,décalage,longueur` | Vidage indirect : pointeur lu à l'adresse, second pointeur au décalage signé, puis la zone ; `3F2,-4,FD0` lit le journal de MambaTrace ; rien n'est écrit si le pointeur est illisible (hook retiré) |
 
 La sortie des deux ports série est écrite dans `serie-a.log` et `serie-b.log` du dossier de travail. Codes de sortie : 0 marqueur trouvé ou limite atteinte sans marqueur demandé, 2 délai dépassé sans marqueur, 3 émulateur arrêté, 1 erreur. Les disques modifiés restent lisibles après l'exécution, par exemple avec `hcopy`.
 
@@ -56,7 +56,7 @@ La sortie des deux ports série est écrite dans `serie-a.log` et `serie-b.log` 
 cd build/snow && cp "/Applications/Mini vMac/boot608.hda" base/system608-mamba.img && T=../../../Retro68-build/toolchain/bin && HOME=$PWD $T/hmount base/system608-mamba.img && HOME=$PWD $T/hdel ":System Folder:Responder" && HOME=$PWD $T/humount
 ```
 
-Le disque contient aussi le client AppleShare de 1989 (`RDEV/afps`), utile pour observer le contrat du système de fichiers externe.
+Le disque contient aussi le client AppleShare de 1989 (`RDEV/afps`), utile pour observer le contrat de l'external file system.
 
 ## Essais du 16 octobre 2026 — constaté
 

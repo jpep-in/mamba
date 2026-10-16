@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * MambaTest — application de diagnostic M0. Écrit en texte sur le port modem
- * (.AOut) l'environnement utile au système de fichiers externe, puis un
+ * (.AOut) l'environnement utile à l'external file system, puis un
  * marqueur de fin, et éteint la machine. Aucun hook n'est installé ; les
  * structures système sont seulement lues.
  *
@@ -38,7 +38,7 @@ enum {
     kApplZone = 0x2AA,
     kMemTop = 0x108,
     kBufPtr = 0x10C,
-    kDRAMBased = 0x0040 /* dCtlFlags : pilote en mémoire, dCtlDriver est un handle */
+    kDRAMBased = 0x0040 /* dCtlFlags : driver en mémoire, dCtlDriver est un handle */
 };
 
 static short gOut;
@@ -112,7 +112,7 @@ static void report_drives(void)
     DrvQEl *drv = (DrvQEl *)((QHdr *)kDrvQHdr)->qHead;
 
     for (; drv != NULL; drv = (DrvQEl *)drv->qLink)
-        line("lecteur num=%d unite=%d fsid=%d", drv->dQDrive, drv->dQRefNum, drv->dQFSID);
+        line("drive num=%d unite=%d fsid=%d", drv->dQDrive, drv->dQRefNum, drv->dQFSID);
 }
 
 static void report_drivers(void)
@@ -134,13 +134,13 @@ static void report_drivers(void)
             drvr = drvr != NULL ? *(unsigned char **)drvr : NULL;
         if (drvr == NULL)
             continue;
-        /* drvrName commence à l'octet 18 de l'en-tête du pilote. */
+        /* drvrName commence à l'octet 18 de l'en-tête du driver. */
         p2c(name, drvr + 18, sizeof(name));
-        line("pilote unite=%d ref=%d nom=%s", unit, -(unit + 1), name);
+        line("driver unite=%d ref=%d nom=%s", unit, -(unit + 1), name);
     }
 }
 
-/* Volume d'un système externe (vcbFSID non nul), ou NULL. */
+/* Volume d'un external file system (vcbFSID non nul), ou NULL. */
 static VCB *external_vcb(void)
 {
     VCB *vcb = (VCB *)((QHdr *)kVCBQHdr)->qHead;
@@ -155,7 +155,7 @@ static void dump_trace(const MambaTraceLog *log)
 {
     int i;
 
-    line("trace ancien_crochet=%08lX entrees=%d perdues=%d", (long)log->old_hook, log->count,
+    line("trace ancien_hook=%08lX entrees=%d perdues=%d", (long)log->old_hook, log->count,
          log->lost);
     for (i = 0; i < log->count && i < kMambaTraceMax; i++) {
         const MambaTraceEntry *e = &log->entries[i];
@@ -171,7 +171,7 @@ static int gChecks, gFailures;
 static volatile int gCompletions;
 static volatile short gCompletionResult;
 
-/* Routine de fin d'E/S : appelée avec A0 = bloc, souvent à niveau
+/* Completion routine d'E/S : appelée avec A0 = bloc, souvent à niveau
  * d'interruption ; ne fait que noter l'appel. */
 static void read_done(void)
 {
@@ -182,7 +182,7 @@ static void read_done(void)
     gCompletions++;
 }
 
-/* Crochet témoin chaîné au-dessus de MambaTrace : saute à l'ancien crochet,
+/* Hook témoin chaîné au-dessus de MambaTrace : saute à l'ancien hook,
  * rangé dans le long qui le précède, sans toucher pile ni registres. */
 __asm__(
     "    .text\n"
@@ -197,13 +197,13 @@ __asm__(
 extern void test_hook(void);
 extern long test_hook_old;
 
-/* Lecteur étranger : dQFSID ni nul ni 'MM', sans pilote. */
+/* Drive étranger : dQFSID ni nul ni 'MM', sans driver. */
 static struct {
     char flags[4];
     DrvQEl q;
 } gForeign;
 
-/* MountVol sur le lecteur étranger : FindDrive rend extFSErr et la requête
+/* MountVol sur le drive étranger : FindDrive rend extFSErr et la requête
  * parcourt la chaîne ToExtFS, que personne ne revendique. */
 static OSErr foreign_mount(void)
 {
@@ -221,7 +221,7 @@ static OSErr foreign_mount(void)
     return err;
 }
 
-/* Control kMambaCsRemove au pilote .Mamba ; *unhooked reçoit csParam[0]. */
+/* Control kMambaCsRemove au driver .Mamba ; *unhooked reçoit csParam[0]. */
 static OSErr mamba_remove(short *unhooked)
 {
     CntrlParam cp;
@@ -240,7 +240,7 @@ static OSErr mamba_remove(short *unhooked)
     return err;
 }
 
-/* Lecteur Mamba encore inscrit dans la file des lecteurs ? */
+/* Drive Mamba encore inscrit dans la drive queue ? */
 static int mamba_drive_present(void)
 {
     DrvQEl *q = (DrvQEl *)((QHdr *)kDrvQHdr)->qHead;
@@ -433,7 +433,7 @@ static void external_probes(void)
               pb.ioParam.ioPosOffset == 1244,
           "lecture positionnee a 1234", err);
 
-    /* Lecture asynchrone : fin de commande différée par MambaTrace. */
+    /* Lecture asynchrone : CmdDone différé par MambaTrace. */
     {
         long start, waited;
         short pending;
@@ -450,7 +450,7 @@ static void external_probes(void)
         start = TickCount();
         err = PBReadAsync(&pb);
         pending = pb.ioParam.ioResult;
-        /* Requête synchrone sur le volume de démarrage pendant l'attente :
+        /* Requête synchrone sur le startup volume pendant l'attente :
          * MambaTrace garde le File Manager occupé, elle passe après. */
         {
             HParamBlockRec vpb;
@@ -511,7 +511,7 @@ static void external_probes(void)
     err = PBUnmountVol((ParmBlkPtr)&hpb);
     check(err == noErr && external_vcb() == NULL, "demontage", err);
 
-    /* Coexistence : requête étrangère transmise à l'ancien crochet. */
+    /* Coexistence : requête étrangère transmise à l'ancien hook. */
     if (log != NULL) {
         short before = log->count;
 
@@ -523,7 +523,7 @@ static void external_probes(void)
               "requete etrangere transmise", err);
     }
 
-    /* Retrait sous un crochet chaîné au-dessus : MambaTrace reste transparent. */
+    /* Retrait sous un hook chaîné au-dessus : MambaTrace reste transparent. */
     {
         long mamba_entry = LM_LONG(kToExtFS), after;
         short unhooked, before = log != NULL ? log->count : 0;
@@ -538,15 +538,15 @@ static void external_probes(void)
         mount_err = PBMountVol(&mpb);
         fe = foreign_mount();
         after = LM_LONG(kToExtFS);
-        line("retrait sous crochet : err=%d decroche=%d ToExtFS=%08lX lecteur=%d "
+        line("retrait sous hook : err=%d decroche=%d ToExtFS=%08lX drive=%d "
              "MountVol(9)=%d etranger=%d",
              err, unhooked, after, mamba_drive_present(), mount_err, fe);
         check(err == noErr && unhooked == 0 && after == (long)test_hook &&
                   !mamba_drive_present() && mount_err == nsDrvErr && fe == extFSErr &&
                   (log == NULL || log->count == before + 1),
-              "retrait sous un crochet chaine, transmission", err);
+              "retrait sous un hook chaine, transmission", err);
 
-        /* Le crochet témoin se retire, puis MambaTrace se décroche. */
+        /* Le hook témoin se retire, puis MambaTrace se décroche. */
         LM_LONG(kToExtFS) = mamba_entry;
         err = mamba_remove(&unhooked);
         after = LM_LONG(kToExtFS);
@@ -570,7 +570,7 @@ trace:
 /*
  * Sondes en lecture seule : appels File Manager dont on veut savoir s'ils
  * passent par ToExtFS. Chaque sonde est annoncée avant l'appel pour être
- * rapprochée de la trace des points d'arrêt.
+ * rapprochée de la trace des breakpoints.
  */
 static void probes(void)
 {
@@ -605,23 +605,23 @@ static void probes(void)
         FSClose(hpb.ioParam.ioRefNum);
 
     memset(&pb, 0, sizeof(pb));
-    pb.volumeParam.ioVRefNum = 1; /* lecteur de disquette interne, vide */
-    line("sonde MountVol lecteur=1");
+    pb.volumeParam.ioVRefNum = 1; /* internal floppy drive, vide */
+    line("sonde MountVol drive=1");
     line("  err=%d", PBMountVol(&pb));
 
-    /* Lecteur inscrit par MambaTrace : dQFSID = 'MM' (sans pilote). */
+    /* Drive inscrit par MambaTrace : dQFSID = 'MM' (sans driver). */
     {
         DrvQEl *drv = (DrvQEl *)((QHdr *)kDrvQHdr)->qHead;
 
         for (; drv != NULL && drv->dQFSID != kMambaFSID; drv = (DrvQEl *)drv->qLink)
             ;
         if (drv == NULL) {
-            line("sonde MountVol Mamba : aucun lecteur a dQFSID 'MM'");
+            line("sonde MountVol Mamba : aucun drive a dQFSID 'MM'");
             return;
         }
         memset(&pb, 0, sizeof(pb));
         pb.volumeParam.ioVRefNum = drv->dQDrive;
-        line("sonde MountVol lecteur=%d (Mamba)", drv->dQDrive);
+        line("sonde MountVol drive=%d (Mamba)", drv->dQDrive);
         err = PBMountVol(&pb);
         line("  err=%d%s", err, err == volOnLinErr ? " (deja monte au demarrage)" : "");
         if (err == noErr || err == volOnLinErr)

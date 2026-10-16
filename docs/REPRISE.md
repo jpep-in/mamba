@@ -31,11 +31,11 @@ Le script reconstruit MambaTest, dérive au besoin l'image de base sans Responde
 
 ## Prochaine étape
 
-Fait : M1 de bout en bout en émulation. Volume « Mamba » monté au démarrage, affiché et ouvert par le Finder, « Lisez-moi » lu par TeachText 1.2. Voir [Finder réel](notes/interface-externe-system6.md#finder-réel). Le volume a son icône de disque réseau et des informations justes grâce au pilote `.Mamba` ([détail](notes/interface-externe-system6.md#icône-et-informations-du-volume)).
+Fait : M1 de bout en bout en émulation. Volume « Mamba » monté au démarrage, affiché et ouvert par le Finder, « Lisez-moi » lu par TeachText 1.2. Voir [Finder réel](notes/interface-externe-system6.md#finder-réel). Le volume a son icône de disque réseau et des informations justes grâce au driver `.Mamba` ([détail](notes/interface-externe-system6.md#icône-et-informations-du-volume)).
 
-Fait aussi : un `Read` asynchrone est terminé 30 ticks plus tard par une tâche VBL qui saute à la fin de commande gardée, d'après la convention d'AppleShare ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-fin-de-commande-différée)) ; 16 contrôles MambaTest.
+Fait aussi : un `Read` asynchrone est terminé 30 ticks plus tard par une VBL task qui saute à l'adresse de CmdDone gardée, d'après la convention d'AppleShare ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)) ; 16 contrôles MambaTest.
 
-Fait ensuite : retrait par `Control` du pilote `.Mamba`, refusé quand le volume est monté, transparent si un autre crochet est chaîné au-dessus ; requête étrangère transmise ; requête locale servie après la fin différée ; 21 contrôles avec et sans AppleShare ([détail](notes/interface-externe-system6.md#retrait-et-coexistence-avec-appleshare)).
+Fait ensuite : retrait par `Control` du driver `.Mamba`, refusé quand le volume est monté, transparent si un autre hook est chaîné au-dessus ; requête étrangère transmise ; requête locale servie après le CmdDone différé ; 21 contrôles avec et sans AppleShare ([détail](notes/interface-externe-system6.md#retrait-et-coexistence-avec-appleshare)).
 
 1. **Arborescence et noms** : sous-dossiers (`OpenWD` réel, dirID), noms accentués MacRoman, fichiers plus gros que la mémoire disponible.
 2. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
@@ -43,7 +43,7 @@ Fait ensuite : retrait par `Control` du pilote `.Mamba`, refusé quand le volume
 
 Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `MAMBA_APPLICATIONS` installe des applications (par exemple `build/snow/applications/TeachText-1.2.bin`, extrait de l'image MacPack de l'utilisateur : `/Users/john/Mac Classic/macpack/MacPack-20240825-RC1/boot.dsk`, dossier `:Utilities:`, où d'autres logiciels sont disponibles) ; `--double-click X,Y,MS`, `--click`, `--keys MS,SÉQUENCE` et `--screenshot-at MS` pilotent et photographient ; `--dump-deref 3F2,-4,FD0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace.
 
-En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres à Mamba ; pilote DaynaPORT et MacTCP sous Snow vers le Samba témoin ; mesure des correctifs libsmb2 (`SMB2_MAX_VECTORS`, table d'erreurs NT, `NTLM_USER_FILE`).
+En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres à Mamba ; driver DaynaPORT et MacTCP sous Snow vers le Samba témoin ; mesure des correctifs libsmb2 (`SMB2_MAX_VECTORS`, table d'erreurs NT, `NTLM_USER_FILE`).
 
 ## Prérequis sur le poste
 
@@ -59,7 +59,7 @@ En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres
 | Consignes RTK | `AGENTS.md` importe `/Users/john/.codex/RTK.md` ; les commandes shell sont préfixées par `rtk` |
 | Dépôts voisins en lecture seule | `../shufflepuck-cybercafe` (méthodes Retro68), `../mac68k-rpi-circle` (Okapia, note AppleTalk/SMB), `../minivmac`, `../Retro68` |
 
-À fournir par l'utilisateur : image System 6.0.7, MacTCP 2.0.6, pilote DaynaPORT compatible System 6, MacsBug, éventuellement les Universal Interfaces d'Apple.
+À fournir par l'utilisateur : image System 6.0.7, MacTCP 2.0.6, driver DaynaPORT compatible System 6, MacsBug, éventuellement les Universal Interfaces d'Apple.
 
 ## Reconstruire ce qui est hors Git
 

@@ -6,15 +6,15 @@ type 'INIT' {
 	RETRO68_CODE_TYPE
 };
 
-/* Chargée en tas système et verrouillée : le code reste en place après sa
- * relocation et son BSS est alloué en tas système. */
+/* Chargée en system heap et verrouillée : le code reste en place après sa
+ * relocation et son BSS est alloué en system heap. */
 resource 'INIT' (128, sysheap, locked) {
 	dontBreakAtEntry, $$read("MambaTrace.flt");
 };
 
-/* Place libre à garantir dans le tas système avant l'exécution de l'INIT :
+/* Place libre à garantir dans le system heap avant l'exécution de l'INIT :
  * un long, identifiant 0 (Boot3.a de SuperMario, mécanisme de janvier 1987).
- * Code (13 Ko), BSS (4,6 Ko), DCE et marge ; le tas système de System 6 n'a
+ * Code (13 Ko), BSS (4,6 Ko), DCE et marge ; le system heap de System 6 n'a
  * qu'environ 16 Ko libres sans cette demande. */
 data 'sysz' (0) {
 	$"00008000"

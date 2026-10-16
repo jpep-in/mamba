@@ -36,7 +36,7 @@ for x in range(X0 + 1, X1):
     setp(icon, x, Y1 - 1)          # biseau inférieur
 for y in range(Y0 + 1, Y1):
     setp(icon, X1 - 1, y)          # biseau droit
-# Fente du lecteur et voyant.
+# Fente du drive et voyant.
 for x in range(X0 + 4, X1 - 8):
     setp(icon, x, Y1 - 4)
 for x in (X1 - 6, X1 - 5):

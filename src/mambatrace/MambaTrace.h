@@ -4,8 +4,8 @@
  *
  * Journal de MambaTrace, lu par MambaTest. Son adresse est publiée dans
  * vcbFndrInfo[1] du volume Mamba, avec la signature dans vcbFndrInfo[0], et
- * dans le long qui précède l'entrée du crochet (ToExtFS - 4) pour l'hôte.
- * Le lecteur de MambaTrace se reconnaît à dQFSID = kMambaFSID.
+ * dans le long qui précède l'entrée du hook (ToExtFS - 4) pour l'hôte.
+ * Le drive de MambaTrace se reconnaît à dQFSID = kMambaFSID.
  */
 #ifndef MAMBA_TRACE_H
 #define MAMBA_TRACE_H
@@ -16,18 +16,18 @@
 #define kMambaTraceMax 96
 #define kMambaFSID 0x4D4D /* 'MM', dQFSID et vcbFSID */
 
-/* Control du pilote .Mamba : retrait de MambaTrace (volume démonté). En
+/* Control du driver .Mamba : retrait de MambaTrace (volume démonté). En
  * retour, csParam[0] vaut 1 si ToExtFS a retrouvé son ancienne valeur, 0 si
- * un autre crochet a été chaîné au-dessus : MambaTrace reste alors dans la
+ * un autre hook a été chaîné au-dessus : MambaTrace reste alors dans la
  * chaîne et transmet toute requête. Le code reste résident dans les deux cas. */
 #define kMambaCsRemove 128
 
 typedef struct MambaTraceEntry {
     uint16_t seq;
     int16_t trap;     /* ioTrap du bloc */
-    int32_t d0;       /* D0 à l'entrée du crochet */
+    int32_t d0;       /* D0 à l'entrée du hook */
     int32_t ret;      /* adresse de retour dans le File Manager */
-    int32_t pb;       /* adresse du bloc de paramètres (A0) */
+    int32_t pb;       /* adresse du parameter block (A0) */
     int16_t qtype;
     int16_t ioresult;
     int16_t vref;     /* ioVRefNum */
@@ -41,10 +41,10 @@ typedef struct MambaTraceLog {
     int32_t old_hook; /* ToExtFS trouvé au démarrage */
     int16_t count;
     int16_t lost;
-    int16_t drive;    /* lecteur inscrit par MambaTrace (dQFSID 'MM') */
+    int16_t drive;    /* drive inscrit par MambaTrace (dQFSID 'MM') */
     int16_t boot_mount; /* résultat du PBMountVol fait au démarrage */
-    int16_t driver;   /* numéro de référence du pilote .Mamba, 0 si absent */
-    int16_t deferred; /* fins de commande différées (appels Async) */
+    int16_t driver;   /* numéro de référence du driver .Mamba, 0 si absent */
+    int16_t deferred; /* CmdDone différés (appels Async) */
     MambaTraceEntry entries[kMambaTraceMax];
 } MambaTraceLog;
 

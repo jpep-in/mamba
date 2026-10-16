@@ -2,18 +2,18 @@
  * Copyright (C) 2026  Jonathan Pepin
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * MambaTrace — le plus petit système de fichiers externe de Mamba (M1).
- * Extension (INIT) qui se chaîne à ToExtFS et inscrit un lecteur sans pilote
- * dont dQFSID vaut 'MM'. PBMountVol sur ce lecteur monte le volume « Mamba »,
+ * MambaTrace — le plus petit external file system de Mamba (M1).
+ * Extension (INIT) qui se chaîne à ToExtFS et inscrit un drive sans driver
+ * dont dQFSID vaut 'MM'. PBMountVol sur ce drive monte le volume « Mamba »,
  * en mémoire, qui sert en lecture seule un fichier témoin ; chaque appel
  * transmis par le File Manager est noté dans un journal.
  *
  * Contrat (docs/notes/interface-externe-system6.md, sources d'époque) : appel
- * en fin de commande avec D0 = ExtFSErr ou sélecteur de _HFSDispatch, A0 =
+ * en CmdDone avec D0 = ExtFSErr ou selector de _HFSDispatch, A0 =
  * bloc de l'appelant, D1 = FCB libre pour Open ; le volume visé est dans
  * ReqstVol. Résultat dans D0 ; extFSErr (-58) signifie « pas pour moi ». Tous
  * les autres registres sont préservés. Aucune allocation, aucun appel au File
- * Manager ni entrée-sortie dans le crochet : tout est réservé au démarrage.
+ * Manager ni entrée-sortie dans le hook : tout est réservé au démarrage.
  */
 #include <Devices.h>
 #include <Files.h>
@@ -38,26 +38,26 @@ enum {
     kMambaVRefNum = -77
 };
 
-/* Données résidentes : dans le BSS, alloué en tas système par la relocation
+/* Données résidentes : dans le BSS, alloué en system heap par la relocation
  * Retro68 puisque l'INIT y est chargée (attribut sysheap). */
 MambaTraceLog gLog; /* global : référencé par l'assembleur */
 static VCB gVCB;
 static int gMounted;
 static short gDriveNum;
 
-/* Élément de la file des lecteurs, précédé de ses 4 octets d'état (IM II). */
+/* Élément de la drive queue, précédé de ses 4 octets d'état (IM II). */
 static struct {
     char flags[4];
     DrvQEl q;
 } gDrive;
 
-/* Ancien crochet, lu par l'assembleur ci-dessous : symbole global. */
+/* Ancien hook, lu par l'assembleur ci-dessous : symbole global. */
 long mamba_old_hook;
 
 /*
  * Entrée appelée par le File Manager. Pile à l'entrée : adresse de retour.
  * Une case de saut est réservée sous les registres sauvés : pour transmettre
- * la requête, on y écrit l'ancien crochet et un rts y saute avec tous les
+ * la requête, on y écrit l'ancien hook et un rts y saute avec tous les
  * registres d'origine, l'adresse de retour de l'appelant restant en place.
  */
 __asm__(
@@ -71,7 +71,7 @@ __asm__(
     "    move.l %sp,-(%sp)\n"              /* &résultat */
     "    move.l 72(%sp),-(%sp)\n"          /* adresse de retour de l'appelant */
     "    move.l %d1,-(%sp)\n"              /* FCB libre (Open) */
-    "    move.l %a0,-(%sp)\n"              /* bloc de paramètres */
+    "    move.l %a0,-(%sp)\n"              /* parameter block */
     "    move.l %d0,-(%sp)\n"              /* code reçu */
     "    jsr mamba_hook_c\n"
     "    lea 20(%sp),%sp\n"
@@ -84,26 +84,26 @@ __asm__(
     "    bra.s 2f\n"
     "1:  move.l mamba_old_hook,%d1\n"
     "    ble.s 3f\n"
-    "    move.l %d1,60(%sp)\n"             /* case de saut := ancien crochet */
+    "    move.l %d1,60(%sp)\n"             /* case de saut := ancien hook */
     "    movem.l (%sp)+,%d0-%d7/%a0-%a6\n"
-    "    rts\n"                            /* saute à l'ancien crochet */
+    "    rts\n"                            /* saute à l'ancien hook */
     "3:  move.l #-58,(%sp)\n"              /* aucun autre système : extFSErr */
     "2:  movem.l (%sp)+,%d0-%d7/%a0-%a6\n"
     "    addq.l #4,%sp\n"                  /* case de saut, sans toucher aux codes */
     "    tst.w %d0\n"
     "    rts\n"
-    /* Fin de commande différée (FileMgrHooks.a, figure 1) : dépiler l'adresse
-     * de fin de commande, la garder, et rendre la main au contexte asynchrone
+    /* CmdDone différé (FileMgrHooks.a, figure 1) : dépiler l'adresse
+     * de CmdDone, la garder, et rendre la main à l'async context
      * par rts. Le File Manager reste occupé jusqu'au saut ultérieur. */
     "4:  clr.l (%sp)\n"                    /* D0 sauvé := 0, requête acceptée */
     "    movem.l (%sp)+,%d0-%d7/%a0-%a6\n"
     "    addq.l #4,%sp\n"                  /* case de saut */
-    "    move.l (%sp)+,mamba_cmddone\n"    /* adresse de fin de commande */
-    "    rts\n"                            /* vers le contexte asynchrone */
+    "    move.l (%sp)+,mamba_cmddone\n"    /* adresse de CmdDone */
+    "    rts\n"                            /* vers l'async context */
 
-    /* Tâche VBL, appelée quand vblCount atteint 0 : saute à la fin de commande
+    /* VBL task, appelée quand vblCount atteint 0 : saute à CmdDone
      * gardée avec D0 = résultat, puis reste dormante (vblCount = 0). La fin de
-     * commande de la ROM poste ioResult, appelle la routine de fin, lance la
+     * commande de la ROM poste ioResult, appelle la completion routine, lance la
      * requête suivante et se termine par rts. */
     "    .globl mamba_vbl\n"
     "mamba_vbl:\n"
@@ -118,13 +118,13 @@ __asm__(
     "5:  movem.l (%sp)+,%d0-%d7/%a0-%a6\n"
     "    rts\n");
 
-/* Fin de commande différée : adresse gardée, résultat et tâche VBL dormante. */
+/* CmdDone différé : adresse gardée, résultat et VBL task dormante. */
 long mamba_cmddone;
 short mamba_deferred_result;
 extern void mamba_vbl(void);
 static VBLTask gVBL;
 static int gDeferNext;
-static int gRemoved; /* retiré : crochet transparent */
+static int gRemoved; /* retiré : hook transparent */
 
 /* Délai de démonstration avant la fin d'un Read asynchrone (ticks). */
 enum { kAsyncDelayTicks = 30, kAsyncBit = 0x0400 };
@@ -173,7 +173,7 @@ static void mount(void)
     gVCB.qType = 5; /* fsQType */
     gVCB.vcbSigWord = kMambaFSID;
     gVCB.vcbAtrb = 0x8080; /* verrouillé par logiciel et par matériel */
-    /* Taille et dates lues par le Finder (Lire les informations) : blocs de
+    /* Taille et dates lues par le Finder (Get Info) : blocs de
      * 512 octets occupés par les deux fichiers, aucun libre ; même date que
      * les fichiers. */
     gVCB.vcbNmAlBlks = (uint16_t)(1 + (kMambaWitnessSize + 511) / 512); /* Desktop 1, témoin 4 */
@@ -189,7 +189,7 @@ static void mount(void)
     gVCB.vcbClpSiz = 512;
     memcpy(gVCB.vcbVN, name, (size_t)name[0] + 1);
     gVCB.vcbDrvNum = gDriveNum;
-    gVCB.vcbDRefNum = gDrive.q.dQRefNum; /* pilote .Mamba */
+    gVCB.vcbDRefNum = gDrive.q.dQRefNum; /* driver .Mamba */
     gVCB.vcbFSID = kMambaFSID;
     gVCB.vcbVRefNum = kMambaVRefNum;
     /* Repère pour MambaTest : signature et adresse du journal. */
@@ -212,7 +212,7 @@ enum {
 
 static char *fcb_base(void) { return *(char **)kFCBSPtr; }
 
-/* FCB du numéro d'accès s'il désigne un fichier ouvert du volume Mamba. */
+/* FCB du refnum s'il désigne un fichier ouvert du volume Mamba. */
 static char *our_fcb(int16_t refnum)
 {
     char *base = fcb_base();
@@ -547,7 +547,7 @@ static short unmount(void)
     return noErr;
 }
 
-/* Requêtes par numéro d'accès : le volume se déduit du FCB. */
+/* Requêtes par refnum : le volume se déduit du FCB. */
 static int by_refnum(int low)
 {
     switch (low) {
@@ -574,7 +574,7 @@ static short serve(long d0, char *pb, char *free_fcb)
             gVCB.vcbAtrb &= ~kBusyBit;
         return noErr;
     case 0x02:                                              /* Read */
-        /* Async : copie faite tout de suite, fin de commande différée. */
+        /* Async : copie faite tout de suite, CmdDone différé. */
         if (rd16(pb + 6) & kAsyncBit)
             gDeferNext = 1;
         return read_file(pb, f);
@@ -587,7 +587,7 @@ static short serve(long d0, char *pb, char *free_fcb)
     case 0x03: case 0x08: case 0x09: case 0x0B: case 0x0D:  /* Write, Create, Delete, */
     case 0x10: case 0x12: case 0x41: case 0x42: case 0x43:  /* Rename, SetFileInfo, … */
         return wPrErr;                                      /* volume verrouillé */
-    case 0x60:                                              /* _HFSDispatch, D0 = sélecteur */
+    case 0x60:                                              /* _HFSDispatch, D0 = selector */
         switch (d0) {
         case 9: return get_cat_info(pb);                    /* GetCatInfo */
         case 1: return open_wd(pb);                         /* OpenWD */
@@ -615,7 +615,7 @@ int mamba_hook_c(long d0, char *pb, long d1, long ret, long *result)
         record(d0, pb, ret, 1);
         return 0;
     }
-    /* MountVol sur notre lecteur : FindDrive a vu dQFSID non nul. */
+    /* MountVol sur notre drive : FindDrive a vu dQFSID non nul. */
     if (d0 == kExtFSErr && (trap & 0xFF) == kMountVolTrap && rd16(pb + 22) == gDriveNum) {
         if (!gMounted)
             mount();
@@ -635,18 +635,18 @@ int mamba_hook_c(long d0, char *pb, long d1, long ret, long *result)
         }
         return 1;
     }
-    record(d0, pb, ret, 1); /* 1 : transmis à l'ancien crochet */
+    record(d0, pb, ret, 1); /* 1 : transmis à l'ancien hook */
     return 0;
 }
 
 extern void mamba_hook(void);
 
-/* ---- Pilote .Mamba : icône du volume pour le Finder ------------------
+/* ---- Driver .Mamba : icône du volume pour le Finder ------------------
  *
- * Le Finder demande l'icône d'un volume au pilote de son lecteur : Control
+ * Le Finder demande l'icône d'un volume au driver de son drive : Control
  * csCode 21 (icône et masque du support, chaîne « Where: ») et 22 (icône du
- * lecteur), Inside Macintosh V-470. Sans pilote, il affiche une disquette.
- * Pilote non relogeable, résident dans le code de l'INIT ; en-tête et retours
+ * drive), Inside Macintosh V-470. Sans driver, il affiche une disquette.
+ * Driver non relogeable, résident dans le code de l'INIT ; en-tête et retours
  * conformes au Device Manager (IM III-76 à 78) : Open et Close par rts,
  * Prime, Control et Status par IODone (JIODone, $8FC, A1 = DCE) sauf appel
  * immédiat (noQueueBit, bit 9 de ioTrap).
@@ -697,12 +697,12 @@ static struct {
 } gMediaIcon;
 
 /*
- * Retrait : refusé tant que le volume est monté ou qu'une fin de commande est
- * en attente. Le lecteur quitte la file des lecteurs et la tâche VBL celle du
+ * Retrait : refusé tant que le volume est monté ou qu'un CmdDone est
+ * en attente. Le drive quitte la drive queue et la VBL task celle du
  * VBL. ToExtFS ne retrouve son ancienne valeur que si MambaTrace est en tête
- * de chaîne (comme NetBoot, BootUtils.a) ; sinon le crochet suivant garde
+ * de chaîne (comme NetBoot, BootUtils.a) ; sinon le hook suivant garde
  * notre adresse et MambaTrace transmet désormais tout. Code et données
- * restent résidents : un crochet chaîné au-dessus peut encore nous appeler.
+ * restent résidents : un hook chaîné au-dessus peut encore nous appeler.
  */
 static short remove_self(char *pb)
 {
@@ -729,7 +729,7 @@ int mamba_drvr_control(char *pb)
     case kMambaCsRemove:
         return remove_self(pb);
     case 21:                                                /* icône du support */
-    case 22:                                                /* icône du lecteur */
+    case 22:                                                /* icône du drive */
         wr32(pb + 28, (int32_t)&gMediaIcon);                /* csParam */
         return noErr;
     case 1:                                                 /* killCode */
@@ -738,7 +738,7 @@ int mamba_drvr_control(char *pb)
     return controlErr;
 }
 
-/* Inscrit le pilote dans une case libre de la table des unités et l'ouvre. */
+/* Inscrit le driver dans une case libre de la unit table et l'ouvre. */
 static short install_driver(void)
 {
     DCtlHandle *table = *(DCtlHandle **)0x11C;              /* UTableBase */
@@ -766,7 +766,7 @@ static short install_driver(void)
     return refnum;
 }
 
-/* Premier numéro de lecteur libre à partir de 9, après ceux du système. */
+/* Premier numéro de drive libre à partir de 9, après ceux du système. */
 static short first_free_drive(void)
 {
     short n;
@@ -804,7 +804,7 @@ void _start(void)
     Enqueue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
     mamba_old_hook = *(volatile long *)kToExtFS;
     gLog.old_hook = mamba_old_hook;
-    /* Tâche VBL dormante (vblCount = 0 : jamais exécutée au repos). */
+    /* VBL task dormante (vblCount = 0 : jamais exécutée au repos). */
     gVBL.qType = 1; /* vType */
     gVBL.vblAddr = (ProcPtr)mamba_vbl;
     gVBL.vblCount = 0;
@@ -812,8 +812,8 @@ void _start(void)
     VInstall(&gVBL);
     *(volatile long *)kToExtFS = (long)mamba_hook;
 
-    /* Monter le volume dès le démarrage, hors du crochet : le Finder le
-     * trouvera dans la file des volumes. */
+    /* Monter le volume dès le démarrage, hors du hook : le Finder le
+     * trouvera dans la VCB queue. */
     {
         ParamBlockRec pb;
 

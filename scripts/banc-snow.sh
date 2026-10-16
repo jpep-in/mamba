@@ -58,12 +58,12 @@ IFS=',' read -r -a applications <<< "${MAMBA_APPLICATIONS:-}"
 for f in "${applications[@]}"; do
     [ -n "$f" ] && hfs hcopy -m "$f" ":" && echo "application : $(basename "$f")"
 done
-# MAMBA_EXTENSIONS : extensions MacBinary à copier dans le Dossier Système, séparées par « , ».
+# MAMBA_EXTENSIONS : extensions MacBinary à copier dans le System Folder, séparées par « , ».
 IFS=',' read -r -a extensions <<< "${MAMBA_EXTENSIONS:-}"
 for f in "${extensions[@]}"; do
     [ -n "$f" ] && hfs hcopy -m "$f" ":System Folder:" && echo "extension : $(basename "$f")"
 done
-# MAMBA_RETIRER : fichiers du Dossier Système à retirer de cette copie, séparés par « , ».
+# MAMBA_RETIRER : fichiers du System Folder à retirer de cette copie, séparés par « , ».
 IFS=',' read -r -a retirer <<< "${MAMBA_RETIRER:-}"
 for f in "${retirer[@]}"; do
     [ -n "$f" ] && hfs hdel ":System Folder:$f" && echo "retiré : $f"
