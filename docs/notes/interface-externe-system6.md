@@ -1,6 +1,6 @@
 # Interface du système de fichiers externe sous System 6
 
-Note d'interface M0, ouverte le 16 octobre 2026. Elle consigne ce qui est **constaté** sur le banc Snow, ce qui est **déduit** du code observé et ce qui reste **à vérifier**. Inside Macintosh IV-182 renvoie à un document Apple séparé, introuvable à ce jour ; cette note le remplace progressivement par l'observation.
+Note d'interface M0, ouverte le 16 octobre 2026. Elle consigne ce qui est **constaté** sur le banc Snow, ce qui est **déduit** du code observé et ce qui reste **à vérifier**. Inside Macintosh IV-182 renvoie à un document Apple séparé, introuvable à ce jour ; cette note le reconstitue par l'observation et par les sources d'époque.
 
 ## Banc et méthode
 
@@ -58,6 +58,26 @@ Enseignements :
 - `D0` porte -58 pour les traps ordinaires et le **sélecteur** pour `_HFSDispatch` : le système externe doit décoder les deux.
 - Certaines requêtes ne lui parviennent pas : `GetVInfo` est servi depuis le VCB. Les champs du VCB (nombre de fichiers, blocs, dates, attributs) font donc partie de l'interface.
 - Le résultat rendu dans `D0` parvient tel quel à l'application, pour les appels synchrones observés.
+
+## Contrat d'après les sources d'époque
+
+Lu le 16 octobre 2026, en lecture seule et sans reprise de code : sources ROM SuperMario du 9 février 1994 (`reference/supermario` d'Okapia, code Apple sans licence) et Inside Macintosh II, « Using an External File System » (II-128 à II-129). La ROM de 1994 est postérieure à celle du Plus ; ses commentaires décrivent toutefois un contrat stable depuis 1985-1987.
+
+- **Point d'appel** (`OS/HFS/TFS.a`, `cd_CkExtFS`) : à la **fin de commande** (`CmdDone`), si le résultat vaut `ExtFSErr`, ou `NoMacDskErr` pour `_MountVol` après remise à zéro de `ReqstVol` (`$3EE`). Le crochet est appelé par `jsr` : l'adresse de retour est la suite de la fin de commande, qui poste ensuite `D0` dans `ioResult`, retire la requête de la file et appelle la routine de fin. Le code System 6 en `$E1CE` est un remplacement de ce passage.
+- **Entrées** (`OS/HFS/FileMgrHooks.a`, `ExtFSHookPatch`) : `D0.w` = `ExtFSErr` ou sélecteur pour `$Ax60`, A0 = bloc de l'appelant, **D1 = FCB libre préparé par le File Manager, pour `Open` seulement**, A3 = WDCB éventuel. Le mot `ioTrap` est restauré avant l'appel.
+- **Registres** : d'après le chapitre 21 non publié d'Inside Macintosh IV cité par ce commentaire, un système externe ne peut modifier que **D1, D2, A0 et A1**.
+- **Résultat** : 0 si l'appel est traité, `ExtFSErr` s'il ne l'est pas ; une autre erreur est rendue telle quelle.
+- **Lecteurs** : `FindDrive` (`OS/HFS/TFSVOL.a`) renvoie `ExtFSErr` quand **`dQFSID`** est non nul ; Inside Macintosh II demande au système externe d'inscrire ses lecteurs dans la file des lecteurs. `MountVol` sur un tel lecteur arrive donc au crochet sans que HFS lise le disque ni alloue de VCB.
+- **Structures** (IM II) : le système externe fournit son VCB, chaîné à la file des volumes, et un FCB par chemin d'accès ; `SetVol`, `GetVol` et `GetVolInfo` sont servis par le File Manager.
+- **Asynchrone et réentrance** (`FileMgrHooks.a`) : AppleShare « déroute » un appel en mémorisant l'adresse de retour, retire le bloc de la file, libère `FSBusy`, puis saute plus tard à l'adresse mémorisée. La fin de commande doit donc rester réentrante.
+
+## Blocage du montage par `NoMacDskErr`
+
+Constaté le 16 octobre 2026 avec la version de MambaTrace qui sert le volume (M1, non validée) : `PBMountVol` sur la disquette marquée entre dans le crochet, qui lit le bloc 0 par `_Read` puis insère son VCB et rend `noErr` ; ensuite le Mac boucle en ROM (`$403010`), sur une adresse de maillon aberrante (`$60C860C8`), sans nouveau trap. L'ancienne version d'observation se bloque aussi avec le MambaTest actuel : le défaut ne vient pas du service M1.
+
+Hypothèse principale, non prouvée : le code System 6 en `$E1CE` range son adresse de retour dans une case unique (`$E1C6`) ; la lecture imbriquée faite dans le crochet, en pleine fin de commande, la réécrit. Au premier tour de boucle, A1 vaut `$E1C6` et D0 contient des octets d'instruction (`$4EF90002`), ce qui concorde.
+
+**Conception révisée, à valider :** ne plus détourner `NoMacDskErr` ni faire d'entrée-sortie imbriquée dans le crochet. MambaTrace inscrira son propre lecteur avec `dQFSID` = `'MM'`, et `PBMountVol` sur ce lecteur montera le volume en mémoire de M1 sans disquette. `Open` utilisera le FCB fourni dans D1.
 
 ## Conséquences pour Mamba
 

@@ -170,6 +170,316 @@ static void mount(short drive, short dref)
     gMounted = 1;
 }
 
+/* ---- Service en lecture seule du volume Mamba (M1) ------------------- */
+
+enum {
+    kFCBSPtr = 0x34E,
+    kFSFCBLen = 0x3F6,
+    kRootDirID = 2,
+    kWitnessFileNum = 16,
+    kBusyBit = 0x0040 /* vcbAtrb : fichiers ouverts */
+};
+
+static void wr16(char *p, int16_t v) { *(int16_t *)p = v; }
+static void wr32(char *p, int32_t v) { *(int32_t *)p = v; }
+
+static char *fcb_base(void) { return *(char **)kFCBSPtr; }
+
+/* FCB du numéro d'accès s'il désigne un fichier ouvert du volume Mamba. */
+static char *our_fcb(int16_t refnum)
+{
+    char *base = fcb_base();
+    int16_t len = rd16(base);
+
+    if (refnum < 2 || refnum + rd16((char *)kFSFCBLen) > len)
+        return NULL;
+    if (rd32(base + refnum) == 0 || rd32(base + refnum + 20) != (int32_t)&gVCB)
+        return NULL;
+    return base + refnum;
+}
+
+static int any_open(void)
+{
+    char *base = fcb_base();
+    int16_t len = rd16(base), step = rd16((char *)kFSFCBLen), off;
+
+    for (off = 2; off + step <= len; off += step)
+        if (rd32(base + off) != 0 && rd32(base + off + 20) == (int32_t)&gVCB)
+            return 1;
+    return 0;
+}
+
+/* Dernier élément d'un chemin (« Mamba:Lisez-moi » → « Lisez-moi »). */
+static int is_witness(const unsigned char *name)
+{
+    static const char want[] = kMambaWitnessName;
+    int n, i, start = 1;
+
+    if (name == NULL)
+        return 0;
+    for (i = 1; i <= name[0]; i++)
+        if (name[i] == ':')
+            start = i + 1;
+    n = name[0] - start + 1;
+    if (n != (int)sizeof(want) - 1)
+        return 0;
+    for (i = 0; i < n; i++) {
+        unsigned char c = name[start + i], w = (unsigned char)want[i];
+        if (c >= 'a' && c <= 'z') c = (unsigned char)(c - 32);
+        if (w >= 'a' && w <= 'z') w = (unsigned char)(w - 32);
+        if (c != w)
+            return 0;
+    }
+    return 1;
+}
+
+/* Nom vide, réduit au volume (« Mamba: ») ou absent : la racine. */
+static int is_root_name(const unsigned char *name)
+{
+    return name == NULL || name[0] == 0 || name[name[0]] == ':';
+}
+
+static void put_name(char *pb, const char *s)
+{
+    unsigned char *out = (unsigned char *)rd32(pb + 18);
+    size_t n = strlen(s);
+
+    if (out != NULL) {
+        out[0] = (unsigned char)n;
+        memcpy(out + 1, s, n);
+    }
+}
+
+/* Champs communs à GetFileInfo (bloc de 80 octets) et GetCatInfo. */
+static void fill_file(char *pb, int catalog)
+{
+    int16_t refnum = 0;
+    char *base = fcb_base();
+    int16_t len = rd16(base), step = rd16((char *)kFSFCBLen), off;
+
+    for (off = 2; off + step <= len; off += step)
+        if (rd32(base + off) == kWitnessFileNum && rd32(base + off + 20) == (int32_t)&gVCB)
+            refnum = off;
+    wr16(pb + 24, refnum);                                  /* ioFRefNum */
+    pb[30] = (char)(0x01 | (refnum ? 0x80 : 0));            /* verrouillé, ouvert */
+    memset(pb + 32, 0, 16);                                 /* ioFlFndrInfo */
+    memcpy(pb + 32, "TEXTttxt", 8);
+    wr32(pb + 48, kWitnessFileNum);                         /* ioFlNum / ioDirID */
+    wr16(pb + 52, 0);
+    wr32(pb + 54, kMambaWitnessSize);                       /* ioFlLgLen */
+    wr32(pb + 58, (kMambaWitnessSize + 511) & ~511L);       /* ioFlPyLen */
+    wr16(pb + 62, 0);
+    wr32(pb + 64, 0);
+    wr32(pb + 68, 0);
+    wr32(pb + 72, (int32_t)kMambaWitnessDate);
+    wr32(pb + 76, (int32_t)kMambaWitnessDate);
+    if (catalog) {
+        wr32(pb + 80, 0);
+        memset(pb + 84, 0, 16);                             /* ioFlXFndrInfo */
+        wr32(pb + 100, kRootDirID);                         /* ioFlParID */
+        wr32(pb + 104, 0);
+    }
+}
+
+static void fill_root(char *pb)
+{
+    pb[30] = 0x10;                                          /* dossier */
+    memset(pb + 32, 0, 16);
+    wr32(pb + 48, kRootDirID);                              /* ioDrDirID */
+    wr16(pb + 52, 1);                                       /* ioDrNmFls */
+    memset(pb + 54, 0, 18);
+    wr32(pb + 72, (int32_t)kMambaWitnessDate);
+    wr32(pb + 76, (int32_t)kMambaWitnessDate);
+    wr32(pb + 80, 0);
+    memset(pb + 84, 0, 16);
+    wr32(pb + 100, 1);                                      /* ioDrParID : parent de la racine */
+}
+
+static short get_cat_info(char *pb)
+{
+    int16_t index = rd16(pb + 28);
+    int32_t dir = rd32(pb + 48);
+    const unsigned char *name = (const unsigned char *)rd32(pb + 18);
+
+    if (index < 0 || (index == 0 && is_root_name(name))) {
+        if (index < 0 && dir != kRootDirID && dir != 0)
+            return dirNFErr;
+        fill_root(pb);
+        if (index < 0)
+            put_name(pb, "Mamba");
+        return noErr;
+    }
+    if (dir != kRootDirID && dir != 0)
+        return dirNFErr;
+    if (index > 1 || (index == 0 && !is_witness(name)))
+        return fnfErr;
+    fill_file(pb, 1);
+    if (index > 0)
+        put_name(pb, kMambaWitnessName);
+    return noErr;
+}
+
+static short get_file_info(char *pb)
+{
+    int16_t index = rd16(pb + 28);
+    const unsigned char *name = (const unsigned char *)rd32(pb + 18);
+
+    if (index > 1 || (index <= 0 && !is_witness(name)))
+        return fnfErr;
+    fill_file(pb, 0);
+    if (index > 0)
+        put_name(pb, kMambaWitnessName);
+    return noErr;
+}
+
+static short open_witness(char *pb, int rsrc)
+{
+    static const unsigned char cname[] = "\p" kMambaWitnessName;
+    char *base = fcb_base();
+    int16_t len = rd16(base), step = rd16((char *)kFSFCBLen), off;
+    unsigned char perm = (unsigned char)pb[27];
+    char *f;
+
+    if (!is_witness((const unsigned char *)rd32(pb + 18)))
+        return fnfErr;
+    if (perm == fsWrPerm || perm == fsRdWrPerm || perm == fsRdWrShPerm)
+        return wPrErr;
+    for (off = 2; off + step <= len; off += step)
+        if (rd32(base + off) == 0)
+            break;
+    if (off + step > len)
+        return tmfoErr;
+    f = base + off;
+    memset(f, 0, (size_t)step);
+    wr32(f + 0, kWitnessFileNum);                           /* fcbFlNum */
+    f[4] = (char)(rsrc ? 0x02 : 0x00);                      /* fcbMdRByt : lecture seule */
+    wr32(f + 8, rsrc ? 0 : kMambaWitnessSize);              /* fcbEOF */
+    wr32(f + 12, rsrc ? 0 : (kMambaWitnessSize + 511) & ~511L);
+    wr32(f + 16, 0);                                        /* fcbCrPs */
+    wr32(f + 20, (int32_t)&gVCB);                           /* fcbVPtr */
+    wr32(f + 30, 512);                                      /* fcbClmpSize */
+    memcpy(f + 50, "TEXT", 4);                              /* fcbFType */
+    wr32(f + 58, kRootDirID);                               /* fcbDirID */
+    memcpy(f + 62, cname, (size_t)cname[0] + 1);            /* fcbCName */
+    wr16(pb + 24, off);                                     /* ioRefNum */
+    gVCB.vcbAtrb |= kBusyBit;
+    return noErr;
+}
+
+/* Position demandée selon ioPosMode ; -1 si invalide. */
+static int32_t position(const char *pb, const char *f)
+{
+    int32_t off = rd32(pb + 46);
+
+    switch (rd16(pb + 44) & 3) {
+    case fsAtMark: return rd32(f + 16);
+    case fsFromStart: return off;
+    case fsFromLEOF: return rd32(f + 8) + off;
+    default: return rd32(f + 16) + off;
+    }
+}
+
+static short read_witness(char *pb, char *f)
+{
+    int32_t pos = position(pb, f), eof = rd32(f + 8), req = rd32(pb + 36), n, i;
+    unsigned char *buf = (unsigned char *)rd32(pb + 32);
+
+    wr32(pb + 40, 0);
+    if (pos < 0)
+        return posErr;
+    n = pos >= eof ? 0 : (req < eof - pos ? req : eof - pos);
+    for (i = 0; i < n; i++)
+        buf[i] = mamba_witness_byte(pos + i);
+    wr32(pb + 40, n);                                       /* ioActCount */
+    wr32(f + 16, pos + n);                                  /* fcbCrPs */
+    wr32(pb + 46, pos + n);                                 /* ioPosOffset */
+    return n < req ? eofErr : noErr;
+}
+
+static short set_fpos(char *pb, char *f)
+{
+    int32_t pos = position(pb, f), eof = rd32(f + 8);
+
+    if (pos < 0)
+        return posErr;
+    if (pos > eof) {
+        wr32(f + 16, eof);
+        wr32(pb + 46, eof);
+        return eofErr;
+    }
+    wr32(f + 16, pos);
+    wr32(pb + 46, pos);
+    return noErr;
+}
+
+static short unmount(void)
+{
+    if (any_open())
+        return fBsyErr;
+    Dequeue((QElemPtr)&gVCB, (QHdrPtr)kVCBQHdr);
+    gMounted = 0;
+    return noErr;
+}
+
+/* Requêtes par numéro d'accès : le volume se déduit du FCB. */
+static int by_refnum(int low)
+{
+    switch (low) {
+    case 0x01: case 0x02: case 0x03: case 0x10: case 0x11: case 0x12:
+    case 0x18: case 0x44: case 0x45:
+        return 1;
+    }
+    return 0;
+}
+
+static short serve(long d0, char *pb)
+{
+    int low = rd16(pb + 6) & 0xFF;
+    char *f = by_refnum(low) ? our_fcb(rd16(pb + 24)) : NULL;
+
+    if (by_refnum(low) && f == NULL)
+        return rfNumErr;
+    switch (low) {
+    case 0x00: return open_witness(pb, 0);                  /* Open */
+    case 0x0A: return open_witness(pb, 1);                  /* OpenRF */
+    case 0x01:                                              /* Close */
+        memset(f, 0, (size_t)rd16((char *)kFSFCBLen));
+        if (!any_open())
+            gVCB.vcbAtrb &= ~kBusyBit;
+        return noErr;
+    case 0x02: return read_witness(pb, f);                  /* Read */
+    case 0x11: wr32(pb + 28, rd32(f + 8)); return noErr;    /* GetEOF → ioMisc */
+    case 0x18: wr32(pb + 46, rd32(f + 16)); return noErr;   /* GetFPos */
+    case 0x44: return set_fpos(pb, f);                      /* SetFPos */
+    case 0x0C: return get_file_info(pb);                    /* GetFileInfo */
+    case 0x13: case 0x45: return noErr;                     /* FlushVol, FlushFile */
+    case 0x0E: return unmount();                            /* UnmountVol */
+    case 0x03: case 0x08: case 0x09: case 0x0B: case 0x0D:  /* Write, Create, Delete, */
+    case 0x10: case 0x12: case 0x41: case 0x42: case 0x43:  /* Rename, SetFileInfo, … */
+        return wPrErr;                                      /* volume verrouillé */
+    case 0x60:                                              /* _HFSDispatch, D0 = sélecteur */
+        switch (d0) {
+        case 9: return get_cat_info(pb);                    /* GetCatInfo */
+        case 5: case 6: case 10:                            /* CatMove, DirCreate, SetCatInfo */
+            return wPrErr;
+        }
+        return paramErr;
+    }
+    return paramErr;                                        /* non pris en charge, explicite */
+}
+
+static int targets_us(char *pb)
+{
+    int low = rd16(pb + 6) & 0xFF;
+    int16_t vref = rd16(pb + 22);
+
+    if (!gMounted)
+        return 0;
+    if (by_refnum(low))
+        return our_fcb(rd16(pb + 24)) != NULL;
+    return vref == kMambaVRefNum || vref == gVCB.vcbDrvNum;
+}
+
 int mamba_hook_c(long d0, char *pb, long ret, long *result)
 {
     short trap = rd16(pb + 6);
@@ -185,9 +495,9 @@ int mamba_hook_c(long d0, char *pb, long ret, long *result)
             return 1;
         }
     }
-    if (gMounted && (rd16(pb + 22) == kMambaVRefNum || gVCB.vcbDrvNum == rd16(pb + 22))) {
-        record(d0, pb, ret, kExtFSErr);
-        *result = kExtFSErr;
+    if (targets_us(pb)) {
+        *result = serve(d0, pb);
+        record(d0, pb, ret, (short)*result);
         return 1;
     }
     record(d0, pb, ret, 1); /* 1 : transmis à l'ancien crochet */

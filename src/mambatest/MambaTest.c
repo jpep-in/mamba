@@ -167,16 +167,54 @@ static void dump_trace(const MambaTraceLog *log)
     }
 }
 
-/* Appels sur le volume réclamé par MambaTrace, puis lecture de son journal. */
+static int gChecks, gFailures;
+
+static void check(int ok, const char *what, OSErr err)
+{
+    gChecks++;
+    if (!ok)
+        gFailures++;
+    line("%s %s err=%d", ok ? "OK" : "ECHEC", what, err);
+}
+
+/* CRC de cksum(1) POSIX, comme experiments/libsmb2. */
+static unsigned long cksum_update(unsigned long crc, const unsigned char *p, long n)
+{
+    int i;
+
+    while (n-- > 0) {
+        crc ^= (unsigned long)*p++ << 24;
+        for (i = 0; i < 8; i++)
+            crc = (crc & 0x80000000UL) ? (crc << 1) ^ 0x04C11DB7UL : crc << 1;
+        crc &= 0xFFFFFFFFUL;
+    }
+    return crc;
+}
+
+static unsigned long cksum_final(unsigned long crc, unsigned long len)
+{
+    unsigned char b;
+
+    for (; len; len >>= 8) {
+        b = (unsigned char)(len & 0xff);
+        crc = cksum_update(crc, &b, 1);
+    }
+    return ~crc & 0xFFFFFFFFUL;
+}
+
+/* Service en lecture seule du volume réclamé par MambaTrace (M1), puis journal. */
 static void external_probes(void)
 {
     VCB *vcb = external_vcb();
     const MambaTraceLog *log;
     HParamBlockRec hpb;
+    ParamBlockRec pb;
     CInfoPBRec cpb;
-    unsigned char parms[32];
-    unsigned char name[64];
-    short vref;
+    unsigned char name[64], buf[300];
+    unsigned long crc = 0, expect = 0;
+    long total = 0, i;
+    short vref, refnum = 0;
+    OSErr err;
 
     if (vcb == NULL) {
         line("externe : aucun volume a vcbFSID non nul");
@@ -189,18 +227,15 @@ static void external_probes(void)
     line("externe vref=%d fsid=%04X drive=%d nom=%s", vref, (unsigned)vcb->vcbFSID,
          vcb->vcbDrvNum, name);
 
-    memset(&hpb, 0, sizeof(hpb));
-    hpb.volumeParam.ioVRefNum = vref;
-    line("sonde externe HGetVInfo");
-    line("  err=%d", PBHGetVInfoSync(&hpb));
-
-    memset(&hpb, 0, sizeof(hpb));
-    memset(parms, 0, sizeof(parms));
-    hpb.ioParam.ioVRefNum = vref;
-    hpb.ioParam.ioBuffer = (Ptr)parms;
-    hpb.ioParam.ioReqCount = sizeof(parms);
-    line("sonde externe GetVolParms");
-    line("  err=%d", PBHGetVolParmsSync(&hpb));
+    memset(&cpb, 0, sizeof(cpb));
+    cpb.dirInfo.ioNamePtr = name;
+    cpb.dirInfo.ioVRefNum = vref;
+    cpb.dirInfo.ioFDirIndex = -1;
+    cpb.dirInfo.ioDrDirID = 2;
+    err = PBGetCatInfoSync(&cpb);
+    check(err == noErr && (cpb.dirInfo.ioFlAttrib & 0x10) && cpb.dirInfo.ioDrNmFls == 1 &&
+              cpb.dirInfo.ioDrParID == 1,
+          "racine GetCatInfo index=-1", err);
 
     memset(&cpb, 0, sizeof(cpb));
     name[0] = 0;
@@ -208,26 +243,103 @@ static void external_probes(void)
     cpb.hFileInfo.ioVRefNum = vref;
     cpb.hFileInfo.ioFDirIndex = 1;
     cpb.hFileInfo.ioDirID = 2;
-    line("sonde externe GetCatInfo index=1");
-    line("  err=%d", PBGetCatInfoSync(&cpb));
+    err = PBGetCatInfoSync(&cpb);
+    check(err == noErr && name[0] == strlen(kMambaWitnessName) &&
+              memcmp(name + 1, kMambaWitnessName, name[0]) == 0 &&
+              cpb.hFileInfo.ioFlLgLen == kMambaWitnessSize &&
+              cpb.hFileInfo.ioFlFndrInfo.fdType == 'TEXT',
+          "fichier GetCatInfo index=1", err);
+
+    cpb.hFileInfo.ioFDirIndex = 2;
+    cpb.hFileInfo.ioDirID = 2;
+    err = PBGetCatInfoSync(&cpb);
+    check(err == fnfErr, "fin du dossier GetCatInfo index=2", err);
+
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioNamePtr = (StringPtr)"\pLisez-moi";
+    hpb.ioParam.ioVRefNum = vref;
+    hpb.ioParam.ioPermssn = fsRdWrPerm;
+    err = PBHOpenSync(&hpb);
+    check(err == wPrErr, "ouverture en ecriture refusee", err);
+
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioNamePtr = (StringPtr)"\pNouveau";
+    hpb.ioParam.ioVRefNum = vref;
+    err = PBHCreateSync(&hpb);
+    check(err == wPrErr, "creation refusee", err);
 
     memset(&hpb, 0, sizeof(hpb));
     hpb.ioParam.ioNamePtr = (StringPtr)"\pLisez-moi";
     hpb.ioParam.ioVRefNum = vref;
     hpb.ioParam.ioPermssn = fsRdPerm;
-    line("sonde externe HOpen Lisez-moi");
-    line("  err=%d", PBHOpenSync(&hpb));
+    err = PBHOpenSync(&hpb);
+    refnum = hpb.ioParam.ioRefNum;
+    check(err == noErr && refnum > 0, "ouverture en lecture", err);
+    if (err != noErr)
+        goto trace;
+
+    memset(&pb, 0, sizeof(pb));
+    pb.ioParam.ioRefNum = refnum;
+    err = PBGetEOFSync(&pb);
+    check(err == noErr && (long)pb.ioParam.ioMisc == kMambaWitnessSize, "GetEOF", err);
+
+    do {
+        memset(&pb, 0, sizeof(pb));
+        pb.ioParam.ioRefNum = refnum;
+        pb.ioParam.ioBuffer = (Ptr)buf;
+        pb.ioParam.ioReqCount = sizeof(buf);
+        pb.ioParam.ioPosMode = fsAtMark;
+        err = PBReadSync(&pb);
+        crc = cksum_update(crc, buf, pb.ioParam.ioActCount);
+        total += pb.ioParam.ioActCount;
+    } while (err == noErr);
+    for (i = 0; i < kMambaWitnessSize; i++) {
+        unsigned char c = mamba_witness_byte(i);
+        expect = cksum_update(expect, &c, 1);
+    }
+    line("lecture %ld octets cksum %lu attendu %lu", total,
+         cksum_final(crc, (unsigned long)total), cksum_final(expect, kMambaWitnessSize));
+    check(err == eofErr && total == kMambaWitnessSize &&
+              cksum_final(crc, (unsigned long)total) == cksum_final(expect, kMambaWitnessSize),
+          "lecture complete jusqu'a eofErr", err);
+
+    memset(&pb, 0, sizeof(pb));
+    pb.ioParam.ioRefNum = refnum;
+    pb.ioParam.ioBuffer = (Ptr)buf;
+    pb.ioParam.ioReqCount = 10;
+    pb.ioParam.ioPosMode = fsFromStart;
+    pb.ioParam.ioPosOffset = 1234;
+    err = PBReadSync(&pb);
+    for (i = 0; i < 10 && buf[i] == mamba_witness_byte(1234 + i); i++)
+        ;
+    check(err == noErr && pb.ioParam.ioActCount == 10 && i == 10 &&
+              pb.ioParam.ioPosOffset == 1244,
+          "lecture positionnee a 1234", err);
+
+    memset(&pb, 0, sizeof(pb));
+    pb.ioParam.ioRefNum = refnum;
+    pb.ioParam.ioBuffer = (Ptr)buf;
+    pb.ioParam.ioReqCount = 1;
+    err = PBWriteSync(&pb);
+    check(err == wPrErr, "ecriture refusee", err);
 
     memset(&hpb, 0, sizeof(hpb));
     hpb.ioParam.ioVRefNum = vref;
-    line("sonde externe FlushVol");
-    line("  err=%d", PBFlushVolSync((ParmBlkPtr)&hpb));
+    err = PBUnmountVol((ParmBlkPtr)&hpb);
+    check(err == fBsyErr, "demontage refuse fichier ouvert", err);
+
+    memset(&pb, 0, sizeof(pb));
+    pb.ioParam.ioRefNum = refnum;
+    err = PBCloseSync(&pb);
+    check(err == noErr, "fermeture", err);
 
     memset(&hpb, 0, sizeof(hpb));
     hpb.ioParam.ioVRefNum = vref;
-    line("sonde externe UnmountVol");
-    line("  err=%d", PBUnmountVol((ParmBlkPtr)&hpb));
+    err = PBUnmountVol((ParmBlkPtr)&hpb);
+    check(err == noErr && external_vcb() == NULL, "demontage", err);
 
+trace:
+    line("bilan M1 %d controles, %d echecs", gChecks, gFailures);
     if (log != NULL)
         dump_trace(log);
     else

@@ -144,7 +144,7 @@ Revue des pistes du 16 octobre 2026.
 
 **Orientations proposées :**
 - **À garder.** Le système de fichiers externe natif reste la seule voie conforme au brief. Le pilote de blocs avec image HFS sur le partage sert de contrôle et de repli. FSM 1.2 sera une seconde couche d'accroche pour System 7.5 et suivants : la couche File Manager de Mamba doit rester séparable du reste.
-- **Références à lire.** executor (licence MIT) et, sur décision de l'utilisateur, supermario (code Apple sans licence, en lecture seule), tous deux dans le catalogue de `scripts/fetch-reference.sh`.
+- **Références à lire.** executor (licence MIT) et supermario (code Apple sans licence, lecture seule autorisée par l'utilisateur le 16 octobre 2026, sans reprise de code) ; la copie d'Okapia est dans `../mac68k-rpi-circle/reference/supermario`.
 - **SMB.** Dialectes 2.0.2 et 2.1 avec signature HMAC-SHA256 d'abord, puis 3.0.2 et 3.1.1 ; chiffrement seulement après mesure, sur SE/30. Pas d'oplocks ni de leases au départ, pour n'avoir aucune demande du serveur à traiter au repos. Reconnexion à la demande plutôt que maintien périodique de la session.
 - **À écarter.** Passerelle AFP ↔ SMB, SMB1, Kerberos sur 68000 pour l'instant, découverte DNS-SD multicast avant la saisie manuelle. TailTalk, WebOne, WRP, MacIPRpi et Netatalk Client restent hors du chemin critique.
 - **Bancs.** Snow est le banc principal ([M0](#m0--infrastructure-et-faisabilité)). Mini vMac reste un secours sans réseau, QEMU `q800` sert à System 7, et BlueSCSI ou ZuluSCSI en mode DaynaPORT Wi-Fi au Plus réel.

@@ -31,13 +31,12 @@ Le script reconstruit MambaTest, dérive au besoin l'image de base sans Responde
 
 ## Prochaine étape
 
-Fait : `ToExtFS` attribué à AppleShare ; MambaTrace réclame une disquette marquée et trace les requêtes du File Manager sur un volume externe. Voir la [note d'interface](notes/interface-externe-system6.md).
+État : MambaTrace sert en principe le volume en lecture seule (catalogue, `Open`, `Read`, `GetEOF`, `GetFPos`, `SetFPos`, `Close`, démontage, refus d'écriture), mais **ce service n'est pas validé** : le montage par `NoMacDskErr` se bloque. Voir [Blocage du montage](notes/interface-externe-system6.md#blocage-du-montage-par-nomacdskerr) et le [contrat d'après les sources d'époque](notes/interface-externe-system6.md#contrat-daprès-les-sources-dépoque).
 
-1. **Répartition en ROM.** Vider et désassembler le code autour de `$00402A26` pour établir la table des requêtes transmises et les registres en jeu.
-2. **Répondre au lieu d'observer** : `GetCatInfo` sur la racine, `Open`, `Read`, `GetEOF`, `Close` pour un fichier témoin en mémoire, d'abord en synchrone ; refuser explicitement l'écriture. C'est le début de M1.
-3. **Asynchrone** : observer un appel `Async` (`ioResult` positif à l'entrée) et la façon d'en signaler la fin.
-4. **Finder** : remettre le vrai Finder et observer ce qu'il demande au volume Mamba.
-5. **Image System 6.0.7** et SE/30 dès qu'elles sont disponibles.
+1. **Montage par lecteur propre** : MambaTrace inscrit un élément de lecteur avec `dQFSID` = `'MM'` ; `PBMountVol` sur ce lecteur monte le volume en mémoire, sans disquette ni lecture imbriquée.
+2. **`Open` avec le FCB fourni dans D1**, conformément au contrat ; puis validation des contrôles M1 de MambaTest.
+3. **Lire avant d'essayer** : `MountVol`, `Open` et `Close` dans `OS/HFS/TFSVOL.a`, `TFSRFN*.a` et `FileMgrHooks.a` de SuperMario ; noter les conventions dans la note d'interface.
+4. **Asynchrone**, puis **Finder** réel, puis System 6.0.7 et SE/30.
 
 En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres à Mamba ; pilote DaynaPORT et MacTCP sous Snow vers le Samba témoin ; mesure des correctifs libsmb2 (`SMB2_MAX_VECTORS`, table d'erreurs NT, `NTLM_USER_FILE`).
 
@@ -87,7 +86,6 @@ L'image de base du banc, `build/snow/base/system608-mamba.img`, est `boot608.hda
 
 ## Décisions en attente de l'utilisateur
 
-- Lire ou non supermario (code Apple sans licence, en lecture seule).
 - Pousser `etat-initial` sur `origin` et l'intégrer à `main`.
 - Budget résident cible sur Mac Plus, et place de Windows parmi les serveurs visés.
 

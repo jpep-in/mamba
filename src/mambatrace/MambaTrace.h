@@ -35,4 +35,16 @@ typedef struct MambaTraceLog {
     MambaTraceEntry entries[kMambaTraceMax];
 } MambaTraceLog;
 
+/* Fichier témoin servi en lecture seule à la racine du volume Mamba : même
+ * motif que le témoin du Samba de experiments/libsmb2, contenu déterministe. */
+#define kMambaWitnessName "Lisez-moi"
+#define kMambaWitnessSize 2000L
+#define kMambaWitnessDate 3874996800UL /* 2026-10-16 12:00, secondes depuis 1904 */
+
+static inline unsigned char mamba_witness_byte(long i)
+{
+    static const char pattern[] = "Mamba temoin 0123456789abcdef\n";
+    return (unsigned char)pattern[i % (long)(sizeof(pattern) - 1)];
+}
+
 #endif
