@@ -383,22 +383,29 @@ static void probes(void)
     if (err == noErr)
         FSClose(hpb.ioParam.ioRefNum);
 
-    /* Lecteur interne : le banc peut y insérer une disquette après ce message
-     * (snow-runner --floppy-after). Attente bornée à environ 5 s. */
-    line("sonde MountVol lecteur=1 attente-disquette");
-    for (int i = 0; i < 10; i++) {
-        long ticks;
+    memset(&pb, 0, sizeof(pb));
+    pb.volumeParam.ioVRefNum = 1; /* lecteur de disquette interne, vide */
+    line("sonde MountVol lecteur=1");
+    line("  err=%d", PBMountVol(&pb));
 
+    /* Lecteur inscrit par MambaTrace : dQFSID = 'MM' (sans pilote). */
+    {
+        DrvQEl *drv = (DrvQEl *)((QHdr *)kDrvQHdr)->qHead;
+
+        for (; drv != NULL && drv->dQFSID != kMambaFSID; drv = (DrvQEl *)drv->qLink)
+            ;
+        if (drv == NULL) {
+            line("sonde MountVol Mamba : aucun lecteur a dQFSID 'MM'");
+            return;
+        }
         memset(&pb, 0, sizeof(pb));
-        pb.volumeParam.ioVRefNum = 1;
+        pb.volumeParam.ioVRefNum = drv->dQDrive;
+        line("sonde MountVol lecteur=%d (Mamba)", drv->dQDrive);
         err = PBMountVol(&pb);
-        if (err != offLinErr)
-            break;
-        Delay(30, &ticks);
+        line("  err=%d", err);
+        if (err == noErr)
+            external_probes();
     }
-    line("  err=%d vref=%d", err, pb.volumeParam.ioVRefNum);
-    if (err == noErr)
-        external_probes();
 }
 
 int main(void)

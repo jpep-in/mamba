@@ -71,13 +71,53 @@ Lu le 16 octobre 2026, en lecture seule et sans reprise de code : sources ROM Su
 - **Structures** (IM II) : le système externe fournit son VCB, chaîné à la file des volumes, et un FCB par chemin d'accès ; `SetVol`, `GetVol` et `GetVolInfo` sont servis par le File Manager.
 - **Asynchrone et réentrance** (`FileMgrHooks.a`) : AppleShare « déroute » un appel en mémorisant l'adresse de retour, retire le bloc de la file, libère `FSBusy`, puis saute plus tard à l'adresse mémorisée. La fin de commande doit donc rester réentrante.
 
+### Montage, ouverture et numéros d'accès
+
+Lu dans `TFSVOL.a`, `TFSDIR1.a`, `TFSDIR3.a` et `TFSRFN2.a` (SuperMario, 1994) :
+
+- **`FindDrive`** : renvoie `ExtFSErr` si `dQFSID` du lecteur est non nul (modification du 1er juin 1983, donc antérieure aux ROM du Plus). `MountVol` part alors en fin de commande sans lire le disque ni allouer de VCB.
+- **Volume ciblé** : la résolution du volume (`DtrmVol`) et celle d'un numéro d'accès (`RfNCall`) rangent le VCB dans **`ReqstVol`** (`$3EE`) ; `CkExtFS` renvoie `ExtFSErr` si `vcbFSID` est non nul, et `ExtOffLinCk` renvoie `VolOffLinErr` si `vcbDrvNum` vaut 0. Le système externe reconnaît donc ses requêtes par `ReqstVol` = son VCB. Pour `MountVol`, `ReqstVol` est remis à zéro et le lecteur se lit dans `ioVRefNum`.
+- **Numéro d'accès valide** (`CkFileRfn`) : (numéro mod `FSFCBLen`) = 2, numéro inférieur à la longueur du tampon de FCB, `fcbFlNum` non nul ; sinon `rfNumErr` ou `fnOpnErr`, sans appel au système externe.
+- **`Open`** (`FileOpen`) : le File Manager choisit un FCB libre (sinon `tmfoErr`), écrit son offset dans `ioRefNum` et son adresse dans D1, puis cherche le fichier. Pour un volume externe, il **remet `ioRefNum` à zéro** (`OpnErrExit`) avant la fin de commande : le système externe écrit `ioRefNum` = D1 − `FCBSPtr` et remplit le FCB, déjà mis à zéro au moins dans la ROM de 1994.
+- **Volume protégé** : `Open` en écriture réussit sur un volume HFS verrouillé, l'erreur n'arrivant qu'à l'écriture. Mamba refuse plus tôt (`wPrErr` dès l'ouverture en écriture), choix assumé pour un volume en lecture seule.
+
+## M1 : volume en mémoire servi en lecture seule
+
+Constaté le 16 octobre 2026 sous Snow, Mac Plus, image « 6.0.8 » (`SysEnvirons` : `$0607`), sans AppleShare :
+
+```bash
+MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin scripts/banc-snow.sh
+```
+
+[MambaTrace](../../src/mambatrace/MambaTrace.c) inscrit au démarrage le lecteur 9, sans pilote, avec `dQFSID` = `'MM'`, et se chaîne à `ToExtFS`. `PBMountVol` sur ce lecteur monte le volume « Mamba » (`vRefNum` -77) sans aucune lecture. Les requêtes sont reconnues par `ReqstVol`, et `Open` remplit le FCB passé dans D1. Les 13 contrôles de MambaTest passent :
+
+| Contrôle | Résultat |
+| --- | --- |
+| Racine, `GetCatInfo` index -1 | dossier, 1 fichier, parent 1, nom « Mamba » |
+| Fichier, `GetCatInfo` index 1 ; index 2 | « Lisez-moi », `TEXT`/`ttxt`, 2 000 octets ; `fnfErr` |
+| Ouverture en écriture, création | `wPrErr` (-44) |
+| Ouverture en lecture, `GetEOF` | `noErr`, `ioRefNum` 378, EOF 2 000 |
+| Lecture par blocs de 300 jusqu'à `eofErr` | 2 000 octets, `cksum` 1511323050 identique à l'attendu |
+| Lecture de 10 octets à 1234 | contenu et `ioPosOffset` 1244 exacts |
+| Écriture | `wPrErr` (-44) |
+| Démontage avec fichier ouvert | `fBsyErr` (-47) |
+| Fermeture, puis démontage | `noErr` ; le VCB quitte la file |
+
+Observations tirées du journal :
+- `MountVol` arrive par la ROM (retour `$00402A26`), comme les autres requêtes, et non plus par le code System 6 en RAM.
+- **Le démontage refusé n'atteint pas le système externe** : le File Manager constate lui-même le fichier ouvert.
+- `Close` arrive par le code System 6 en RAM (retour `$E21C`), branche `_Close` de la fin de commande.
+- `GetEOF`, `Read`, `Write` et `Close` portent `ioVRefNum` 0 : seul `ReqstVol`, rempli d'après le FCB, désigne le volume.
+
+Limites : mode « nouvelle ligne » de `Read` ignoré, aucun appel asynchrone essayé, aucune désinstallation de l'extension, Finder et applications tierces non essayés.
+
 ## Blocage du montage par `NoMacDskErr`
 
 Constaté le 16 octobre 2026 avec la version de MambaTrace qui sert le volume (M1, non validée) : `PBMountVol` sur la disquette marquée entre dans le crochet, qui lit le bloc 0 par `_Read` puis insère son VCB et rend `noErr` ; ensuite le Mac boucle en ROM (`$403010`), sur une adresse de maillon aberrante (`$60C860C8`), sans nouveau trap. L'ancienne version d'observation se bloque aussi avec le MambaTest actuel : le défaut ne vient pas du service M1.
 
 Hypothèse principale, non prouvée : le code System 6 en `$E1CE` range son adresse de retour dans une case unique (`$E1C6`) ; la lecture imbriquée faite dans le crochet, en pleine fin de commande, la réécrit. Au premier tour de boucle, A1 vaut `$E1C6` et D0 contient des octets d'instruction (`$4EF90002`), ce qui concorde.
 
-**Conception révisée, à valider :** ne plus détourner `NoMacDskErr` ni faire d'entrée-sortie imbriquée dans le crochet. MambaTrace inscrira son propre lecteur avec `dQFSID` = `'MM'`, et `PBMountVol` sur ce lecteur montera le volume en mémoire de M1 sans disquette. `Open` utilisera le FCB fourni dans D1.
+**Conception révisée, validée (section M1 ci-dessus) :** ne plus détourner `NoMacDskErr` ni faire d'entrée-sortie imbriquée dans le crochet. MambaTrace inscrira son propre lecteur avec `dQFSID` = `'MM'`, et `PBMountVol` sur ce lecteur montera le volume en mémoire de M1 sans disquette. `Open` utilisera le FCB fourni dans D1.
 
 ## Conséquences pour Mamba
 

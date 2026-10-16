@@ -31,12 +31,12 @@ Le script reconstruit MambaTest, dérive au besoin l'image de base sans Responde
 
 ## Prochaine étape
 
-État : MambaTrace sert en principe le volume en lecture seule (catalogue, `Open`, `Read`, `GetEOF`, `GetFPos`, `SetFPos`, `Close`, démontage, refus d'écriture), mais **ce service n'est pas validé** : le montage par `NoMacDskErr` se bloque. Voir [Blocage du montage](notes/interface-externe-system6.md#blocage-du-montage-par-nomacdskerr) et le [contrat d'après les sources d'époque](notes/interface-externe-system6.md#contrat-daprès-les-sources-dépoque).
+Fait : M1 en émulation. MambaTrace monte un volume en mémoire sur son propre lecteur (`dQFSID` = `'MM'`) et le sert en lecture seule ; les 13 contrôles de MambaTest passent sous Snow. Voir [M1 dans la note d'interface](notes/interface-externe-system6.md#m1--volume-en-mémoire-servi-en-lecture-seule).
 
-1. **Montage par lecteur propre** : MambaTrace inscrit un élément de lecteur avec `dQFSID` = `'MM'` ; `PBMountVol` sur ce lecteur monte le volume en mémoire, sans disquette ni lecture imbriquée.
-2. **`Open` avec le FCB fourni dans D1**, conformément au contrat ; puis validation des contrôles M1 de MambaTest.
-3. **Lire avant d'essayer** : `MountVol`, `Open` et `Close` dans `OS/HFS/TFSVOL.a`, `TFSRFN*.a` et `FileMgrHooks.a` de SuperMario ; noter les conventions dans la note d'interface.
-4. **Asynchrone**, puis **Finder** réel, puis System 6.0.7 et SE/30.
+1. **Finder réel** : remettre le Finder, monter le volume au démarrage, observer ce qu'il demande (fichier Desktop, `GetVolParms` absent, working directories, `OpenWD`) et ouvrir le témoin avec une application classique, par exemple TeachText.
+2. **Asynchrone** : appels `Async`, `ioResult` en cours, fin de commande différée comme AppleShare.
+3. **Désinstallation et coexistence** : retrait du crochet et du lecteur ; essais avec AppleShare présent.
+4. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
 
 En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres à Mamba ; pilote DaynaPORT et MacTCP sous Snow vers le Samba témoin ; mesure des correctifs libsmb2 (`SMB2_MAX_VECTORS`, table d'erreurs NT, `NTLM_USER_FILE`).
 

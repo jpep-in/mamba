@@ -2,18 +2,18 @@
  * Copyright (C) 2026  Jonathan Pepin
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * MambaTrace — le plus petit système de fichiers externe de Mamba, pour
- * l'observation (M0 → M1). Extension (INIT) qui se chaîne à ToExtFS, note
- * chaque appel que le File Manager lui transmet, et réclame une disquette
- * dont le bloc 0 commence par « MAMBA-DISQUE » en insérant un VCB verrouillé.
- * Les autres requêtes sur ce volume reçoivent extFSErr : il s'agit de voir ce
- * qui arrive, pas encore de servir les appels.
+ * MambaTrace — le plus petit système de fichiers externe de Mamba (M1).
+ * Extension (INIT) qui se chaîne à ToExtFS et inscrit un lecteur sans pilote
+ * dont dQFSID vaut 'MM'. PBMountVol sur ce lecteur monte le volume « Mamba »,
+ * en mémoire, qui sert en lecture seule un fichier témoin ; chaque appel
+ * transmis par le File Manager est noté dans un journal.
  *
- * Contrat observé (docs/notes/interface-externe-system6.md) : appel avec
- * D0 = code, A0 = bloc de paramètres, retour du résultat dans D0 ;
- * extFSErr (-58) signifie « pas pour moi ». Tout le reste des registres est
- * préservé. Aucune allocation ni appel au File Manager dans le crochet : la
- * mémoire est réservée au démarrage, la disquette est lue par son pilote.
+ * Contrat (docs/notes/interface-externe-system6.md, sources d'époque) : appel
+ * en fin de commande avec D0 = ExtFSErr ou sélecteur de _HFSDispatch, A0 =
+ * bloc de l'appelant, D1 = FCB libre pour Open ; le volume visé est dans
+ * ReqstVol. Résultat dans D0 ; extFSErr (-58) signifie « pas pour moi ». Tous
+ * les autres registres sont préservés. Aucune allocation, aucun appel au File
+ * Manager ni entrée-sortie dans le crochet : tout est réservé au démarrage.
  */
 #include <Devices.h>
 #include <Files.h>
@@ -29,22 +29,26 @@
 
 enum {
     kToExtFS = 0x3F2,
+    kReqstVol = 0x3EE,
     kVCBQHdr = 0x356,
     kDrvQHdr = 0x308,
     kExtFSErr = -58,
     kMountVolTrap = 0x0F, /* octet bas de _MountVol ($A00F) */
-    kMambaFSID = 0x4D4D,  /* 'MM' */
     kMambaVRefNum = -77
 };
-
-static const char kMark[] = "MAMBA-DISQUE";
 
 /* Données résidentes : dans le BSS, alloué en tas système par la relocation
  * Retro68 puisque l'INIT y est chargée (attribut sysheap). */
 static MambaTraceLog gLog;
 static VCB gVCB;
 static int gMounted;
-static unsigned char gBlock[512];
+static short gDriveNum;
+
+/* Élément de la file des lecteurs, précédé de ses 4 octets d'état (IM II). */
+static struct {
+    char flags[4];
+    DrvQEl q;
+} gDrive;
 
 /* Ancien crochet, lu par l'assembleur ci-dessous : symbole global. */
 long mamba_old_hook;
@@ -64,10 +68,11 @@ __asm__(
     "    subq.l #4,%sp\n"                  /* résultat */
     "    move.l %sp,-(%sp)\n"              /* &résultat */
     "    move.l 72(%sp),-(%sp)\n"          /* adresse de retour de l'appelant */
+    "    move.l %d1,-(%sp)\n"              /* FCB libre (Open) */
     "    move.l %a0,-(%sp)\n"              /* bloc de paramètres */
     "    move.l %d0,-(%sp)\n"              /* code reçu */
     "    jsr mamba_hook_c\n"
-    "    lea 16(%sp),%sp\n"
+    "    lea 20(%sp),%sp\n"
     "    move.l (%sp)+,%d1\n"              /* résultat ; pile : registres, case, retour */
     "    tst.l %d0\n"
     "    beq.s 1f\n"
@@ -118,36 +123,7 @@ static void record(long d0, const char *pb, long ret, short answer)
     gLog.count++;
 }
 
-static short driver_of(short drive)
-{
-    DrvQEl *q = (DrvQEl *)((QHdr *)kDrvQHdr)->qHead;
-
-    for (; q != NULL; q = (DrvQEl *)q->qLink)
-        if (q->dQDrive == drive)
-            return q->dQRefNum;
-    return 0;
-}
-
-/* Lit le bloc 0 par le pilote du lecteur (Device Manager, pas File Manager). */
-static int disk_marked(short drive, short dref)
-{
-    ParamBlockRec pb;
-
-    if (dref == 0)
-        return 0;
-    memset(&pb, 0, sizeof(pb));
-    pb.ioParam.ioRefNum = dref;
-    pb.ioParam.ioVRefNum = drive;
-    pb.ioParam.ioBuffer = (Ptr)gBlock;
-    pb.ioParam.ioReqCount = sizeof(gBlock);
-    pb.ioParam.ioPosMode = fsFromStart;
-    pb.ioParam.ioPosOffset = 0;
-    if (PBReadSync(&pb) != noErr)
-        return 0;
-    return memcmp(gBlock, kMark, sizeof(kMark) - 1) == 0;
-}
-
-static void mount(short drive, short dref)
+static void mount(void)
 {
     static const unsigned char name[] = "\pMamba";
 
@@ -159,8 +135,8 @@ static void mount(short drive, short dref)
     gVCB.vcbAlBlkSiz = 512;
     gVCB.vcbClpSiz = 512;
     memcpy(gVCB.vcbVN, name, (size_t)name[0] + 1);
-    gVCB.vcbDrvNum = drive;
-    gVCB.vcbDRefNum = dref;
+    gVCB.vcbDrvNum = gDriveNum;
+    gVCB.vcbDRefNum = 0; /* lecteur sans pilote */
     gVCB.vcbFSID = kMambaFSID;
     gVCB.vcbVRefNum = kMambaVRefNum;
     /* Repère pour MambaTest : signature et adresse du journal. */
@@ -332,24 +308,19 @@ static short get_file_info(char *pb)
     return noErr;
 }
 
-static short open_witness(char *pb, int rsrc)
+static short open_witness(char *pb, int rsrc, char *f)
 {
     static const unsigned char cname[] = "\p" kMambaWitnessName;
-    char *base = fcb_base();
-    int16_t len = rd16(base), step = rd16((char *)kFSFCBLen), off;
+    int16_t step = rd16((char *)kFSFCBLen);
     unsigned char perm = (unsigned char)pb[27];
-    char *f;
 
+    /* FCB libre choisi par le File Manager et passé dans D1 (FileOpen). */
+    if (f == NULL)
+        return tmfoErr;
     if (!is_witness((const unsigned char *)rd32(pb + 18)))
         return fnfErr;
     if (perm == fsWrPerm || perm == fsRdWrPerm || perm == fsRdWrShPerm)
         return wPrErr;
-    for (off = 2; off + step <= len; off += step)
-        if (rd32(base + off) == 0)
-            break;
-    if (off + step > len)
-        return tmfoErr;
-    f = base + off;
     memset(f, 0, (size_t)step);
     wr32(f + 0, kWitnessFileNum);                           /* fcbFlNum */
     f[4] = (char)(rsrc ? 0x02 : 0x00);                      /* fcbMdRByt : lecture seule */
@@ -361,7 +332,7 @@ static short open_witness(char *pb, int rsrc)
     memcpy(f + 50, "TEXT", 4);                              /* fcbFType */
     wr32(f + 58, kRootDirID);                               /* fcbDirID */
     memcpy(f + 62, cname, (size_t)cname[0] + 1);            /* fcbCName */
-    wr16(pb + 24, off);                                     /* ioRefNum */
+    wr16(pb + 24, (int16_t)(f - fcb_base()));               /* ioRefNum */
     gVCB.vcbAtrb |= kBusyBit;
     return noErr;
 }
@@ -432,7 +403,7 @@ static int by_refnum(int low)
     return 0;
 }
 
-static short serve(long d0, char *pb)
+static short serve(long d0, char *pb, char *free_fcb)
 {
     int low = rd16(pb + 6) & 0xFF;
     char *f = by_refnum(low) ? our_fcb(rd16(pb + 24)) : NULL;
@@ -440,8 +411,8 @@ static short serve(long d0, char *pb)
     if (by_refnum(low) && f == NULL)
         return rfNumErr;
     switch (low) {
-    case 0x00: return open_witness(pb, 0);                  /* Open */
-    case 0x0A: return open_witness(pb, 1);                  /* OpenRF */
+    case 0x00: return open_witness(pb, 0, free_fcb);        /* Open */
+    case 0x0A: return open_witness(pb, 1, free_fcb);        /* OpenRF */
     case 0x01:                                              /* Close */
         memset(f, 0, (size_t)rd16((char *)kFSFCBLen));
         if (!any_open())
@@ -468,35 +439,26 @@ static short serve(long d0, char *pb)
     return paramErr;                                        /* non pris en charge, explicite */
 }
 
-static int targets_us(char *pb)
+/* Le File Manager range le VCB visé dans ReqstVol (DtrmVol, RfNCall). */
+static int targets_us(void)
 {
-    int low = rd16(pb + 6) & 0xFF;
-    int16_t vref = rd16(pb + 22);
-
-    if (!gMounted)
-        return 0;
-    if (by_refnum(low))
-        return our_fcb(rd16(pb + 24)) != NULL;
-    return vref == kMambaVRefNum || vref == gVCB.vcbDrvNum;
+    return gMounted && *(volatile long *)kReqstVol == (long)&gVCB;
 }
 
-int mamba_hook_c(long d0, char *pb, long ret, long *result)
+int mamba_hook_c(long d0, char *pb, long d1, long ret, long *result)
 {
     short trap = rd16(pb + 6);
 
-    if (d0 == kExtFSErr && (trap & 0xFF) == kMountVolTrap && !gMounted) {
-        short drive = rd16(pb + 22);
-        short dref = driver_of(drive);
-
-        if (disk_marked(drive, dref)) {
-            mount(drive, dref);
-            record(d0, pb, ret, noErr);
-            *result = noErr;
-            return 1;
-        }
+    /* MountVol sur notre lecteur : FindDrive a vu dQFSID non nul. */
+    if (d0 == kExtFSErr && (trap & 0xFF) == kMountVolTrap && rd16(pb + 22) == gDriveNum) {
+        if (!gMounted)
+            mount();
+        record(d0, pb, ret, noErr);
+        *result = noErr;
+        return 1;
     }
-    if (targets_us(pb)) {
-        *result = serve(d0, pb);
+    if (targets_us()) {
+        *result = serve(d0, pb, (trap & 0xFF) <= 0x0A ? (char *)d1 : NULL);
         record(d0, pb, ret, (short)*result);
         return 1;
     }
@@ -505,6 +467,21 @@ int mamba_hook_c(long d0, char *pb, long ret, long *result)
 }
 
 extern void mamba_hook(void);
+
+/* Premier numéro de lecteur libre à partir de 9, après ceux du système. */
+static short first_free_drive(void)
+{
+    short n;
+
+    for (n = 9;; n++) {
+        DrvQEl *q = (DrvQEl *)((QHdr *)kDrvQHdr)->qHead;
+
+        for (; q != NULL && q->dQDrive != n; q = (DrvQEl *)q->qLink)
+            ;
+        if (q == NULL)
+            return n;
+    }
+}
 
 void _start(void)
 {
@@ -516,6 +493,13 @@ void _start(void)
     if (self != NULL)
         DetachResource(self);
     gLog.magic = kMambaTraceMagic;
+    gDriveNum = first_free_drive();
+    gDrive.q.qType = 3; /* drvQType */
+    gDrive.q.dQDrive = gDriveNum;
+    gDrive.q.dQRefNum = 0;
+    gDrive.q.dQFSID = kMambaFSID;
+    gLog.drive = gDriveNum;
+    Enqueue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
     mamba_old_hook = *(volatile long *)kToExtFS;
     gLog.old_hook = mamba_old_hook;
     *(volatile long *)kToExtFS = (long)mamba_hook;

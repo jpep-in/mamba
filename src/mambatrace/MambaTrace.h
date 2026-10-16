@@ -4,6 +4,7 @@
  *
  * Journal de MambaTrace, lu par MambaTest. Son adresse est publiée dans
  * vcbFndrInfo[1] du volume Mamba, avec la signature dans vcbFndrInfo[0].
+ * Le lecteur de MambaTrace se reconnaît à dQFSID = kMambaFSID.
  */
 #ifndef MAMBA_TRACE_H
 #define MAMBA_TRACE_H
@@ -12,6 +13,7 @@
 
 #define kMambaTraceMagic 0x4D425452L /* 'MBTR' */
 #define kMambaTraceMax 48
+#define kMambaFSID 0x4D4D /* 'MM', dQFSID et vcbFSID */
 
 typedef struct MambaTraceEntry {
     uint16_t seq;
@@ -32,6 +34,8 @@ typedef struct MambaTraceLog {
     int32_t old_hook; /* ToExtFS trouvé au démarrage */
     int16_t count;
     int16_t lost;
+    int16_t drive;    /* lecteur inscrit par MambaTrace (dQFSID 'MM') */
+    int16_t pad;
     MambaTraceEntry entries[kMambaTraceMax];
 } MambaTraceLog;
 
