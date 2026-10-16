@@ -17,6 +17,7 @@ use anyhow::{Context, Result, bail};
 use clap::Parser;
 use snow_core::cpu_m68k::cpu::{Breakpoint, BusBreakpoint, SystrapHistoryEntry};
 use snow_core::emulator::Emulator;
+use snow_core::keymap::{KeyEvent, Keymap};
 use snow_core::emulator::comm::{EmulatorCommand, EmulatorEvent, EmulatorSpeed, EmulatorStatus};
 use snow_core::mac::MacModel;
 use snow_core::mac::scc::SccCh;
@@ -113,6 +114,26 @@ struct Args {
     #[arg(long = "dump-deref", value_parser = parse_deref)]
     derefs: Vec<(u32, i32, usize)>,
 
+    /// Clic de souris « X,Y,MS » : position en pixels, instant en millisecondes
+    /// de temps émulé depuis la mise sous tension (répétable)
+    #[arg(long = "click", value_parser = parse_click)]
+    clicks: Vec<(u16, u16, u64)>,
+
+    /// Double-clic « X,Y,MS » (répétable)
+    #[arg(long = "double-click", value_parser = parse_click)]
+    double_clicks: Vec<(u16, u16, u64)>,
+
+    /// Frappe « MS,SÉQUENCE » à cet instant (ms émulées) : lettres, chiffres,
+    /// espace, ponctuation simple, et jetons {return} {tab} {delete} {cmd-X}
+    /// (répétable). Exemple : « 20000,Mamba{cmd-o} »
+    #[arg(long = "keys", value_parser = parse_keys)]
+    keys: Vec<(u64, String)>,
+
+    /// Capture d'écran intermédiaire à cet instant (ms émulées), écrite dans
+    /// ecran-MS.png du dossier de travail (répétable)
+    #[arg(long = "screenshot-at")]
+    screenshots_at: Vec<u64>,
+
     /// Octets relevés à l'adresse contenue dans A0
     #[arg(long, default_value_t = 64)]
     break_dump: usize,
@@ -204,7 +225,7 @@ fn run(args: Args) -> Result<Outcome> {
         File::create(args.work_dir.join("serie-b.log"))?,
     ];
     let mut modem_text = Vec::<u8>::new();
-    let mut last_frame: Option<DisplayBuffer> = None;
+    let mut last_frame: Option<Frame> = None;
     let mut last_traps: Vec<SystrapHistoryEntry> = Vec::new();
     let mut last_status: Option<Box<EmulatorStatus>> = None;
     let deadline = Duration::from_secs(args.seconds);
@@ -225,11 +246,14 @@ fn run(args: Args) -> Result<Outcome> {
     };
     let mut hits = 0usize;
     let mut pending: Option<PendingHit> = None;
+    let mut mouse = mouse_schedule(&args);
+    let mut shots: Vec<u64> = args.screenshots_at.clone();
+    shots.sort_unstable_by(|a, b| b.cmp(a));
 
     let outcome = loop {
         emulator.tick(1, ())?;
         if let Some(buf) = frame_recv.lock().unwrap().take() {
-            last_frame = Some(buf);
+            last_frame = Some(Frame::from(buf));
         }
         let mut stopped = false;
         while let Ok(event) = events.try_recv() {
@@ -257,6 +281,16 @@ fn run(args: Args) -> Result<Outcome> {
 
         if start.elapsed() >= deadline {
             break if args.until.is_some() { Outcome::Timeout } else { Outcome::Limit };
+        }
+        while mouse.last().is_some_and(|(c, _)| *c <= emulator.get_cycles()) {
+            cmd.send(mouse.pop().unwrap().1)?;
+        }
+        if let Some(ms) = shots.last().copied()
+            && ms * CYCLES_PER_MS <= emulator.get_cycles()
+            && let Some(frame) = &last_frame
+        {
+            shots.pop();
+            write_png(&args.work_dir.join(format!("ecran-{ms}.png")), frame)?;
         }
         if let Some(text) = &args.floppy_after
             && floppy_pending.is_some()
@@ -330,7 +364,7 @@ fn run(args: Args) -> Result<Outcome> {
         println!("D {:08X?}", r.d);
         println!("A {:08X?}", r.a);
     }
-    if let (Some(path), Some(frame)) = (&args.screenshot, last_frame) {
+    if let (Some(path), Some(frame)) = (&args.screenshot, &last_frame) {
         write_png(path, frame)?;
         println!("capture : {}", path.display());
     }
@@ -419,6 +453,115 @@ impl PendingHit {
     }
 }
 
+fn parse_click(s: &str) -> Result<(u16, u16, u64), String> {
+    let parts: Vec<&str> = s.split(',').collect();
+    let [x, y, ms] = parts.as_slice() else {
+        return Err("format attendu : X,Y,MS".into());
+    };
+    let num = |v: &str| v.trim().parse::<u64>().map_err(|_| format!("nombre invalide : {v}"));
+    Ok((num(x)? as u16, num(y)? as u16, num(ms)?))
+}
+
+/// Cycles du 68000 par milliseconde sur Plus et SE (7,8336 MHz).
+const CYCLES_PER_MS: u64 = 7834;
+
+/// Actions de souris programmées : cycle, commande.
+fn mouse_schedule(args: &Args) -> Vec<(Ticks, EmulatorCommand)> {
+    let mut plan = Vec::new();
+    let press = |plan: &mut Vec<(Ticks, EmulatorCommand)>, x: u16, y: u16, ms: u64, times: u64| {
+        let base = ms * CYCLES_PER_MS;
+        plan.push((base, EmulatorCommand::MouseUpdateAbsolute { x, y }));
+        for k in 0..times {
+            // 20 ms avant l'appui, 60 ms d'appui, 80 ms entre deux clics.
+            let down = base + (20 + k * 140) * CYCLES_PER_MS;
+            let btn = |b| EmulatorCommand::MouseUpdateRelative { relx: 0, rely: 0, btn: Some(b) };
+            plan.push((down, btn(true)));
+            plan.push((down + 60 * CYCLES_PER_MS, btn(false)));
+        }
+    };
+    for (x, y, ms) in &args.clicks {
+        press(&mut plan, *x, *y, *ms, 1);
+    }
+    for (x, y, ms) in &args.double_clicks {
+        press(&mut plan, *x, *y, *ms, 2);
+    }
+    // Frappes : appui 30 ms, une touche toutes les 80 ms ; ⌘ et majuscule
+    // encadrent la touche.
+    let key = |down: bool, code: u8| {
+        EmulatorCommand::KeyEvent(if down {
+            KeyEvent::KeyDown(code, Keymap::Universal)
+        } else {
+            KeyEvent::KeyUp(code, Keymap::Universal)
+        })
+    };
+    for (ms, seq) in &args.keys {
+        let strokes = key_strokes(seq).unwrap_or_default();
+        for (i, (code, cmd, shift)) in strokes.into_iter().enumerate() {
+            let t0 = (ms + i as u64 * 80) * CYCLES_PER_MS;
+            let modifier = if cmd { Some(0x37) } else if shift { Some(0x38) } else { None };
+            if let Some(m) = modifier {
+                plan.push((t0, key(true, m)));
+            }
+            plan.push((t0 + 5 * CYCLES_PER_MS, key(true, code)));
+            plan.push((t0 + 35 * CYCLES_PER_MS, key(false, code)));
+            if let Some(m) = modifier {
+                plan.push((t0 + 45 * CYCLES_PER_MS, key(false, m)));
+            }
+        }
+    }
+    plan.sort_by_key(|(c, _)| *c);
+    plan.reverse(); // le prochain en fin de vecteur
+    plan
+}
+
+fn parse_keys(s: &str) -> Result<(u64, String), String> {
+    let (ms, seq) = s.split_once(',').ok_or("format attendu : MS,SÉQUENCE")?;
+    let ms = ms.trim().parse::<u64>().map_err(|_| format!("instant invalide : {ms}"))?;
+    key_strokes(seq)?;
+    Ok((ms, seq.to_string()))
+}
+
+/// Code de touche virtuel Macintosh (clavier « universel » de Snow) et majuscule.
+fn key_code(c: char) -> Option<(u8, bool)> {
+    const LOWER: &str = "asdfhgzxcv\0bqweryt123465=97-80]ou[ip\0lj'k;\\,/nm.";
+    let lower = c.to_ascii_lowercase();
+    let code = LOWER.chars().position(|k| k == lower && k != '\0')?;
+    Some((code as u8, c.is_ascii_uppercase()))
+}
+
+/// Frappes d'une séquence : (code, avec ⌘, avec majuscule).
+fn key_strokes(seq: &str) -> Result<Vec<(u8, bool, bool)>, String> {
+    let mut out = Vec::new();
+    let mut rest = seq;
+    while let Some(c) = rest.chars().next() {
+        if c == '{' {
+            let end = rest.find('}').ok_or("jeton non fermé")?;
+            let token = &rest[1..end];
+            rest = &rest[end + 1..];
+            match token {
+                "return" => out.push((0x24, false, false)),
+                "tab" => out.push((0x30, false, false)),
+                "delete" => out.push((0x33, false, false)),
+                _ => {
+                    let k = token.strip_prefix("cmd-").ok_or(format!("jeton inconnu : {token}"))?;
+                    let ch = k.chars().next().ok_or("jeton cmd- vide")?;
+                    let (code, _) = key_code(ch).ok_or(format!("touche inconnue : {ch}"))?;
+                    out.push((code, true, false));
+                }
+            }
+        } else {
+            rest = &rest[c.len_utf8()..];
+            if c == ' ' {
+                out.push((0x31, false, false));
+            } else {
+                let (code, shift) = key_code(c).ok_or(format!("touche inconnue : {c}"))?;
+                out.push((code, false, shift));
+            }
+        }
+    }
+    Ok(out)
+}
+
 fn parse_deref(s: &str) -> Result<(u32, i32, usize), String> {
     let parts: Vec<&str> = s.split(',').collect();
     let [a, o, l] = parts.as_slice() else {
@@ -469,12 +612,24 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
     !needle.is_empty() && haystack.windows(needle.len()).any(|w| w == needle)
 }
 
-fn write_png(path: &Path, frame: DisplayBuffer) -> Result<()> {
-    let (w, h) = (u32::from(frame.width()), u32::from(frame.height()));
-    let mut encoder = png::Encoder::new(File::create(path)?, w, h);
+/// Image d'écran RGBA conservée pour les captures.
+struct Frame {
+    width: u32,
+    height: u32,
+    rgba: Vec<u8>,
+}
+
+impl From<DisplayBuffer> for Frame {
+    fn from(buf: DisplayBuffer) -> Self {
+        Self { width: u32::from(buf.width()), height: u32::from(buf.height()), rgba: buf.into_inner() }
+    }
+}
+
+fn write_png(path: &Path, frame: &Frame) -> Result<()> {
+    let mut encoder = png::Encoder::new(File::create(path)?, frame.width, frame.height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);
-    encoder.write_header()?.write_image_data(&frame.into_inner())?;
+    encoder.write_header()?.write_image_data(&frame.rgba)?;
     Ok(())
 }
 

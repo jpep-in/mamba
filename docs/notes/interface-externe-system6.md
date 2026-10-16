@@ -146,7 +146,27 @@ Enseignements :
 - Il énumère la racine par **`GetFileInfo` indexé** (`$A00C`), pas par `GetCatInfo`, tant que la fenêtre n'est pas ouverte.
 - `FlushVol` arrive d'abord avec le numéro de lecteur (9) comme `vRefNum`.
 
-Non observé : ouverture de la fenêtre du volume, `OpenWD`, lancement d'une application depuis le volume ; ils demandent d'envoyer des clics de souris au Mac émulé.
+### Fenêtre du volume et ouverture du témoin
+
+snow-runner envoie désormais clics, doubles-clics et frappes à des instants de temps émulé (`--click`, `--double-click`, `--keys`, `--screenshot-at`). Constaté le 16 octobre 2026, même banc :
+
+```bash
+MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=20 scripts/banc-snow.sh --finder --double-click 472,103,25000 --double-click 120,123,30000 --screenshot-at 29000 --screenshot-at 33000 --dump-deref 3F2,-4,FD0
+```
+
+| Action | Écran | Requêtes reçues par MambaTrace |
+| --- | --- | --- |
+| Frappe « Mamba » puis ⌘O sur le bureau | Ouvre le disque de démarrage, sélectionné par défaut : la frappe ne sélectionne pas l'icône au niveau du bureau | aucune |
+| Double-clic sur l'icône « Mamba » | Fenêtre « Mamba » : « 1 item », cadenas, « 0K available », « Lisez-moi » avec une icône de document générique ; Desktop invisible | **aucune** |
+| Frappe « L » puis ⌘O dans la fenêtre | Rien ne s'ouvre : la frappe ne sélectionne pas d'icône dans ce Finder | aucune |
+| Double-clic sur « Lisez-moi » (créateur `ttxt`) | Alerte « The file "Lisez-moi" could not be opened/printed (the application is busy or missing) » | aucune |
+
+Enseignements :
+- Le Finder de System 6 **ne demande rien à l'ouverture de la fenêtre** : il réutilise l'énumération `GetFileInfo` faite au montage. Aucun `OpenWD`, aucun `GetCatInfo`.
+- Il cherche l'application du document dans ses listes en mémoire (liste `APPL` des fichiers Desktop) sans interroger le volume.
+- Sur ce Finder, sélectionner une icône par la frappe ne fonctionne pas ; la souris reste nécessaire, le clavier sert aux commandes (⌘O).
+
+Non observé : ouverture du témoin par une application classique. Aucune image disponible ne contient TeachText ni un éditeur assez petit pour les 478 Ko libres du disque de démarrage ; THINK C 5.0 et ResEdit sont trop gros.
 
 ## Blocage du montage par `NoMacDskErr`
 

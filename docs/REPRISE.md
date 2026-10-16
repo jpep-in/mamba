@@ -31,14 +31,14 @@ Le script reconstruit MambaTest, dérive au besoin l'image de base sans Responde
 
 ## Prochaine étape
 
-Fait : M1 en émulation, 15 contrôles de MambaTest ; le vrai Finder affiche le volume « Mamba » monté au démarrage, grâce à un fichier Desktop servi en lecture seule. Voir [Finder réel](notes/interface-externe-system6.md#finder-réel).
+Fait : le vrai Finder monte, affiche et ouvre la fenêtre du volume « Mamba » ; snow-runner pilote souris et clavier. Voir [Finder réel](notes/interface-externe-system6.md#finder-réel).
 
-1. **Souris dans snow-runner** : envoyer des clics (`MouseUpdateAbsolute`, `MouseUpdateRelative` de `snow_core`) pour ouvrir la fenêtre du volume, puis le témoin ; tracer `OpenWD`, l'énumération et ce que demande une application classique (TeachText).
+1. **Application classique** : obtenir TeachText (ou un petit éditeur), l'installer sur le disque de démarrage et ouvrir « Lisez-moi » ; tracer `Open`, `Read`, `GetEOF`, `Close` venant d'une application tierce. Décision de l'utilisateur : source et téléchargement de l'application.
 2. **Asynchrone** : appels `Async` et fin de commande différée.
 3. **Désinstallation et coexistence avec AppleShare.**
 4. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
 
-Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `--dump-deref 3F2,-4,FD0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace depuis l'hôte.
+Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `--double-click X,Y,MS`, `--keys MS,SÉQUENCE` et `--screenshot-at MS` pilotent et photographient ; `--dump-deref 3F2,-4,FD0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace.
 
 En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres à Mamba ; pilote DaynaPORT et MacTCP sous Snow vers le Samba témoin ; mesure des correctifs libsmb2 (`SMB2_MAX_VECTORS`, table d'erreurs NT, `NTLM_USER_FILE`).
 
