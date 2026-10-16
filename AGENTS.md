@@ -18,6 +18,7 @@
 - Pour une décision d'architecture, exposer le problème, les sources, les hypothèses et l'expérience permettant de trancher avant de développer une solution étendue.
 - Distinguer systématiquement : **constaté dans les sources**, **proposé**, **compilé**, **exécuté en émulation**, **validé sur matériel**. Une case de jalon n'est cochée qu'avec une preuve correspondant à son critère.
 - Documenter une décision ou un résultat nouveau dans le même changement que le code concerné. Conserver le français accentué dans la documentation ; code, identifiants et messages techniques suivent une convention cohérente.
+- Garder en anglais les termes techniques Apple et système, tels qu'Inside Macintosh les emploie : hook, CmdDone, completion routine, parameter block, drive queue, VCB queue, VBL task, driver, refnum, system heap, Chooser… Pas de traduction maison (« crochet », « fin de commande »).
 - Créer dossiers et abstractions à mesure des besoins. Pas de refonte générale, de dépendance importée ou de fichier décoratif pour anticiper des jalons lointains.
 
 ## Sources et réutilisation
