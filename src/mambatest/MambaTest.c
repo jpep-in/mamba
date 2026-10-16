@@ -168,6 +168,19 @@ static void dump_trace(const MambaTraceLog *log)
 }
 
 static int gChecks, gFailures;
+static volatile int gCompletions;
+static volatile short gCompletionResult;
+
+/* Routine de fin d'E/S : appelée avec A0 = bloc, souvent à niveau
+ * d'interruption ; ne fait que noter l'appel. */
+static void read_done(void)
+{
+    ParmBlkPtr pb;
+
+    __asm__ volatile("move.l %%a0,%0" : "=g"(pb));
+    gCompletionResult = pb->ioParam.ioResult;
+    gCompletions++;
+}
 
 static void check(int ok, const char *what, OSErr err)
 {
@@ -351,6 +364,38 @@ static void external_probes(void)
     check(err == noErr && pb.ioParam.ioActCount == 10 && i == 10 &&
               pb.ioParam.ioPosOffset == 1244,
           "lecture positionnee a 1234", err);
+
+    /* Lecture asynchrone : fin de commande différée par MambaTrace. */
+    {
+        long start, waited;
+        short pending;
+
+        memset(&pb, 0, sizeof(pb));
+        memset(buf, 0, sizeof(buf));
+        pb.ioParam.ioRefNum = refnum;
+        pb.ioParam.ioBuffer = (Ptr)buf;
+        pb.ioParam.ioReqCount = 100;
+        pb.ioParam.ioPosMode = fsFromStart;
+        pb.ioParam.ioPosOffset = 0;
+        pb.ioParam.ioCompletion = (ProcPtr)read_done;
+        gCompletions = 0;
+        start = TickCount();
+        err = PBReadAsync(&pb);
+        pending = pb.ioParam.ioResult;
+        while (pb.ioParam.ioResult > 0 && TickCount() - start < 600)
+            ;
+        waited = TickCount() - start;
+        for (i = 0; i < 100 && buf[i] == mamba_witness_byte(i); i++)
+            ;
+        line("asynchrone : appel err=%d ioResult initial=%d final=%d attente=%ld ticks "
+             "routine=%d (%d) octets=%ld",
+             err, pending, pb.ioParam.ioResult, waited, gCompletions, gCompletionResult,
+             (long)pb.ioParam.ioActCount);
+        check(err == noErr && pending == 1 && pb.ioParam.ioResult == noErr && waited >= 25 &&
+                  gCompletions == 1 && gCompletionResult == noErr &&
+                  pb.ioParam.ioActCount == 100 && i == 100,
+              "lecture asynchrone a fin differee", pb.ioParam.ioResult);
+    }
 
     memset(&pb, 0, sizeof(pb));
     pb.ioParam.ioRefNum = refnum;

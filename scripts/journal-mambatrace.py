@@ -25,11 +25,12 @@ HEADER = struct.Struct(">llhhhhhh")
 ENTRY = struct.Struct(">Hhlllhhhhh16s")
 
 data = open(sys.argv[1], "rb").read()
-magic, old_hook, count, lost, drive, boot_mount, driver, _ = HEADER.unpack_from(data, 0)
+magic, old_hook, count, lost, drive, boot_mount, driver, deferred = HEADER.unpack_from(data, 0)
 if magic != 0x4D425452:
     sys.exit(f"signature absente : {magic:08X}")
 print(f"ancien crochet {old_hook & 0xFFFFFFFF:08X} ; lecteur {drive} ; pilote {driver} ; "
-      f"montage au démarrage {boot_mount} ; {count} entrées, {lost} perdues")
+      f"montage au démarrage {boot_mount} ; {count} entrées, {lost} perdues ; "
+      f"{deferred} fins différées")
 for i in range(min(count, (len(data) - HEADER.size) // ENTRY.size)):
     seq, trap, d0, ret, pb, qtype, iores, vref, ref, answer, name = ENTRY.unpack_from(
         data, HEADER.size + i * ENTRY.size)

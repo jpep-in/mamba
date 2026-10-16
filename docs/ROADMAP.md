@@ -216,6 +216,8 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 - [ ] Mesurer mémoire résidente, pile, coût des lectures et croissance après montages répétés.
 - [ ] Injecter erreurs et délais artificiels pour préparer la future liaison réseau.
 
+Exécuté en émulation le 16 octobre 2026 : un `Read` asynchrone terminé 31 ticks plus tard par une fin de commande différée, routine de fin appelée une fois ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-fin-de-commande-différée)). La case reste ouverte : autres appels, concurrence et annulation.
+
 **Acceptation :** document lu par une application tierce, erreurs attendues, absence de fuite croissante et aucune altération locale. La stratégie pour faire progresser une requête lente est démontrée avant le couplage SMB.
 
 ### M3 — Transport MacTCP

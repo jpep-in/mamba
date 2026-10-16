@@ -109,7 +109,7 @@ Observations tirées du journal :
 - `Close` arrive par le code System 6 en RAM (retour `$E21C`), branche `_Close` de la fin de commande.
 - `GetEOF`, `Read`, `Write` et `Close` portent `ioVRefNum` 0 : seul `ReqstVol`, rempli d'après le FCB, désigne le volume.
 
-Limites : mode « nouvelle ligne » de `Read` ignoré, aucun appel asynchrone essayé, aucune désinstallation de l'extension, Finder et applications tierces non essayés.
+Limites : mode « nouvelle ligne » de `Read` ignoré, aucun appel asynchrone essayé (fait depuis : [appel asynchrone](#appel-asynchrone-et-fin-de-commande-différée)), aucune désinstallation de l'extension, Finder et applications tierces non essayés.
 
 ## Finder réel
 
@@ -195,6 +195,21 @@ Le texte s'affiche correctement ; les fins de ligne LF du motif apparaissent com
 
 **Constaté le 16 octobre 2026** (Snow, Plus, vrai Finder) : l'icône de disque réseau s'affiche sur le bureau ; Lire les informations montre « Kind: disk », « Size: 2,560 bytes used, 3K on disk, for 1 files », « Where: Mamba », dates du 16 octobre 2026 et case « Locked » cochée. Taille, nombre de fichiers et dates viennent du VCB (`vcbNmAlBlks`, `vcbFreeBks`, `vcbNmFls`, `vcbCrDate`, `vcbLsMod`). Les 15 contrôles de MambaTest passent.
 
+## Appel asynchrone et fin de commande différée
+
+**Sources** (lecture seule, sans reprise de code) : `OS/HFS/FileMgrHooks.a` de SuperMario, figure 1 du commentaire d'`ExtFSHookPatch`, et la suite de la fin de commande en ROM du Plus (`$402A26`, désassemblée sous Snow).
+
+- Le crochet est appelé par `jsr` depuis la fin de commande : **le sommet de pile est l'adresse de `CmdDone`**, sous lequel se trouve le contexte de l'appelant. Pour un appel `Async`, `ioResult` vaut déjà 1.
+- AppleShare « déroute » l'appel : il dépile cette adresse et la garde, puis rend la main par `rts`, ce qui ramène directement au **contexte asynchrone** (le dispatcher rend `noErr` à l'application, la requête restant en cours). Plus tard, la réponse réseau arrivée, il place le résultat dans `D0` et **saute** à l'adresse gardée.
+- La suite `$402A26` n'utilise que `D0` : elle libère `FSBusy` (`$360`), retire la tête de `FSQHead` (`$362`), poste `ioResult`, appelle `ioCompletion` (A0 = bloc) puis lance la requête suivante et se termine par `rts`. Le saut doit donc se faire depuis un contexte qui accepte ce `rts` : MambaTrace le fait par `jsr` depuis une tâche VBL.
+- AppleShare retire en plus le bloc de la file et libère `FSBusy` pour que le File Manager serve d'autres volumes pendant l'attente. **MambaTrace ne le fait pas** : le File Manager reste occupé pendant le délai, les autres requêtes s'empilent dans la file et repartent à la fin de commande. Ce choix simple suffit pour un délai court ; un vrai client réseau devra soit adopter le schéma d'AppleShare (et rendre sa fin de commande réentrante), soit borner strictement l'attente.
+
+**Mise en œuvre** : pour un `Read` dont `ioTrap` porte le bit `Async` (`$0400`), MambaTrace copie les données tout de suite, garde le résultat, rend 2 au code d'assemblage du crochet ; celui-ci met 0 dans le `D0` sauvé, restaure les registres, dépile l'adresse de `CmdDone` dans `mamba_cmddone` et fait `rts`. Une tâche VBL installée en sommeil (`vblCount` = 0) est armée pour 30 ticks ; à son réveil elle sauve tous les registres, charge le résultat dans `D0`, efface `mamba_cmddone` et appelle l'adresse gardée par `jsr`. La routine de fin de l'application s'exécute donc au niveau d'interruption VBL, comme toute fin d'E/S asynchrone.
+
+**Constaté le 16 octobre 2026** (Snow, Plus, image « 6.0.8 », AppleShare retiré, MambaTest) : `PBReadAsync` de 100 octets du témoin rend `noErr` avec `ioResult` = 1 ; `ioResult` passe à 0 après **31 ticks** ; la routine de fin est appelée une fois avec `ioResult` = 0 ; 100 octets justes. Le journal montre l'appel `$A402` arrivé par `$402A26` et un compteur de fins différées à 1. Les **16 contrôles** de MambaTest passent, dont les 15 précédents.
+
+Limites : seul `Read` est différé ; aucune requête concurrente sur un autre volume pendant le délai, aucune annulation, aucun essai avec le Finder ni sous System 6.0.7.
+
 ## Blocage du montage par `NoMacDskErr`
 
 Constaté le 16 octobre 2026 avec la version de MambaTrace qui sert le volume (M1, non validée) : `PBMountVol` sur la disquette marquée entre dans le crochet, qui lit le bloc 0 par `_Read` puis insère son VCB et rend `noErr` ; ensuite le Mac boucle en ROM (`$403010`), sur une adresse de maillon aberrante (`$60C860C8`), sans nouveau trap. L'ancienne version d'observation se bloque aussi avec le MambaTest actuel : le défaut ne vient pas du service M1.
@@ -212,7 +227,7 @@ Hypothèse principale, non prouvée : le code System 6 en `$E1CE` range son adre
 ## À vérifier
 
 - Code de la ROM autour de `$00402A26` : table de répartition, registres transmis en plus de D0 et A0, traitement d'un résultat différent de -58.
-- Appels asynchrones : `ioResult` vaut 1 à l'entrée ; comment terminer une requête plus tard (fin de commande, `IODone` ou équivalent).
+- Appels asynchrones : requête concurrente sur un volume local pendant une fin différée ; schéma d'AppleShare (bloc retiré de la file, `FSBusy` libéré) et réentrance de la fin de commande.
 - Appels non transmis : liste complète de ce que le File Manager sert lui-même depuis le VCB ou les FCB.
 - Rôle de `$3EE`, du crochet interne en `$E1CA`, et origine exacte du code en `$E1CE` (ressource du fichier System).
-- Registres préservés attendus, traitement asynchrone (`ioResult` positif, fin de commande) et différences sur System 6.0.7 réel, SE/30 et System 7.
+- Registres préservés attendus et différences sur System 6.0.7 réel, SE/30 et System 7.

@@ -76,6 +76,8 @@ __asm__(
     "    jsr mamba_hook_c\n"
     "    lea 20(%sp),%sp\n"
     "    move.l (%sp)+,%d1\n"              /* résultat ; pile : registres, case, retour */
+    "    cmp.l #2,%d0\n"
+    "    beq.s 4f\n"
     "    tst.l %d0\n"
     "    beq.s 1f\n"
     "    move.l %d1,(%sp)\n"               /* D0 sauvé := résultat */
@@ -89,7 +91,42 @@ __asm__(
     "2:  movem.l (%sp)+,%d0-%d7/%a0-%a6\n"
     "    addq.l #4,%sp\n"                  /* case de saut, sans toucher aux codes */
     "    tst.w %d0\n"
+    "    rts\n"
+    /* Fin de commande différée (FileMgrHooks.a, figure 1) : dépiler l'adresse
+     * de fin de commande, la garder, et rendre la main au contexte asynchrone
+     * par rts. Le File Manager reste occupé jusqu'au saut ultérieur. */
+    "4:  clr.l (%sp)\n"                    /* D0 sauvé := 0, requête acceptée */
+    "    movem.l (%sp)+,%d0-%d7/%a0-%a6\n"
+    "    addq.l #4,%sp\n"                  /* case de saut */
+    "    move.l (%sp)+,mamba_cmddone\n"    /* adresse de fin de commande */
+    "    rts\n"                            /* vers le contexte asynchrone */
+
+    /* Tâche VBL, appelée quand vblCount atteint 0 : saute à la fin de commande
+     * gardée avec D0 = résultat, puis reste dormante (vblCount = 0). La fin de
+     * commande de la ROM poste ioResult, appelle la routine de fin, lance la
+     * requête suivante et se termine par rts. */
+    "    .globl mamba_vbl\n"
+    "mamba_vbl:\n"
+    "    movem.l %d0-%d7/%a0-%a6,-(%sp)\n"
+    "    move.l mamba_cmddone,%d1\n"
+    "    ble.s 5f\n"
+    "    clr.l mamba_cmddone\n"
+    "    move.l %d1,%a1\n"
+    "    move.w mamba_deferred_result,%d0\n"
+    "    ext.l %d0\n"
+    "    jsr (%a1)\n"
+    "5:  movem.l (%sp)+,%d0-%d7/%a0-%a6\n"
     "    rts\n");
+
+/* Fin de commande différée : adresse gardée, résultat et tâche VBL dormante. */
+long mamba_cmddone;
+short mamba_deferred_result;
+extern void mamba_vbl(void);
+static VBLTask gVBL;
+static int gDeferNext;
+
+/* Délai de démonstration avant la fin d'un Read asynchrone (ticks). */
+enum { kAsyncDelayTicks = 30, kAsyncBit = 0x0400 };
 
 static int16_t rd16(const char *p) { return *(const int16_t *)p; }
 static int32_t rd32(const char *p) { return *(const int32_t *)p; }
@@ -535,7 +572,11 @@ static short serve(long d0, char *pb, char *free_fcb)
         if (!any_open())
             gVCB.vcbAtrb &= ~kBusyBit;
         return noErr;
-    case 0x02: return read_file(pb, f);                  /* Read */
+    case 0x02:                                              /* Read */
+        /* Async : copie faite tout de suite, fin de commande différée. */
+        if (rd16(pb + 6) & kAsyncBit)
+            gDeferNext = 1;
+        return read_file(pb, f);
     case 0x11: wr32(pb + 28, rd32(f + 8)); return noErr;    /* GetEOF → ioMisc */
     case 0x18: wr32(pb + 46, rd32(f + 16)); return noErr;   /* GetFPos */
     case 0x44: return set_fpos(pb, f);                      /* SetFPos */
@@ -578,8 +619,15 @@ int mamba_hook_c(long d0, char *pb, long d1, long ret, long *result)
         return 1;
     }
     if (targets_us()) {
+        gDeferNext = 0;
         *result = serve(d0, pb, (trap & 0xFF) <= 0x0A ? (char *)d1 : NULL);
         record(d0, pb, ret, (short)*result);
+        if (gDeferNext) {
+            mamba_deferred_result = (short)*result;
+            gLog.deferred++;
+            gVBL.vblCount = kAsyncDelayTicks; /* réveil unique */
+            return 2;
+        }
         return 1;
     }
     record(d0, pb, ret, 1); /* 1 : transmis à l'ancien crochet */
@@ -722,6 +770,12 @@ void _start(void)
     Enqueue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
     mamba_old_hook = *(volatile long *)kToExtFS;
     gLog.old_hook = mamba_old_hook;
+    /* Tâche VBL dormante (vblCount = 0 : jamais exécutée au repos). */
+    gVBL.qType = 1; /* vType */
+    gVBL.vblAddr = (ProcPtr)mamba_vbl;
+    gVBL.vblCount = 0;
+    gVBL.vblPhase = 0;
+    VInstall(&gVBL);
     *(volatile long *)kToExtFS = (long)mamba_hook;
 
     /* Monter le volume dès le démarrage, hors du crochet : le Finder le

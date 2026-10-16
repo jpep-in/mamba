@@ -33,10 +33,11 @@ Le script reconstruit MambaTest, dérive au besoin l'image de base sans Responde
 
 Fait : M1 de bout en bout en émulation. Volume « Mamba » monté au démarrage, affiché et ouvert par le Finder, « Lisez-moi » lu par TeachText 1.2. Voir [Finder réel](notes/interface-externe-system6.md#finder-réel). Le volume a son icône de disque réseau et des informations justes grâce au pilote `.Mamba` ([détail](notes/interface-externe-system6.md#icône-et-informations-du-volume)).
 
-1. **Asynchrone** : appels `Async` et fin de commande différée, comme AppleShare.
-2. **Désinstallation et coexistence avec AppleShare.**
-3. **Arborescence et noms** : sous-dossiers (`OpenWD` réel, dirID), noms accentués MacRoman, fichiers plus gros que la mémoire disponible.
-4. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
+Fait aussi : un `Read` asynchrone est terminé 30 ticks plus tard par une tâche VBL qui saute à la fin de commande gardée, d'après la convention d'AppleShare ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-fin-de-commande-différée)) ; 16 contrôles MambaTest.
+
+1. **Désinstallation et coexistence avec AppleShare**, y compris une requête sur un volume local pendant une fin différée.
+2. **Arborescence et noms** : sous-dossiers (`OpenWD` réel, dirID), noms accentués MacRoman, fichiers plus gros que la mémoire disponible.
+3. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
 
 Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `MAMBA_APPLICATIONS` installe des applications (par exemple `build/snow/applications/TeachText-1.2.bin`, extrait de l'image MacPack de l'utilisateur : `/Users/john/Mac Classic/macpack/MacPack-20240825-RC1/boot.dsk`, dossier `:Utilities:`, où d'autres logiciels sont disponibles) ; `--double-click X,Y,MS`, `--click`, `--keys MS,SÉQUENCE` et `--screenshot-at MS` pilotent et photographient ; `--dump-deref 3F2,-4,FD0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace.
 
