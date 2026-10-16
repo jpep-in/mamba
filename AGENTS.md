@@ -8,6 +8,7 @@
 - Cibles initiales : Mac Plus 68000 à 8 MHz et SE/30, sous **System 6.0.7**. System 7 viendra ensuite ; le LC475 n'est pas une cible System 6.
 - Priorités : intégrité des données et du système > compatibilité System 6 > réactivité et mémoire > fonctionnalités > style moderne.
 - Suivre [le brief](Mamba_Codex_Brief.md) et [la planification](docs/ROADMAP.md). Valider M0, puis le volume virtuel M1, avant le portage SMB.
+- Pour reprendre le travail : état, acquis, prochaine étape et prérequis du poste dans [docs/REPRISE.md](docs/REPRISE.md). Le mettre à jour à la fin de chaque étape significative.
 - Le livrable visé est un véritable volume Finder. Une fenêtre de diagnostic ou un disque HFS contenant l'application ne prouve pas le montage d'un système de fichiers Mamba.
 
 ## Méthode de travail

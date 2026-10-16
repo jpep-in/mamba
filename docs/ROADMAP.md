@@ -114,15 +114,40 @@ TashTalk, tashtalkd et TashRouter sont des possibilités selon les liaisons rete
 | P0 | Montage complet | Prototype sans réseau : lecteur/volume, références, catalogue et un fichier ; appels depuis Finder et application tierce | Volume réellement énuméré et fichier réellement lu, pas seulement un hook appelé |
 | P0 | Chaînage AppleShare | Avant/après installation, ordres d'installation inversés, volumes locaux et AFP actifs | Aucune interception des requêtes étrangères ni modification des données locales |
 | P0 | Résidence et progrès des E/S | Lancer une autre application, quitter l'outil de montage, déclencher lecture lente et annulation | Code/données valides ; stratégie d'exécution démontrée hors de la boucle du diagnostic |
-| P1 | ABI Retro68 / Toolbox / callbacks | Vérifier signatures, tailles/offsets et petits points d'entrée assembleur si nécessaires | Tests sur 68000 ; absence de dépendance implicite à l'A5 de l'application |
-| P1 | Interfaces MacTCP et réseau disponibles | Localiser les headers/licences ; inventorier versions MacTCP, cartes, passerelle et profils d'émulation | Configuration documentée et échange TCP minimal reproductible |
+| P0 | Mémoire en contexte résident | Constaté dans Retro68 : `libretro/malloc.c` appelle `NewPtr` dans la zone courante, donc dans le tas de l'application appelante ; `libretro/relocate.c` exige une ressource de code verrouillée et n'alloue le BSS en tas système que si le code est sous `ApplZone`. Proposé : arène fixe en tas système (`sysz`), allocateur substitué à l'édition de liens, compteur d'appels au Memory Manager pendant les appels File Manager | Aucun déplacement de mémoire pendant un appel File Manager : une application peut passer un handle déréférencé comme tampon |
+| P0 | Appels « shared environment » et `PBGetVolParms` | IM V-386 : sous System 6, ces appels sont installés par un patch INIT de `HFSDispatch` contenu dans le fichier AppleShare et ne servent que les volumes externes. Comparer le Finder avec et sans AppleShare ; choisir les bits `vMAttrib` (IM V-392 : `bExtFSVol`, `bNoSysDir`, `bNoBootBlks`, `bHasNewDesk`…) et le traitement du fichier Desktop | Comportement documenté dans les deux configurations ; décision sur un patch `HFSDispatch` propre à Mamba et sa coexistence avec celui d'AppleShare |
+| P0 | Observation d'AppleShare | Traceur chaîné devant `ToExtFS` et `HFSDispatch`, journal en RAM, pendant que le Finder utilise un volume AFP (Netatalk) ; `boot608.hda` contient le client AppleShare de 1989 ; compléter par l'historique des traps de Snow | Séquence réelle des appels, conventions de registres, synchrones et asynchrones, consignées dans la note d'interface M0 |
+| P1 | ABI Retro68 / Toolbox / callbacks | Vérifier signatures, tailles/offsets et petits points d'entrée assembleur si nécessaires. Les ressources de code Retro68 (`--mac-flat`) sont relogées en place : leurs globales sont adressées en absolu, sans A5 (déduit des sources, à exécuter) | Tests sur 68000 ; absence de dépendance implicite à l'A5 de l'application |
+| P1 | Interfaces MacTCP et réseau disponibles | `MacTCP.h` est absent de la toolchain : multiversal n'a pas de définitions MacTCP et `universal/CIncludes` ne contient que 6 fichiers bouchons. Choisir entre Universal Interfaces d'Apple, non redistribuables, et déclarations propres à Mamba ; inventorier versions MacTCP, cartes, passerelle et profils d'émulation | Configuration documentée et échange TCP minimal reproductible |
+| P1 | Réseau du banc Snow | Constaté dans `nat/src/lib.rs` (v1.5.0) : le NAT ouvre côté hôte une socket vers l'adresse exacte visée par l'invité ; la passerelle `10.0.0.1` n'est pas traduite. Essayer MacTCP vers `127.0.0.1`, sinon publier le Samba témoin sur l'adresse locale du Mac. Pilote DaynaPORT sous System 6 : la documentation Snow teste la 7.5.3, des utilisateurs de BlueSCSI emploient la 1.2.2 sous 6.0.8 | Échange TCP reproductible entre l'invité et le Samba témoin |
+| P1 | Correspondance des identifiants | dirID et numéros de fichier HFS sur 32 bits ; SMB travaille par chemins et `FileId` sur 64 bits. Table bornée, stable pendant un montage ; établir qui gère les working directories pour un volume externe | Aucun identifiant réutilisé pendant un montage ; plafond mémoire de la table fixé |
+| P1 | Énumération dans le Finder | Le Finder énumère par index (`PBGetCatInfo`, `ioFDirIndex`) : cache de dossier obligatoire. Le Finder Info coûte une requête par fichier sans l'extension AAPL (`fruit:aapl`, macOS) ; sinon requêtes composées. Estimation : 200 fichiers à 100 ms d'aller-retour sur MacIP, environ 20 s | Temps d'ouverture d'un dossier témoin mesuré sur Snow, par serveur |
+| P1 | Limites de System 6 | Volume HFS de 2 Go au plus et compteurs de blocs sur 16 bits : plafonner taille et espace libre annoncés ; fichiers de plus de 2 Go refusés ou masqués explicitement. Dates : FILETIME UTC vers secondes depuis 1904 en heure locale, division 64 bits logicielle (pas de `DIVU.L` sur 68000), source du fuseau horaire à trouver | Aucun débordement dans le Finder ; conversion de dates testée sur l'hôte |
 | P1 | Portabilité et coût de libsmb2 | Sonde de compilation faite ([ci-dessous](#sonde-libsmb2-et-décision)) ; mesure hôte du pic mémoire, des allocations et de la taille liée par Retro68 ; puis mesure sur cible après M1/M2 | Budget résident fixé avant M4 et respecté sur la plus petite cible |
-| P1 | Sécurité des serveurs | Relever dialecte, authentification, signature et chiffrement réellement requis | Succès avec la politique conservée ou limite explicitement documentée |
-| P1 | Forks et noms distants | Fichiers témoins, MacRoman, collisions, noms longs, forks et dates sur chaque serveur | Lecture fiable en M5 ; aller-retour complet avant validation M6 |
+| P1 | Sécurité des serveurs | Relever dialecte, authentification, signature et chiffrement réellement requis. Microsoft a annoncé le 30 janvier 2026 la désactivation par défaut du NTLM réseau dans la prochaine version majeure de Windows Server et des clients associés, avec IAKerb et Local KDC ; Kerberos est lourd sur 68000 | Succès avec la politique conservée ou limite explicitement documentée ; macOS et Samba prioritaires, Windows sans garantie à terme |
+| P1 | Forks et noms distants | Fichiers témoins, MacRoman, collisions, noms longs, forks et dates sur chaque serveur. Noms : 31 caractères avec suffixe stable, `:` ↔ U+F022 (convention SFM, à vérifier), formes NFC et NFD vers MacRoman. Métadonnées : flux `AFP_AfpInfo` et `AFP_Resource` comme le client macOS, AppleDouble en repli | Lecture fiable en M5 ; aller-retour complet avant validation M6 |
+| P2 | Sécurité au démarrage | Désactivation de Mamba par une touche au démarrage, MacsBug dans les images de banc, dès M1 | Un démarrage sans Mamba reste possible après une installation défaillante |
+| P2 | Messages et exécution différée | Disponibilité sur Plus du Deferred Task Manager, documenté en IM V pour les interruptions de slot, et du Notification Manager pour les erreurs signalées par le code résident | Mécanismes vérifiés sous System 6.0.7 sur Plus, ou alternative retenue |
 
 L'architecture résidente reste une décision ouverte : une application de montage peut servir de lanceur, mais son tas et sa boucle d'événements ne sont pas une solution au cycle de vie du volume. Le choix INIT/driver/autre mécanisme doit découler des expériences System 6.
 
 Si l'interface native reste inexploitable, consigner les preuves et rechercher une autre voie native compatible avec le brief. Ne pas transformer silencieusement Mamba en passerelle AFP ou en application de transfert. Un pilote de blocs et une image HFS pourraient servir d'expérience de contrôle ; ils ne résolvent pas automatiquement la représentation de fichiers SMB.
+
+### Précédents et orientations
+
+Revue des pistes du 16 octobre 2026.
+
+**Précédents, constatés dans les sources citées :**
+- La note technique Apple [NW16](https://developer.apple.com/library/archive/technotes/nw/nw_16.html) (septembre 1992) décrit le client AppleShare comme un système de fichiers externe : File Manager, puis système externe AppleShare, puis pilote `.XPP`.
+- InterCon NFS/Share montait des volumes NFS par MacTCP sous Finder 6.0.7 ([sun-managers, 1993](https://www.cs.toronto.edu/sunmanagers/1993/0450.html)) ; il était jugé lent face à EtherShare ([1995](https://sunmanagers.org/1995/0444.html)). Un système de fichiers réseau TCP tiers a donc existé sous System 6.
+- Annonce Microsoft sur NTLM : [BleepingComputer, 30 janvier 2026](https://www.bleepingcomputer.com/news/microsoft/microsoft-to-disable-ntlm-by-default-in-future-windows-releases/).
+
+**Orientations proposées :**
+- **À garder.** Le système de fichiers externe natif reste la seule voie conforme au brief. Le pilote de blocs avec image HFS sur le partage sert de contrôle et de repli. FSM 1.2 sera une seconde couche d'accroche pour System 7.5 et suivants : la couche File Manager de Mamba doit rester séparable du reste.
+- **Références à lire.** executor (licence MIT) et, sur décision de l'utilisateur, supermario (code Apple sans licence, en lecture seule), tous deux dans le catalogue de `scripts/fetch-reference.sh`.
+- **SMB.** Dialectes 2.0.2 et 2.1 avec signature HMAC-SHA256 d'abord, puis 3.0.2 et 3.1.1 ; chiffrement seulement après mesure, sur SE/30. Pas d'oplocks ni de leases au départ, pour n'avoir aucune demande du serveur à traiter au repos. Reconnexion à la demande plutôt que maintien périodique de la session.
+- **À écarter.** Passerelle AFP ↔ SMB, SMB1, Kerberos sur 68000 pour l'instant, découverte DNS-SD multicast avant la saisie manuelle. TailTalk, WebOne, WRP, MacIPRpi et Netatalk Client restent hors du chemin critique.
+- **Bancs.** Snow est le banc principal ([M0](#m0--infrastructure-et-faisabilité)). Mini vMac reste un secours sans réseau, QEMU `q800` sert à System 7, et BlueSCSI ou ZuluSCSI en mode DaynaPORT Wi-Fi au Plus réel.
 
 ### Sonde libsmb2 et décision
 
@@ -266,6 +291,8 @@ Toutes les lignes d'exécution ci-dessous sont **non exécutées pour Mamba** au
 Pour chaque résultat : date, commit et diff éventuel, commande exacte, options de build, produit utilisé, configuration de la cible, scénario, résultat attendu/observé et limitation. Les captures et images restent hors Git si elles contiennent ROM, système Apple, données privées ou secrets.
 
 ## 8. Prochaine séquence concrète
+
+L'état courant et l'étape suivante détaillée sont tenus à jour dans [REPRISE.md](REPRISE.md).
 
 1. Créer le squelette de diagnostic et ses presets, sans installer de hook.
 2. Exécuter configuration, compilation et vérification des produits ; noter les éventuels blocages de toolchain réels.
