@@ -21,15 +21,15 @@ SELECTORS = {
     1: "OpenWD", 2: "CloseWD", 5: "CatMove", 6: "DirCreate", 7: "GetWDInfo",
     8: "GetFCBInfo", 9: "GetCatInfo", 10: "SetCatInfo", 11: "SetVInfo", 48: "GetVolParms",
 }
-HEADER = struct.Struct(">llhhhh")
+HEADER = struct.Struct(">llhhhhhh")
 ENTRY = struct.Struct(">Hhlllhhhhh16s")
 
 data = open(sys.argv[1], "rb").read()
-magic, old_hook, count, lost, drive, boot_mount = HEADER.unpack_from(data, 0)
+magic, old_hook, count, lost, drive, boot_mount, driver, _ = HEADER.unpack_from(data, 0)
 if magic != 0x4D425452:
     sys.exit(f"signature absente : {magic:08X}")
-print(f"ancien crochet {old_hook & 0xFFFFFFFF:08X} ; lecteur {drive} ; montage au démarrage "
-      f"{boot_mount} ; {count} entrées, {lost} perdues")
+print(f"ancien crochet {old_hook & 0xFFFFFFFF:08X} ; lecteur {drive} ; pilote {driver} ; "
+      f"montage au démarrage {boot_mount} ; {count} entrées, {lost} perdues")
 for i in range(min(count, (len(data) - HEADER.size) // ENTRY.size)):
     seq, trap, d0, ret, pb, qtype, iores, vref, ref, answer, name = ENTRY.unpack_from(
         data, HEADER.size + i * ENTRY.size)

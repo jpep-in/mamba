@@ -37,6 +37,8 @@ typedef struct MambaTraceLog {
     int16_t lost;
     int16_t drive;    /* lecteur inscrit par MambaTrace (dQFSID 'MM') */
     int16_t boot_mount; /* résultat du PBMountVol fait au démarrage */
+    int16_t driver;   /* numéro de référence du pilote .Mamba, 0 si absent */
+    int16_t pad;
     MambaTraceEntry entries[kMambaTraceMax];
 } MambaTraceLog;
 

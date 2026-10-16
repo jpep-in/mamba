@@ -26,6 +26,7 @@
 
 #include "Retro68Runtime.h"
 #include "MambaTrace.h"
+#include "MambaIcon.h"
 
 enum {
     kToExtFS = 0x3F2,
@@ -92,6 +93,8 @@ __asm__(
 
 static int16_t rd16(const char *p) { return *(const int16_t *)p; }
 static int32_t rd32(const char *p) { return *(const int32_t *)p; }
+static void wr16(char *p, int16_t v) { *(int16_t *)p = v; }
+static void wr32(char *p, int32_t v) { *(int32_t *)p = v; }
 
 static void record(long d0, const char *pb, long ret, short answer)
 {
@@ -132,12 +135,23 @@ static void mount(void)
     gVCB.qType = 5; /* fsQType */
     gVCB.vcbSigWord = kMambaFSID;
     gVCB.vcbAtrb = 0x8080; /* verrouillé par logiciel et par matériel */
-    gVCB.vcbNmAlBlks = 1;
+    /* Taille et dates lues par le Finder (Lire les informations) : blocs de
+     * 512 octets occupés par les deux fichiers, aucun libre ; même date que
+     * les fichiers. */
+    gVCB.vcbNmAlBlks = (uint16_t)(1 + (kMambaWitnessSize + 511) / 512); /* Desktop 1, témoin 4 */
+    gVCB.vcbFreeBks = 0;
+    gVCB.vcbNmFls = 2;
+    gVCB.vcbNmRtDirs = 0;
+    gVCB.vcbFilCnt = 2;
+    gVCB.vcbDirCnt = 0;
+    gVCB.vcbCrDate = kMambaWitnessDate;
+    gVCB.vcbLsMod = kMambaWitnessDate;
+    gVCB.vcbVolBkUp = 0;
     gVCB.vcbAlBlkSiz = 512;
     gVCB.vcbClpSiz = 512;
     memcpy(gVCB.vcbVN, name, (size_t)name[0] + 1);
     gVCB.vcbDrvNum = gDriveNum;
-    gVCB.vcbDRefNum = 0; /* lecteur sans pilote */
+    gVCB.vcbDRefNum = gDrive.q.dQRefNum; /* pilote .Mamba */
     gVCB.vcbFSID = kMambaFSID;
     gVCB.vcbVRefNum = kMambaVRefNum;
     /* Repère pour MambaTest : signature et adresse du journal. */
@@ -157,8 +171,6 @@ enum {
     kBusyBit = 0x0040 /* vcbAtrb : fichiers ouverts */
 };
 
-static void wr16(char *p, int16_t v) { *(int16_t *)p = v; }
-static void wr32(char *p, int32_t v) { *(int32_t *)p = v; }
 
 static char *fcb_base(void) { return *(char **)kFCBSPtr; }
 
@@ -576,6 +588,102 @@ int mamba_hook_c(long d0, char *pb, long d1, long ret, long *result)
 
 extern void mamba_hook(void);
 
+/* ---- Pilote .Mamba : icône du volume pour le Finder ------------------
+ *
+ * Le Finder demande l'icône d'un volume au pilote de son lecteur : Control
+ * csCode 21 (icône et masque du support, chaîne « Where: ») et 22 (icône du
+ * lecteur), Inside Macintosh V-470. Sans pilote, il affiche une disquette.
+ * Pilote non relogeable, résident dans le code de l'INIT ; en-tête et retours
+ * conformes au Device Manager (IM III-76 à 78) : Open et Close par rts,
+ * Prime, Control et Status par IODone (JIODone, $8FC, A1 = DCE) sauf appel
+ * immédiat (noQueueBit, bit 9 de ioTrap).
+ */
+__asm__(
+    "    .text\n"
+    "    .align 2\n"
+    "    .globl mamba_drvr\n"
+    "mamba_drvr:\n"
+    "    .word 0x4C00\n"                  /* dNeedLock, dStatEnable, dCtlEnable */
+    "    .word 0, 0, 0\n"                 /* délai, masque d'événements, menu */
+    "    .word mamba_drvr_open - mamba_drvr\n"
+    "    .word mamba_drvr_prime - mamba_drvr\n"
+    "    .word mamba_drvr_ctl - mamba_drvr\n"
+    "    .word mamba_drvr_stat - mamba_drvr\n"
+    "    .word mamba_drvr_close - mamba_drvr\n"
+    "    .byte 6\n"
+    "    .ascii \".Mamba\"\n"
+    "    .align 2\n"
+    "mamba_drvr_open:\n"
+    "mamba_drvr_close:\n"
+    "    moveq #0,%d0\n"
+    "    rts\n"
+    "mamba_drvr_prime:\n"
+    "    moveq #-19,%d0\n"                /* readErr : aucun bloc à lire */
+    "    bra.s mamba_drvr_done\n"
+    "mamba_drvr_stat:\n"
+    "    moveq #-18,%d0\n"                /* statusErr */
+    "    bra.s mamba_drvr_done\n"
+    "mamba_drvr_ctl:\n"
+    "    movem.l %d1-%d2/%a0-%a1,-(%sp)\n"
+    "    move.l %a0,-(%sp)\n"
+    "    jsr mamba_drvr_control\n"
+    "    addq.l #4,%sp\n"
+    "    movem.l (%sp)+,%d1-%d2/%a0-%a1\n"
+    "mamba_drvr_done:\n"
+    "    btst #1,6(%a0)\n"                /* noQueueBit : appel immédiat */
+    "    bne.s 1f\n"
+    "    move.l 0x8FC,-(%sp)\n"           /* JIODone, avec A1 = DCE et D0 */
+    "1:  rts\n");
+
+extern char mamba_drvr[];
+
+/* Icône du support (image, masque) suivie de la chaîne « Where: ». */
+static struct {
+    unsigned char icn[256];
+    unsigned char where[32];
+} gMediaIcon;
+
+int mamba_drvr_control(char *pb)
+{
+    switch (rd16(pb + 26)) {                                /* csCode */
+    case 21:                                                /* icône du support */
+    case 22:                                                /* icône du lecteur */
+        wr32(pb + 28, (int32_t)&gMediaIcon);                /* csParam */
+        return noErr;
+    case 1:                                                 /* killCode */
+        return noErr;
+    }
+    return controlErr;
+}
+
+/* Inscrit le pilote dans une case libre de la table des unités et l'ouvre. */
+static short install_driver(void)
+{
+    DCtlHandle *table = *(DCtlHandle **)0x11C;              /* UTableBase */
+    short count = *(short *)0x1D2;                          /* UnitNtryCnt */
+    short unit, refnum = 0;
+    DCtlHandle h;
+
+    memcpy(gMediaIcon.icn, kMambaIcon, sizeof(gMediaIcon.icn));
+    memcpy(gMediaIcon.where, "\pMamba", 6);
+    for (unit = 12; unit < count && table[unit] != NULL; unit++)
+        ;
+    if (unit >= count)
+        return 0;
+    h = (DCtlHandle)NewHandleSysClear(sizeof(DCtlEntry));
+    if (h == NULL)
+        return 0;
+    HLock((Handle)h);
+    (*h)->dCtlDriver = (void *)mamba_drvr;                  /* pointeur : dRAMBased clair */
+    (*h)->dCtlFlags = 0x4C00;
+    (*h)->dCtlRefNum = (short)-(unit + 1);
+    table[unit] = h;
+    if (OpenDriver("\p.Mamba", &refnum) != noErr)
+        return 0;
+    gLog.driver = refnum;
+    return refnum;
+}
+
 /* Premier numéro de lecteur libre à partir de 9, après ceux du système. */
 static short first_free_drive(void)
 {
@@ -596,6 +704,10 @@ void _start(void)
     Handle self;
 
     RETRO68_RELOCATE();
+    /* Si le BSS n'a pas pu être alloué, la relocation de Retro68 l'a placé à
+     * l'adresse 0 : ne rien écrire et ne pas s'installer. */
+    if ((unsigned long)&gLog < 0x10000UL)
+        return;
     /* Rester résident : le système libérerait sinon la ressource après l'appel. */
     self = Get1Resource('INIT', 128);
     if (self != NULL)
@@ -604,7 +716,7 @@ void _start(void)
     gDriveNum = first_free_drive();
     gDrive.q.qType = 3; /* drvQType */
     gDrive.q.dQDrive = gDriveNum;
-    gDrive.q.dQRefNum = 0;
+    gDrive.q.dQRefNum = install_driver(); /* 0 si l'installation échoue */
     gDrive.q.dQFSID = kMambaFSID;
     gLog.drive = gDriveNum;
     Enqueue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);

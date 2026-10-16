@@ -31,7 +31,7 @@ Le script reconstruit MambaTest, dérive au besoin l'image de base sans Responde
 
 ## Prochaine étape
 
-Fait : M1 de bout en bout en émulation. Volume « Mamba » monté au démarrage, affiché et ouvert par le Finder, « Lisez-moi » lu par TeachText 1.2. Voir [Finder réel](notes/interface-externe-system6.md#finder-réel).
+Fait : M1 de bout en bout en émulation. Volume « Mamba » monté au démarrage, affiché et ouvert par le Finder, « Lisez-moi » lu par TeachText 1.2. Voir [Finder réel](notes/interface-externe-system6.md#finder-réel). Le volume a son icône de disque réseau et des informations justes grâce au pilote `.Mamba` ([détail](notes/interface-externe-system6.md#icône-et-informations-du-volume)).
 
 1. **Asynchrone** : appels `Async` et fin de commande différée, comme AppleShare.
 2. **Désinstallation et coexistence avec AppleShare.**

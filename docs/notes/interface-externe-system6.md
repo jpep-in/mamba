@@ -185,6 +185,16 @@ Le texte s'affiche correctement ; les fins de ligne LF du motif apparaissent com
 
 **M1 est donc constaté en émulation de bout en bout :** volume monté au démarrage, affiché et ouvert par le Finder, document lu par une application tierce de 1988 par les appels normaux du File Manager.
 
+## Icône et informations du volume
+
+**Source** : Inside Macintosh V-470 (Disk Driver). Le Finder demande l'icône d'un volume au **pilote de son lecteur** par `Control` : `csCode` 21 renvoie un pointeur sur l'icône et le masque du support suivis d'une chaîne Pascal affichée après « Where: », `csCode` 22 l'icône du lecteur. Sans pilote, le Finder affiche une disquette ; c'était le cas du lecteur 9 tant que `dQRefNum` valait 0.
+
+**Mise en œuvre** : MambaTrace contient un pilote `.Mamba` non relogeable, dans son code résident. L'en-tête (`drvrFlags` `$4C00` : `dNeedLock`, `dStatEnable`, `dCtlEnable`) et les retours suivent IM III-76 à 78 : `Open` et `Close` par `rts` ; `Prime`, `Control` et `Status` par `IODone` (`JIODone`, `$8FC`, A1 = DCE) sauf appel immédiat (`noQueueBit`, bit 9 de `ioTrap`). L'INIT crée le DCE en tas système, l'inscrit dans la première case libre de la table des unités à partir de 12, ouvre le pilote par son nom ; le lecteur 9 et le VCB pointent sur lui (référence -13 sur le banc). `Control` 21 et 22 rendent une icône originale de disque réseau, générée par [scripts/icone-mamba.py](../../scripts/icone-mamba.py), et la chaîne « Mamba ». `Prime` répond `readErr`, `Status` `statusErr`.
+
+**Mémoire** : avec le pilote, l'INIT atteint 13 Ko de code et 4,6 Ko de BSS. Sans demande, l'allocation du BSS a échoué : la relocation de Retro68 l'a alors placé à l'adresse 0, les globales ont écrasé la mémoire basse et le Mac s'est arrêté sur « coprocessor not installed ». Le fichier de l'INIT porte désormais une ressource **`sysz`** (identifiant 0, un long : 32 Ko), que le chargeur d'extensions honore depuis janvier 1987 (`OS/StartMgr/Boot3.a` de SuperMario) ; `_start` refuse aussi de s'installer si le BSS n'est pas alloué.
+
+**Constaté le 16 octobre 2026** (Snow, Plus, vrai Finder) : l'icône de disque réseau s'affiche sur le bureau ; Lire les informations montre « Kind: disk », « Size: 2,560 bytes used, 3K on disk, for 1 files », « Where: Mamba », dates du 16 octobre 2026 et case « Locked » cochée. Taille, nombre de fichiers et dates viennent du VCB (`vcbNmAlBlks`, `vcbFreeBks`, `vcbNmFls`, `vcbCrDate`, `vcbLsMod`). Les 15 contrôles de MambaTest passent.
+
 ## Blocage du montage par `NoMacDskErr`
 
 Constaté le 16 octobre 2026 avec la version de MambaTrace qui sert le volume (M1, non validée) : `PBMountVol` sur la disquette marquée entre dans le crochet, qui lit le bloc 0 par `_Read` puis insère son VCB et rend `noErr` ; ensuite le Mac boucle en ROM (`$403010`), sur une adresse de maillon aberrante (`$60C860C8`), sans nouveau trap. L'ancienne version d'observation se bloque aussi avec le MambaTest actuel : le défaut ne vient pas du service M1.

@@ -11,3 +11,11 @@ type 'INIT' {
 resource 'INIT' (128, sysheap, locked) {
 	dontBreakAtEntry, $$read("MambaTrace.flt");
 };
+
+/* Place libre à garantir dans le tas système avant l'exécution de l'INIT :
+ * un long, identifiant 0 (Boot3.a de SuperMario, mécanisme de janvier 1987).
+ * Code (13 Ko), BSS (4,6 Ko), DCE et marge ; le tas système de System 6 n'a
+ * qu'environ 16 Ko libres sans cette demande. */
+data 'sysz' (0) {
+	$"00008000"
+};
