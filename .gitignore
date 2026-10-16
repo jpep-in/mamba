@@ -2,3 +2,7 @@
 /reference/
 
 .DS_Store
+
+# Produits de construction et de mesure
+/build/
+__pycache__/

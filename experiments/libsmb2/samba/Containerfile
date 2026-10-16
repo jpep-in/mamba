@@ -1,0 +1,23 @@
+# Copyright (C) 2026  Jonathan Pepin
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Serveur Samba témoin pour la mesure hôte de libsmb2. Écoute sur le port 445
+# du conteneur ; run.sh le publie sur 127.0.0.1 seulement.
+FROM docker.io/library/alpine:3.20
+
+RUN apk add --no-cache samba attr
+
+COPY smb.conf /etc/samba/smb.conf
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+
+# Fichiers témoins déterministes : le cksum attendu se recalcule sur l'hôte avec
+# la même commande (voir README.md).
+RUN mkdir -p /srv/temoin/Dossier-200 \
+ && yes "Mamba temoin 0123456789abcdef" | head -c 65536 > /srv/temoin/temoin-64k.txt \
+ && printf 'Fichier temoin Mamba.\r' > /srv/temoin/Lisez-moi.txt \
+ && for i in $(seq 1 200); do printf 'Fichier %03d\r' "$i" > "/srv/temoin/Dossier-200/Fichier-$i.txt"; done \
+ && adduser -D -H -s /sbin/nologin mamba
+
+EXPOSE 445
+
+# Le mot de passe de test vient de l'environnement fourni par run.sh.
+CMD ["/bin/sh", "/usr/local/bin/entrypoint.sh"]
