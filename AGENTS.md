@@ -28,6 +28,8 @@
 - libsmb2 reste le candidat protocolaire initial ; examiner son transport et ses dépendances avant de choisir un adaptateur. Une API asynchrone ne garantit pas une interface réseau substituable.
 - La note `../mac68k-rpi-circle/archive-fr/research_notes/appletalk_smb_gateway_projects.md` oriente le banc d'essai et l'étude des métadonnées. Confirmer les faits externes auprès des projets amont avant de les adopter.
 - Vérifier la provenance, la révision et la licence de chaque composant repris ; conserver les notices et documenter les modifications. Ne pas importer automatiquement des sources tierces.
+- Les sources d'étude vont dans `reference/`, ignoré par Git : `scripts/fetch-reference.sh` liste le catalogue et clone un dépôt à la demande. Demander avant de cloner. Ces copies restent en lecture seule : ni compilation, ni modification, ni reprise de code sans licence compatible.
+- Un composant réellement compilé devient un sous-module dans `external/`, épinglé sur un tag ou un SHA, jamais `master`/`main`. Ses modifications vont dans `patches/<composant>/`, minimales et documentées. libsmb2 n'y entre qu'à son intégration en M4.
 
 ## C, ABI et mémoire Macintosh
 

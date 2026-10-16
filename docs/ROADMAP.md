@@ -55,7 +55,7 @@ Il s'agit des options par défaut du compilateur, sans headers ni options de cib
 
 ## 3. Sources analysées : apport et limites
 
-Les liens amont ci-dessous ont été consultés à la date de l'étude. Les branches `master`/`main` sont des références documentaires mouvantes : enregistrer un SHA et les licences exactes avant toute intégration. L'analyse est ciblée sur les points bloquants, pas un audit exhaustif de ces projets.
+Les liens amont ci-dessous ont été consultés à la date de l'étude. Les branches `master`/`main` sont des références documentaires mouvantes : enregistrer un SHA et les licences exactes avant toute intégration. L'analyse est ciblée sur les points bloquants, pas un audit exhaustif de ces projets. Les dépôts amont utiles à l'étude sont catalogués dans [`scripts/fetch-reference.sh`](../scripts/fetch-reference.sh) et clonés à la demande dans `reference/`, hors Git ; le script affiche la révision clonée, à citer avec toute conclusion qui en découle.
 
 Complément local du 16 octobre 2026 : cinq manuels de la bibliothèque de l'utilisateur ont été sélectionnés et copiés dans `docs/references/manuals/`. Leur [index de lecture](references/manuals/README.md) donne les pages utiles, les limites de version et les empreintes de contrôle. Les PDF restent locaux et sont exclus du suivi Git.
 
@@ -172,7 +172,7 @@ Si l'interface native reste inexploitable, consigner les preuves et rechercher u
 
 ### M4 — Portage minimal de libsmb2
 
-- [ ] Épingler la révision, inventorier licences et dépendances, choisir les éléments strictement nécessaires au client.
+- [ ] Intégrer libsmb2 comme sous-module `external/libsmb2` épinglé sur un SHA, modifications dans `patches/libsmb2/` ; inventorier licences et dépendances, choisir les éléments strictement nécessaires au client.
 - [ ] Comparer backend MacTCP localisé et compatibilité réseau restreinte ; documenter le choix et les écarts amont.
 - [ ] Traiter allocations, temps, encodages, arithmétique 64 bits, alignement et limites des tampons.
 - [ ] Connecter un partage connu : négociation, authentification, liste d'un dossier et lecture d'un fichier témoin.
