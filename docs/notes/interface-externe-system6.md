@@ -111,6 +111,43 @@ Observations tirées du journal :
 
 Limites : mode « nouvelle ligne » de `Read` ignoré, aucun appel asynchrone essayé, aucune désinstallation de l'extension, Finder et applications tierces non essayés.
 
+## Finder réel
+
+### Ce que disent les sources
+
+- **`OpenWD`** (`TFSVOL.a`, `OpenWDTrap`) passe par `FndFilName` : sur un volume externe, la requête arrive au crochet avec `ExtFSErr` (sélecteur 1 de `_HFSDispatch`). Pour la racine, HFS rend le `vRefNum` du volume sans créer de WDCB ; MambaTrace fait de même. `CloseWD` et `GetWDInfo` renvoient `ExtFSErr` quand le WDCB vise un volume à `vcbFSID` non nul, avec `ReqstVol` rempli et D1 sur le WDCB.
+- **Fichier Desktop** (Inside Macintosh IV-243) : sur un volume hiérarchique, le Finder garde dans le fichier de ressources « Desktop » la liste des applications et les commentaires ; le reste vient du File Manager.
+
+### Constaté sous Snow
+
+Le 16 octobre 2026, Plus, image « 6.0.8 », sans AppleShare, vrai Finder, journal lu depuis l'hôte :
+
+```bash
+MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=30 scripts/banc-snow.sh --finder --dump-deref 3F2,-4,FD0
+```
+
+```bash
+python3 -I scripts/journal-mambatrace.py build/snow/banc/execution/memoire-deref-0003F2.bin
+```
+
+MambaTrace monte le volume depuis son INIT au démarrage (`PBMountVol` hors du crochet). Trois versions successives du volume :
+
+| Volume servi | Requêtes du Finder | Résultat |
+| --- | --- | --- |
+| Sans fichier Desktop | `FlushVol` ×3 ; `OpenRF` « Desktop » (-43) ; `RstFilLock` et `Delete` « Desktop » (-44) ; `OpenRF` (-43) ; `Create` « Desktop » (-44) | Alerte « Please unlock the disk "Mamba" and try again. The desktop file couldn't be created. » |
+| Desktop invisible, resource fork vide valide (286 octets) | `OpenRF`, `GetEOF`, `Read` ×2, `Close` | Alerte « The disk "Mamba" needs minor repairs. Do you want to repair it? » |
+| Desktop dont la resource fork contient `STR ` 0 = « Finder 1.0 » (322 octets) | `OpenRF`, `GetEOF`, `Read` ×4 ; `GetFileInfo` par index : Desktop, Lisez-moi, puis -43 ; `SetEOF` et `Allocate` sur Desktop (-44) | **Icône « Mamba » sur le bureau, sans alerte** |
+
+Le contenu retenu reprend la première ressource d'un Desktop créé par le Finder sur le volume de démarrage (`STR ` 0 de 11 octets, « Finder 1.0 »). Ce Desktop contient aussi `APPL` 0, des `BNDL`, `FREF` et `ICN#` recopiés et une ressource de signature par application ; aucune n'est nécessaire pour l'affichage du volume.
+
+Enseignements :
+- Sur un volume verrouillé, le Finder de System 6 **exige** un fichier Desktop existant ; il ne le construit pas en mémoire. Il juge un fichier de ressources sans `STR ` 0 « à réparer ».
+- Il **tente d'écrire** dans le Desktop (`SetEOF`, `Allocate`) et tolère `wPrErr`.
+- Il énumère la racine par **`GetFileInfo` indexé** (`$A00C`), pas par `GetCatInfo`, tant que la fenêtre n'est pas ouverte.
+- `FlushVol` arrive d'abord avec le numéro de lecteur (9) comme `vRefNum`.
+
+Non observé : ouverture de la fenêtre du volume, `OpenWD`, lancement d'une application depuis le volume ; ils demandent d'envoyer des clics de souris au Mac émulé.
+
 ## Blocage du montage par `NoMacDskErr`
 
 Constaté le 16 octobre 2026 avec la version de MambaTrace qui sert le volume (M1, non validée) : `PBMountVol` sur la disquette marquée entre dans le crochet, qui lit le bloc 0 par `_Read` puis insère son VCB et rend `noErr` ; ensuite le Mac boucle en ROM (`$403010`), sur une adresse de maillon aberrante (`$60C860C8`), sans nouveau trap. L'ancienne version d'observation se bloque aussi avec le MambaTest actuel : le défaut ne vient pas du service M1.

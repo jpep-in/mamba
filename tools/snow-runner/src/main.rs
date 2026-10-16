@@ -106,6 +106,13 @@ struct Args {
     #[arg(long = "dump", value_parser = parse_range)]
     dumps: Vec<(u32, usize)>,
 
+    /// Vidage indirect « ADRESSE,DÉCALAGE,LONGUEUR » : p = long en ADRESSE,
+    /// q = long en p + DÉCALAGE (signé), puis LONGUEUR octets en q ; écrit
+    /// memoire-deref-ADRESSE.bin. Sert à lire le journal de MambaTrace
+    /// (« 3F2,-4,LONGUEUR » : pointeur rangé juste avant le crochet ToExtFS).
+    #[arg(long = "dump-deref", value_parser = parse_deref)]
+    derefs: Vec<(u32, i32, usize)>,
+
     /// Octets relevés à l'adresse contenue dans A0
     #[arg(long, default_value_t = 64)]
     break_dump: usize,
@@ -335,19 +342,19 @@ fn run(args: Args) -> Result<Outcome> {
         println!("traps : {} entrées dans {}", last_traps.len(), path.display());
     }
     for (addr, len) in &args.dumps {
-        cmd.send(EmulatorCommand::Disassemble(*addr, *len))?;
-        let bytes = loop {
-            emulator.tick(1, ())?;
-            if let Some(EmulatorEvent::NextCode((a, b))) = events.try_iter().find(|e| {
-                matches!(e, EmulatorEvent::NextCode((a, _)) if a == addr)
-            }) {
-                debug_assert_eq!(a, *addr);
-                break b;
-            }
-        };
+        let bytes = read_memory(&mut emulator, &cmd, &events, *addr, *len)?;
         let path = args.work_dir.join(format!("memoire-{addr:06X}.bin"));
         fs::write(&path, &bytes)?;
         println!("mémoire : {} octets à ${addr:06X} dans {}", bytes.len(), path.display());
+    }
+    for (addr, off, len) in &args.derefs {
+        let p = be32(&read_memory(&mut emulator, &cmd, &events, *addr, 4)?) & 0x00FF_FFFF;
+        let q = be32(&read_memory(&mut emulator, &cmd, &events, p.wrapping_add(*off as u32), 4)?)
+            & 0x00FF_FFFF;
+        let bytes = read_memory(&mut emulator, &cmd, &events, q, *len)?;
+        let path = args.work_dir.join(format!("memoire-deref-{addr:06X}.bin"));
+        fs::write(&path, &bytes)?;
+        println!("mémoire : ${addr:06X} → ${p:06X} → ${q:06X}, {} octets dans {}", bytes.len(), path.display());
     }
     if let (Some(id), Some(_)) = (args.ethernet, &args.pcap) {
         cmd.send(EmulatorCommand::EthernetStopCapture(id))?;
@@ -410,6 +417,42 @@ impl PendingHit {
         writeln!(out, "{} | (A0) {} | (A7) {}", self.line, hex(&self.a0_bytes), hex(&self.sp_bytes))?;
         Ok(())
     }
+}
+
+fn parse_deref(s: &str) -> Result<(u32, i32, usize), String> {
+    let parts: Vec<&str> = s.split(',').collect();
+    let [a, o, l] = parts.as_slice() else {
+        return Err("format attendu : ADRESSE,DÉCALAGE,LONGUEUR".into());
+    };
+    let off = match o.strip_prefix('-') {
+        Some(v) => -(parse_addr(v)? as i32),
+        None => parse_addr(o)? as i32,
+    };
+    Ok((parse_addr(a)?, off, parse_addr(l)? as usize))
+}
+
+/// Lit la mémoire émulée par la commande de désassemblage, qui renvoie les octets.
+fn read_memory(
+    emulator: &mut Emulator,
+    cmd: &snow_core::emulator::comm::EmulatorCommandSender,
+    events: &snow_core::emulator::comm::EmulatorEventReceiver,
+    addr: u32,
+    len: usize,
+) -> Result<Vec<u8>> {
+    cmd.send(EmulatorCommand::Disassemble(addr, len))?;
+    loop {
+        emulator.tick(1, ())?;
+        if let Some(EmulatorEvent::NextCode((_, b))) = events
+            .try_iter()
+            .find(|e| matches!(e, EmulatorEvent::NextCode((a, _)) if *a == addr))
+        {
+            return Ok(b);
+        }
+    }
+}
+
+fn be32(b: &[u8]) -> u32 {
+    u32::from_be_bytes([b[0], b[1], b[2], b[3]])
 }
 
 fn parse_range(s: &str) -> Result<(u32, usize), String> {

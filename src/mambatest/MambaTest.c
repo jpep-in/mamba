@@ -233,7 +233,7 @@ static void external_probes(void)
     cpb.dirInfo.ioFDirIndex = -1;
     cpb.dirInfo.ioDrDirID = 2;
     err = PBGetCatInfoSync(&cpb);
-    check(err == noErr && (cpb.dirInfo.ioFlAttrib & 0x10) && cpb.dirInfo.ioDrNmFls == 1 &&
+    check(err == noErr && (cpb.dirInfo.ioFlAttrib & 0x10) && cpb.dirInfo.ioDrNmFls == 2 &&
               cpb.dirInfo.ioDrParID == 1,
           "racine GetCatInfo index=-1", err);
 
@@ -244,16 +244,52 @@ static void external_probes(void)
     cpb.hFileInfo.ioFDirIndex = 1;
     cpb.hFileInfo.ioDirID = 2;
     err = PBGetCatInfoSync(&cpb);
+    check(err == noErr && name[0] == 7 && memcmp(name + 1, "Desktop", 7) == 0 &&
+              (cpb.hFileInfo.ioFlFndrInfo.fdFlags & 0x4000) &&
+              cpb.hFileInfo.ioFlRLgLen == 322,
+          "Desktop invisible GetCatInfo index=1", err);
+
+    memset(&cpb, 0, sizeof(cpb));
+    name[0] = 0;
+    cpb.hFileInfo.ioNamePtr = name;
+    cpb.hFileInfo.ioVRefNum = vref;
+    cpb.hFileInfo.ioFDirIndex = 2;
+    cpb.hFileInfo.ioDirID = 2;
+    err = PBGetCatInfoSync(&cpb);
     check(err == noErr && name[0] == strlen(kMambaWitnessName) &&
               memcmp(name + 1, kMambaWitnessName, name[0]) == 0 &&
               cpb.hFileInfo.ioFlLgLen == kMambaWitnessSize &&
               cpb.hFileInfo.ioFlFndrInfo.fdType == 'TEXT',
-          "fichier GetCatInfo index=1", err);
+          "fichier GetCatInfo index=2", err);
 
-    cpb.hFileInfo.ioFDirIndex = 2;
+    cpb.hFileInfo.ioFDirIndex = 3;
     cpb.hFileInfo.ioDirID = 2;
     err = PBGetCatInfoSync(&cpb);
-    check(err == fnfErr, "fin du dossier GetCatInfo index=2", err);
+    check(err == fnfErr, "fin du dossier GetCatInfo index=3", err);
+
+    /* Resource fork du fichier Desktop : fichier de ressources avec 'STR ' 0. */
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioNamePtr = (StringPtr)"\pDesktop";
+    hpb.ioParam.ioVRefNum = vref;
+    hpb.ioParam.ioPermssn = fsRdPerm;
+    err = PBHOpenRFSync(&hpb);
+    if (err == noErr) {
+        short rf = hpb.ioParam.ioRefNum;
+
+        memset(&pb, 0, sizeof(pb));
+        pb.ioParam.ioRefNum = rf;
+        pb.ioParam.ioBuffer = (Ptr)buf;
+        pb.ioParam.ioReqCount = 16;
+        pb.ioParam.ioPosMode = fsFromStart;
+        err = PBReadSync(&pb);
+        check(err == noErr && buf[2] == 1 && buf[7] == 16 && buf[15] == 50,
+              "Desktop resource fork valide", err);
+        memset(&pb, 0, sizeof(pb));
+        pb.ioParam.ioRefNum = rf;
+        PBCloseSync(&pb);
+    } else {
+        check(0, "Desktop OpenRF", err);
+    }
 
     memset(&hpb, 0, sizeof(hpb));
     hpb.ioParam.ioNamePtr = (StringPtr)"\pLisez-moi";
@@ -402,8 +438,8 @@ static void probes(void)
         pb.volumeParam.ioVRefNum = drv->dQDrive;
         line("sonde MountVol lecteur=%d (Mamba)", drv->dQDrive);
         err = PBMountVol(&pb);
-        line("  err=%d", err);
-        if (err == noErr)
+        line("  err=%d%s", err, err == volOnLinErr ? " (deja monte au demarrage)" : "");
+        if (err == noErr || err == volOnLinErr)
             external_probes();
     }
 }

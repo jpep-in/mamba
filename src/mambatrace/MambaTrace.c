@@ -39,7 +39,7 @@ enum {
 
 /* Données résidentes : dans le BSS, alloué en tas système par la relocation
  * Retro68 puisque l'INIT y est chargée (attribut sysheap). */
-static MambaTraceLog gLog;
+MambaTraceLog gLog; /* global : référencé par l'assembleur */
 static VCB gVCB;
 static int gMounted;
 static short gDriveNum;
@@ -62,6 +62,7 @@ long mamba_old_hook;
 __asm__(
     "    .text\n"
     "    .globl mamba_hook\n"
+    "    .long gLog\n"                     /* journal, lu par l'hôte à ToExtFS - 4 */
     "mamba_hook:\n"
     "    subq.l #4,%sp\n"                  /* case de saut */
     "    movem.l %d0-%d7/%a0-%a6,-(%sp)\n" /* 60 octets */
@@ -185,28 +186,92 @@ static int any_open(void)
     return 0;
 }
 
-/* Dernier élément d'un chemin (« Mamba:Lisez-moi » → « Lisez-moi »). */
-static int is_witness(const unsigned char *name)
+/*
+ * Fichiers du volume, à la racine, dans l'ordre du catalogue HFS :
+ * - « Desktop », invisible, type FNDR/ERIK : le Finder de System 6 exige ce
+ *   fichier sur un volume verrouillé (sinon « Please unlock the disk »), et
+ *   juge « à réparer » un fichier de ressources vide. Sa resource fork ne
+ *   contient que 'STR ' 0 = « Finder 1.0 », comme un Desktop créé par le
+ *   Finder (format : IM I-128 ; voir docs/notes/interface-externe-system6.md).
+ * - « Lisez-moi », le témoin de 2 000 octets.
+ */
+enum { kDesktopFileNum = 17, kDesktopRsrcSize = 322, kFileCount = 2 };
+
+/* En-tête (données à 256, carte à 272, 16 et 50 octets), données, carte. */
+static const unsigned char kDesktopRsrc[kDesktopRsrcSize] = {
+    [0] = 0, 0, 1, 0,  0, 0, 1, 16,  0, 0, 0, 16,  0, 0, 0, 50,
+    [256] = 0, 0, 0, 11,  10, 'F', 'i', 'n', 'd', 'e', 'r', ' ', '1', '.', '0',
+    [272] = 0, 0, 1, 0,  0, 0, 1, 16,  0, 0, 0, 16,  0, 0, 0, 50, /* copie de l'en-tête */
+    [288] = 0, 0, 0, 0,  0, 0,  0, 0,  0, 28,  0, 50,  /* poignée, fichier, attributs, listes */
+    [300] = 0, 0,                                         /* un seul type */
+    [302] = 'S', 'T', 'R', ' ',  0, 0,  0, 10,            /* 'STR ', une ressource, références */
+    [310] = 0, 0,  0xFF, 0xFF,  0, 0, 0, 0,  0, 0, 0, 0,  /* id 0, sans nom, données à 0 */
+};
+
+typedef struct MambaFile {
+    const char *name;
+    int32_t num;
+    int32_t data_size;
+    int32_t rsrc_size;
+    const char *type_creator;
+    uint16_t finder_flags;
+} MambaFile;
+
+static const MambaFile kFiles[kFileCount] = {
+    { "Desktop", kDesktopFileNum, 0, kDesktopRsrcSize, "FNDRERIK", 0x4000 /* invisible */ },
+    { kMambaWitnessName, kWitnessFileNum, kMambaWitnessSize, 0, "TEXTttxt", 0 },
+};
+
+static unsigned char desktop_rsrc_byte(int32_t i)
 {
-    static const char want[] = kMambaWitnessName;
-    int n, i, start = 1;
+    return kDesktopRsrc[i];
+}
+
+static unsigned char file_byte(const MambaFile *mf, int rsrc, int32_t i)
+{
+    if (mf->num == kDesktopFileNum)
+        return rsrc ? desktop_rsrc_byte(i) : 0;
+    return rsrc ? 0 : mamba_witness_byte(i);
+}
+
+static const MambaFile *file_by_num(int32_t num)
+{
+    int i;
+
+    for (i = 0; i < kFileCount; i++)
+        if (kFiles[i].num == num)
+            return &kFiles[i];
+    return NULL;
+}
+
+/* Dernier élément d'un chemin (« Mamba:Lisez-moi » → « Lisez-moi »), comparé
+ * sans tenir compte de la casse ASCII. */
+static const MambaFile *file_by_name(const unsigned char *name)
+{
+    int i, j, n, start = 1;
 
     if (name == NULL)
-        return 0;
-    for (i = 1; i <= name[0]; i++)
-        if (name[i] == ':')
-            start = i + 1;
+        return NULL;
+    for (j = 1; j <= name[0]; j++)
+        if (name[j] == ':')
+            start = j + 1;
     n = name[0] - start + 1;
-    if (n != (int)sizeof(want) - 1)
-        return 0;
-    for (i = 0; i < n; i++) {
-        unsigned char c = name[start + i], w = (unsigned char)want[i];
-        if (c >= 'a' && c <= 'z') c = (unsigned char)(c - 32);
-        if (w >= 'a' && w <= 'z') w = (unsigned char)(w - 32);
-        if (c != w)
-            return 0;
+    for (i = 0; i < kFileCount; i++) {
+        const char *want = kFiles[i].name;
+
+        if ((int)strlen(want) != n)
+            continue;
+        for (j = 0; j < n; j++) {
+            unsigned char c = name[start + j], w = (unsigned char)want[j];
+            if (c >= 'a' && c <= 'z') c = (unsigned char)(c - 32);
+            if (w >= 'a' && w <= 'z') w = (unsigned char)(w - 32);
+            if (c != w)
+                break;
+        }
+        if (j == n)
+            return &kFiles[i];
     }
-    return 1;
+    return NULL;
 }
 
 /* Nom vide, réduit au volume (« Mamba: ») ou absent : la racine. */
@@ -226,27 +291,36 @@ static void put_name(char *pb, const char *s)
     }
 }
 
-/* Champs communs à GetFileInfo (bloc de 80 octets) et GetCatInfo. */
-static void fill_file(char *pb, int catalog)
+static int16_t open_refnum(int32_t num)
 {
-    int16_t refnum = 0;
     char *base = fcb_base();
     int16_t len = rd16(base), step = rd16((char *)kFSFCBLen), off;
 
     for (off = 2; off + step <= len; off += step)
-        if (rd32(base + off) == kWitnessFileNum && rd32(base + off + 20) == (int32_t)&gVCB)
-            refnum = off;
+        if (rd32(base + off) == num && rd32(base + off + 20) == (int32_t)&gVCB)
+            return off;
+    return 0;
+}
+
+static int32_t phys(int32_t size) { return (size + 511) & ~511L; }
+
+/* Champs communs à GetFileInfo (bloc de 80 octets) et GetCatInfo. */
+static void fill_file(char *pb, const MambaFile *mf, int catalog)
+{
+    int16_t refnum = open_refnum(mf->num);
+
     wr16(pb + 24, refnum);                                  /* ioFRefNum */
     pb[30] = (char)(0x01 | (refnum ? 0x80 : 0));            /* verrouillé, ouvert */
     memset(pb + 32, 0, 16);                                 /* ioFlFndrInfo */
-    memcpy(pb + 32, "TEXTttxt", 8);
-    wr32(pb + 48, kWitnessFileNum);                         /* ioFlNum / ioDirID */
+    memcpy(pb + 32, mf->type_creator, 8);
+    wr16(pb + 40, (int16_t)mf->finder_flags);               /* fdFlags */
+    wr32(pb + 48, mf->num);                                 /* ioFlNum / ioDirID */
     wr16(pb + 52, 0);
-    wr32(pb + 54, kMambaWitnessSize);                       /* ioFlLgLen */
-    wr32(pb + 58, (kMambaWitnessSize + 511) & ~511L);       /* ioFlPyLen */
+    wr32(pb + 54, mf->data_size);                           /* ioFlLgLen */
+    wr32(pb + 58, phys(mf->data_size));
     wr16(pb + 62, 0);
-    wr32(pb + 64, 0);
-    wr32(pb + 68, 0);
+    wr32(pb + 64, mf->rsrc_size);                           /* ioFlRLgLen */
+    wr32(pb + 68, phys(mf->rsrc_size));
     wr32(pb + 72, (int32_t)kMambaWitnessDate);
     wr32(pb + 76, (int32_t)kMambaWitnessDate);
     if (catalog) {
@@ -262,7 +336,7 @@ static void fill_root(char *pb)
     pb[30] = 0x10;                                          /* dossier */
     memset(pb + 32, 0, 16);
     wr32(pb + 48, kRootDirID);                              /* ioDrDirID */
-    wr16(pb + 52, 1);                                       /* ioDrNmFls */
+    wr16(pb + 52, kFileCount);                              /* ioDrNmFls */
     memset(pb + 54, 0, 18);
     wr32(pb + 72, (int32_t)kMambaWitnessDate);
     wr32(pb + 76, (int32_t)kMambaWitnessDate);
@@ -276,6 +350,7 @@ static short get_cat_info(char *pb)
     int16_t index = rd16(pb + 28);
     int32_t dir = rd32(pb + 48);
     const unsigned char *name = (const unsigned char *)rd32(pb + 18);
+    const MambaFile *mf;
 
     if (index < 0 || (index == 0 && is_root_name(name))) {
         if (index < 0 && dir != kRootDirID && dir != 0)
@@ -287,51 +362,57 @@ static short get_cat_info(char *pb)
     }
     if (dir != kRootDirID && dir != 0)
         return dirNFErr;
-    if (index > 1 || (index == 0 && !is_witness(name)))
+    mf = index > 0 ? (index <= kFileCount ? &kFiles[index - 1] : NULL) : file_by_name(name);
+    if (mf == NULL)
         return fnfErr;
-    fill_file(pb, 1);
+    fill_file(pb, mf, 1);
     if (index > 0)
-        put_name(pb, kMambaWitnessName);
+        put_name(pb, mf->name);
     return noErr;
 }
 
 static short get_file_info(char *pb)
 {
     int16_t index = rd16(pb + 28);
-    const unsigned char *name = (const unsigned char *)rd32(pb + 18);
+    const MambaFile *mf;
 
-    if (index > 1 || (index <= 0 && !is_witness(name)))
+    mf = index > 0 ? (index <= kFileCount ? &kFiles[index - 1] : NULL)
+                   : file_by_name((const unsigned char *)rd32(pb + 18));
+    if (mf == NULL)
         return fnfErr;
-    fill_file(pb, 0);
+    fill_file(pb, mf, 0);
     if (index > 0)
-        put_name(pb, kMambaWitnessName);
+        put_name(pb, mf->name);
     return noErr;
 }
 
-static short open_witness(char *pb, int rsrc, char *f)
+static short open_file(char *pb, int rsrc, char *f)
 {
-    static const unsigned char cname[] = "\p" kMambaWitnessName;
     int16_t step = rd16((char *)kFSFCBLen);
     unsigned char perm = (unsigned char)pb[27];
+    const MambaFile *mf = file_by_name((const unsigned char *)rd32(pb + 18));
+    int32_t size;
 
     /* FCB libre choisi par le File Manager et passé dans D1 (FileOpen). */
     if (f == NULL)
         return tmfoErr;
-    if (!is_witness((const unsigned char *)rd32(pb + 18)))
+    if (mf == NULL)
         return fnfErr;
     if (perm == fsWrPerm || perm == fsRdWrPerm || perm == fsRdWrShPerm)
         return wPrErr;
+    size = rsrc ? mf->rsrc_size : mf->data_size;
     memset(f, 0, (size_t)step);
-    wr32(f + 0, kWitnessFileNum);                           /* fcbFlNum */
+    wr32(f + 0, mf->num);                                   /* fcbFlNum */
     f[4] = (char)(rsrc ? 0x02 : 0x00);                      /* fcbMdRByt : lecture seule */
-    wr32(f + 8, rsrc ? 0 : kMambaWitnessSize);              /* fcbEOF */
-    wr32(f + 12, rsrc ? 0 : (kMambaWitnessSize + 511) & ~511L);
+    wr32(f + 8, size);                                      /* fcbEOF */
+    wr32(f + 12, phys(size));                               /* fcbPLen */
     wr32(f + 16, 0);                                        /* fcbCrPs */
     wr32(f + 20, (int32_t)&gVCB);                           /* fcbVPtr */
     wr32(f + 30, 512);                                      /* fcbClmpSize */
-    memcpy(f + 50, "TEXT", 4);                              /* fcbFType */
+    memcpy(f + 50, mf->type_creator, 4);                    /* fcbFType */
     wr32(f + 58, kRootDirID);                               /* fcbDirID */
-    memcpy(f + 62, cname, (size_t)cname[0] + 1);            /* fcbCName */
+    f[62] = (char)strlen(mf->name);                         /* fcbCName */
+    memcpy(f + 63, mf->name, strlen(mf->name));
     wr16(pb + 24, (int16_t)(f - fcb_base()));               /* ioRefNum */
     gVCB.vcbAtrb |= kBusyBit;
     return noErr;
@@ -350,17 +431,19 @@ static int32_t position(const char *pb, const char *f)
     }
 }
 
-static short read_witness(char *pb, char *f)
+static short read_file(char *pb, char *f)
 {
     int32_t pos = position(pb, f), eof = rd32(f + 8), req = rd32(pb + 36), n, i;
     unsigned char *buf = (unsigned char *)rd32(pb + 32);
+    const MambaFile *mf = file_by_num(rd32(f));
+    int rsrc = (f[4] & 0x02) != 0;
 
     wr32(pb + 40, 0);
-    if (pos < 0)
+    if (pos < 0 || mf == NULL)
         return posErr;
     n = pos >= eof ? 0 : (req < eof - pos ? req : eof - pos);
     for (i = 0; i < n; i++)
-        buf[i] = mamba_witness_byte(pos + i);
+        buf[i] = file_byte(mf, rsrc, pos + i);
     wr32(pb + 40, n);                                       /* ioActCount */
     wr32(f + 16, pos + n);                                  /* fcbCrPs */
     wr32(pb + 46, pos + n);                                 /* ioPosOffset */
@@ -380,6 +463,28 @@ static short set_fpos(char *pb, char *f)
     }
     wr32(f + 16, pos);
     wr32(pb + 46, pos);
+    return noErr;
+}
+
+/* OpenWD : comme HFS pour la racine, rendre le vRefNum du volume sans WDCB
+ * (TFSVOL.a, OpenWDTrap). Le volume n'a pas d'autre dossier. */
+static short open_wd(char *pb)
+{
+    int32_t dir = rd32(pb + 48);
+
+    if (!is_root_name((const unsigned char *)rd32(pb + 18)) || (dir != 0 && dir != kRootDirID))
+        return dirNFErr;
+    wr16(pb + 22, kMambaVRefNum);
+    return noErr;
+}
+
+/* GetWDInfo sur le vRefNum du volume : la racine. */
+static short get_wd_info(char *pb)
+{
+    wr16(pb + 32, kMambaVRefNum);                           /* ioWDVRefNum */
+    wr32(pb + 48, kRootDirID);                              /* ioWDDirID */
+    wr32(pb + 28, 0);                                       /* ioWDProcID */
+    put_name(pb, "Mamba");
     return noErr;
 }
 
@@ -411,14 +516,14 @@ static short serve(long d0, char *pb, char *free_fcb)
     if (by_refnum(low) && f == NULL)
         return rfNumErr;
     switch (low) {
-    case 0x00: return open_witness(pb, 0, free_fcb);        /* Open */
-    case 0x0A: return open_witness(pb, 1, free_fcb);        /* OpenRF */
+    case 0x00: return open_file(pb, 0, free_fcb);        /* Open */
+    case 0x0A: return open_file(pb, 1, free_fcb);        /* OpenRF */
     case 0x01:                                              /* Close */
         memset(f, 0, (size_t)rd16((char *)kFSFCBLen));
         if (!any_open())
             gVCB.vcbAtrb &= ~kBusyBit;
         return noErr;
-    case 0x02: return read_witness(pb, f);                  /* Read */
+    case 0x02: return read_file(pb, f);                  /* Read */
     case 0x11: wr32(pb + 28, rd32(f + 8)); return noErr;    /* GetEOF → ioMisc */
     case 0x18: wr32(pb + 46, rd32(f + 16)); return noErr;   /* GetFPos */
     case 0x44: return set_fpos(pb, f);                      /* SetFPos */
@@ -431,6 +536,9 @@ static short serve(long d0, char *pb, char *free_fcb)
     case 0x60:                                              /* _HFSDispatch, D0 = sélecteur */
         switch (d0) {
         case 9: return get_cat_info(pb);                    /* GetCatInfo */
+        case 1: return open_wd(pb);                         /* OpenWD */
+        case 2: return noErr;                               /* CloseWD : aucun WDCB créé */
+        case 7: return get_wd_info(pb);                     /* GetWDInfo */
         case 5: case 6: case 10:                            /* CatMove, DirCreate, SetCatInfo */
             return wPrErr;
         }
@@ -503,4 +611,14 @@ void _start(void)
     mamba_old_hook = *(volatile long *)kToExtFS;
     gLog.old_hook = mamba_old_hook;
     *(volatile long *)kToExtFS = (long)mamba_hook;
+
+    /* Monter le volume dès le démarrage, hors du crochet : le Finder le
+     * trouvera dans la file des volumes. */
+    {
+        ParamBlockRec pb;
+
+        memset(&pb, 0, sizeof(pb));
+        pb.volumeParam.ioVRefNum = gDriveNum;
+        gLog.boot_mount = PBMountVol(&pb);
+    }
 }

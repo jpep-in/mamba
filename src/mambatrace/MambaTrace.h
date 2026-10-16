@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Journal de MambaTrace, lu par MambaTest. Son adresse est publiée dans
- * vcbFndrInfo[1] du volume Mamba, avec la signature dans vcbFndrInfo[0].
+ * vcbFndrInfo[1] du volume Mamba, avec la signature dans vcbFndrInfo[0], et
+ * dans le long qui précède l'entrée du crochet (ToExtFS - 4) pour l'hôte.
  * Le lecteur de MambaTrace se reconnaît à dQFSID = kMambaFSID.
  */
 #ifndef MAMBA_TRACE_H
@@ -12,7 +13,7 @@
 #include <stdint.h>
 
 #define kMambaTraceMagic 0x4D425452L /* 'MBTR' */
-#define kMambaTraceMax 48
+#define kMambaTraceMax 96
 #define kMambaFSID 0x4D4D /* 'MM', dQFSID et vcbFSID */
 
 typedef struct MambaTraceEntry {
@@ -35,7 +36,7 @@ typedef struct MambaTraceLog {
     int16_t count;
     int16_t lost;
     int16_t drive;    /* lecteur inscrit par MambaTrace (dQFSID 'MM') */
-    int16_t pad;
+    int16_t boot_mount; /* résultat du PBMountVol fait au démarrage */
     MambaTraceEntry entries[kMambaTraceMax];
 } MambaTraceLog;
 

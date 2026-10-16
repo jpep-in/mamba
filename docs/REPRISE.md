@@ -31,12 +31,14 @@ Le script reconstruit MambaTest, dérive au besoin l'image de base sans Responde
 
 ## Prochaine étape
 
-Fait : M1 en émulation. MambaTrace monte un volume en mémoire sur son propre lecteur (`dQFSID` = `'MM'`) et le sert en lecture seule ; les 13 contrôles de MambaTest passent sous Snow. Voir [M1 dans la note d'interface](notes/interface-externe-system6.md#m1--volume-en-mémoire-servi-en-lecture-seule).
+Fait : M1 en émulation, 15 contrôles de MambaTest ; le vrai Finder affiche le volume « Mamba » monté au démarrage, grâce à un fichier Desktop servi en lecture seule. Voir [Finder réel](notes/interface-externe-system6.md#finder-réel).
 
-1. **Finder réel** : remettre le Finder, monter le volume au démarrage, observer ce qu'il demande (fichier Desktop, `GetVolParms` absent, working directories, `OpenWD`) et ouvrir le témoin avec une application classique, par exemple TeachText.
-2. **Asynchrone** : appels `Async`, `ioResult` en cours, fin de commande différée comme AppleShare.
-3. **Désinstallation et coexistence** : retrait du crochet et du lecteur ; essais avec AppleShare présent.
+1. **Souris dans snow-runner** : envoyer des clics (`MouseUpdateAbsolute`, `MouseUpdateRelative` de `snow_core`) pour ouvrir la fenêtre du volume, puis le témoin ; tracer `OpenWD`, l'énumération et ce que demande une application classique (TeachText).
+2. **Asynchrone** : appels `Async` et fin de commande différée.
+3. **Désinstallation et coexistence avec AppleShare.**
 4. **System 6.0.7** et SE/30 ; puis transport MacTCP (M3).
+
+Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `--dump-deref 3F2,-4,FD0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace depuis l'hôte.
 
 En parallèle, sans dépendre de ce qui précède : déclarations MacTCP propres à Mamba ; pilote DaynaPORT et MacTCP sous Snow vers le Samba témoin ; mesure des correctifs libsmb2 (`SMB2_MAX_VECTORS`, table d'erreurs NT, `NTLM_USER_FILE`).
 

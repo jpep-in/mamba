@@ -41,6 +41,7 @@ build/snow-runner/release/snow-runner --rom ROM --hdd 0=image.img --work-dir bui
 | `--floppy image`, `--floppy-after texte` | Disquette insérée en lecture seule, au départ ou dès que le texte paraît sur le port modem ; au départ, la ROM tente d'y démarrer et éjecte un disque illisible |
 | `--break adresse`, `--watch adresse` | Point d'arrêt traceur sur exécution, ou sur lecture et écriture d'une adresse : registres, `--break-dump` octets à l'adresse de A0 et 16 octets de pile relevés dans `arrets.log`, puis reprise ; `--break-max` arrêts au plus |
 | `--dump adresse,longueur` | Vidage mémoire en fin d'exécution dans `memoire-ADRESSE.bin` (valeurs hexadécimales) |
+| `--dump-deref adresse,décalage,longueur` | Vidage indirect : pointeur lu à l'adresse, second pointeur au décalage signé, puis la zone ; `3F2,-4,FD0` lit le journal de MambaTrace |
 
 La sortie des deux ports série est écrite dans `serie-a.log` et `serie-b.log` du dossier de travail. Codes de sortie : 0 marqueur trouvé ou limite atteinte sans marqueur demandé, 2 délai dépassé sans marqueur, 3 émulateur arrêté, 1 erreur. Les disques modifiés restent lisibles après l'exécution, par exemple avec `hcopy`.
 

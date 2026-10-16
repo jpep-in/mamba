@@ -5,7 +5,9 @@
 # démarrage d'une copie de l'image de base, démarre le Macintosh émulé sans
 # fenêtre et affiche ce que l'application écrit sur le port modem.
 #
-# Usage : scripts/banc-snow.sh [application.bin] [options de snow-runner…]
+# Usage : scripts/banc-snow.sh [application.bin | --finder] [options de snow-runner…]
+# --finder garde le vrai Finder et n'attend aucun marqueur : l'essai dure
+# MAMBA_SECONDS secondes (60 par défaut).
 # Variables : MAMBA_ROM, MAMBA_SYSTEM (image SCSI d'origine), MAMBA_EXTENSIONS,
 # MAMBA_RETIRER, RETRO68_ROOT.
 set -euo pipefail
@@ -18,13 +20,15 @@ SNOW="${REPO_ROOT}/build/snow"
 RUNNER="${REPO_ROOT}/build/snow-runner/release/snow-runner"
 APP="${1:-${REPO_ROOT}/build/retro68/MambaTest.bin}"
 [ $# -gt 0 ] && shift
+FINDER=0
+[ "$APP" = "--finder" ] && FINDER=1
 
 [ -x "$RUNNER" ] || { echo "snow-runner absent : voir tools/snow-runner/README.md" >&2; exit 1; }
 # Application par défaut : reconstruite à chaque essai pour ne jamais lancer un binaire périmé.
-if [ "$APP" = "${REPO_ROOT}/build/retro68/MambaTest.bin" ]; then
+if [ "$FINDER" = 1 ] || [ "$APP" = "${REPO_ROOT}/build/retro68/MambaTest.bin" ]; then
     cmake --build "${REPO_ROOT}/build/retro68" >/dev/null || { echo "Échec de construction" >&2; exit 1; }
 fi
-[ -f "$APP" ] || { echo "Application absente : $APP (cmake --build build/retro68)" >&2; exit 1; }
+[ "$FINDER" = 1 ] || [ -f "$APP" ] || { echo "Application absente : $APP (cmake --build build/retro68)" >&2; exit 1; }
 
 # hfsutils garde son volume courant dans $HOME/.hcwd : pas dans le dossier personnel.
 hfs() { HOME="$SNOW" "${RETRO68_ROOT}/bin/$@"; }
@@ -45,8 +49,10 @@ fi
 disk="${SNOW}/banc/disque.img"
 cp "$base" "$disk"
 hfs hmount "$disk" >/dev/null
-hfs hrename ":System Folder:Finder" ":System Folder:Finder.orig"
-hfs hcopy -m "$APP" ":System Folder:Finder"
+if [ "$FINDER" = 0 ]; then
+    hfs hrename ":System Folder:Finder" ":System Folder:Finder.orig"
+    hfs hcopy -m "$APP" ":System Folder:Finder"
+fi
 # MAMBA_EXTENSIONS : extensions MacBinary à copier dans le Dossier Système, séparées par « , ».
 IFS=',' read -r -a extensions <<< "${MAMBA_EXTENSIONS:-}"
 for f in "${extensions[@]}"; do
@@ -62,8 +68,10 @@ hfs humount
 run="${SNOW}/banc/execution"
 rm -rf "$run"
 status=0
+marker=(--until MAMBA-FIN)
+[ "$FINDER" = 1 ] && marker=()
 "$RUNNER" --rom "$MAMBA_ROM" --hdd "0=$disk" --work-dir "$run" \
-    --datetime "2026-10-16 12:00:00" --until MAMBA-FIN --seconds 60 \
+    --datetime "2026-10-16 12:00:00" ${marker[@]+"${marker[@]}"} --seconds "${MAMBA_SECONDS:-60}" \
     --screenshot "${run}/ecran.png" --traps "${run}/traps.txt" "$@" || status=$?
 printf '\n--- port modem (%s) ---\n' "${run}/serie-a.log"
 tr '\r' '\n' < "${run}/serie-a.log" | sed '/^$/d'
