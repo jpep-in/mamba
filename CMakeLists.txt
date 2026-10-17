@@ -17,6 +17,7 @@ add_link_options(-m68000)
 # Application de diagnostic M0 : résultats sur le port modem, aucun hook.
 add_application(MambaTest
     src/mambatest/MambaTest.c
+    src/mactcp/MambaNet.c
     CREATOR "Mmba"
 )
 target_include_directories(MambaTest PRIVATE src/mambatrace src/mactcp)

@@ -19,7 +19,7 @@
 #include <OSUtils.h>
 
 #include "MambaTrace.h"
-#include "MambaTCP.h"
+#include "MambaNet.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -1367,98 +1367,6 @@ static int read_host(uint32_t *host, uint16_t *echo_port, uint16_t *smb_port)
     return 1;
 }
 
-/* ---- MacTCP (MambaTCP.h), appels synchrones à délais bornés ---------- */
-
-static uint32_t gTCPPB[kTCPPBSize / 4];
-static short gIPP;
-
-static unsigned char *tcp_pb(uint32_t stream)
-{
-    unsigned char *pb = (unsigned char *)gTCPPB;
-
-    memset(pb, 0, kTCPPBSize);
-    tcp_w32(pb, 28, stream);
-    return pb;
-}
-
-static OSErr tcp_call(unsigned char *pb, short code)
-{
-    tcp_w16(pb, 24, (uint16_t)gIPP);                        /* ioCRefNum */
-    tcp_w16(pb, 26, (uint16_t)code);                        /* csCode */
-    return PBControlSync((ParmBlkPtr)pb);
-}
-
-/* Flux connecté à host:port ; *stream nul en cas d'échec (flux libéré). */
-static OSErr tcp_connect(uint32_t host, uint16_t port, Ptr rcvbuf, long rcvlen,
-                         uint32_t *stream)
-{
-    unsigned char *pb = tcp_pb(0);
-    OSErr err;
-
-    *stream = 0;
-    tcp_w32(pb, 32, (uint32_t)rcvbuf);                     /* rcvBuff */
-    tcp_w32(pb, 36, (uint32_t)rcvlen);                     /* rcvBuffLen */
-    if ((err = tcp_call(pb, TCPCreate)) != noErr)
-        return err;
-    *stream = tcp_r32(pb, 28);
-    pb = tcp_pb(*stream);
-    pb[32] = 15;                                            /* ulpTimeoutValue (s) */
-    pb[33] = 1;                                             /* ulpTimeoutAction : abandon */
-    pb[34] = kTCPTimeoutValueValid | kTCPTimeoutActionValid;
-    pb[35] = 15;                                            /* commandTimeoutValue (s) */
-    tcp_w32(pb, 36, host);                                  /* remoteHost */
-    tcp_w16(pb, 40, port);                                  /* remotePort */
-    err = tcp_call(pb, TCPActiveOpen);
-    if (err != noErr) {
-        tcp_call(tcp_pb(*stream), TCPRelease);
-        *stream = 0;
-    }
-    return err;
-}
-
-static OSErr tcp_send(uint32_t stream, const void *data, unsigned short len)
-{
-    struct { uint16_t len; Ptr ptr; uint16_t end; } wds;
-    unsigned char *pb = tcp_pb(stream);
-
-    wds.len = len;
-    wds.ptr = (Ptr)data;
-    wds.end = 0;
-    pb[35] = 1;                                             /* pushFlag */
-    tcp_w32(pb, 38, (uint32_t)&wds);                        /* wdsPtr */
-    return tcp_call(pb, TCPSend);
-}
-
-/* Reçoit exactement len octets (délai de 10 s par appel). */
-static OSErr tcp_recv(uint32_t stream, unsigned char *buf, long len, long *got)
-{
-    OSErr err = noErr;
-
-    *got = 0;
-    while (err == noErr && *got < len) {
-        unsigned char *pb = tcp_pb(stream);
-
-        pb[32] = 10;                                        /* commandTimeoutValue (s) */
-        tcp_w32(pb, 36, (uint32_t)(buf + *got));            /* rcvBuff */
-        tcp_w16(pb, 40, (uint16_t)(len - *got));            /* rcvBuffLen */
-        err = tcp_call(pb, TCPRcv);
-        *got += tcp_r16(pb, 40);
-    }
-    return err;
-}
-
-static void tcp_close_release(uint32_t stream)
-{
-    unsigned char *pb = tcp_pb(stream);
-    OSErr err;
-
-    pb[32] = 10;
-    pb[33] = 1;
-    pb[34] = kTCPTimeoutValueValid | kTCPTimeoutActionValid;
-    err = tcp_call(pb, TCPClose);
-    line("tcp : TCPClose err=%d, TCPRelease err=%d", err, tcp_call(tcp_pb(stream), TCPRelease));
-}
-
 static void le16(unsigned char *p, uint16_t v) { p[0] = (unsigned char)v; p[1] = (unsigned char)(v >> 8); }
 static uint16_t rle16(const unsigned char *p) { return (uint16_t)(p[0] | p[1] << 8); }
 static uint32_t rle32(const unsigned char *p) { return (uint32_t)rle16(p) | (uint32_t)rle16(p + 2) << 16; }
@@ -1490,18 +1398,27 @@ static void smb_negotiate(uint32_t host, uint16_t port, Ptr rcvbuf)
     le16(b + 36, 0x0202);                                   /* Dialects */
     le16(b + 38, 0x0210);
 
-    err = tcp_connect(host, port, rcvbuf, 8192, &stream);
+    err = mnet_connect(host, port, rcvbuf, 8192, &stream);
     line("smb : connexion port %u err=%d", port, err);
     if (err != noErr) {
         check(0, "smb connexion au Samba temoin", err);
         return;
     }
-    err = tcp_send(stream, req, sizeof(req));
-    if (err == noErr)
-        err = tcp_recv(stream, resp, 4, &got);
+    err = mnet_send(stream, req, sizeof(req), 15 * 60L);
+    got = 0;
+    while (err == noErr && got < 4) {                       /* en-tête de transport */
+        unsigned short n;
+
+        err = mnet_recv(stream, resp + got, (unsigned short)(4 - got), 10, 15 * 60L, &n);
+        got += n;
+    }
     len = (long)resp[1] << 16 | (long)resp[2] << 8 | resp[3];
-    if (err == noErr && len >= 64 + 8 && len + 4 <= (long)sizeof(resp))
-        err = tcp_recv(stream, resp + 4, len, &got);
+    while (err == noErr && len >= 64 + 8 && len + 4 <= (long)sizeof(resp) && got < len + 4) {
+        unsigned short n;
+
+        err = mnet_recv(stream, resp + got, (unsigned short)(len + 4 - got), 10, 15 * 60L, &n);
+        got += n;
+    }
     line("smb : reponse err=%d longueur=%ld protocole=%02X%c%c%c commande=%u statut=%08lX "
          "dialecte=%04X securite=%04X",
          err, len, resp[4], resp[5], resp[6], resp[7], rle16(resp + 4 + 12),
@@ -1510,58 +1427,153 @@ static void smb_negotiate(uint32_t host, uint16_t port, Ptr rcvbuf)
               rle16(resp + 16) == 0 && rle32(resp + 12) == 0 &&
               (rle16(resp + 72) == 0x0202 || rle16(resp + 72) == 0x0210),
           "smb NEGOTIATE accepte par le Samba temoin", err);
-    tcp_close_release(stream);
+    line("smb : fermeture err=%d", mnet_close_release(stream));
 }
 
-/* Premier échange TCP par MacTCP : adresse obtenue, écho d'une ligne par un
- * serveur de l'hôte (NAT de Snow), puis SMB2 NEGOTIATE si un port SMB est
- * donné. Délais bornés à chaque étape ; tout flux créé est libéré. */
+/* Reçoit exactement len octets ; *calls compte les TCPRcv (lectures partielles). */
+static OSErr recv_all(uint32_t stream, unsigned char *buf, long len, long *got, int *calls)
+{
+    OSErr err = noErr;
+
+    *got = 0;
+    *calls = 0;
+    while (err == noErr && *got < len) {
+        unsigned short n;
+
+        err = mnet_recv(stream, buf + *got, (unsigned short)(len - *got), 10, 15 * 60L, &n);
+        *got += n;
+        (*calls)++;
+    }
+    return err;
+}
+
+static void print_ip(const char *what, uint32_t a, uint16_t port)
+{
+    line("tcp : %s %lu.%lu.%lu.%lu:%u", what, (unsigned long)(a >> 24),
+         (unsigned long)(a >> 16 & 255), (unsigned long)(a >> 8 & 255), (unsigned long)(a & 255),
+         port);
+}
+
+/* Transport MacTCP asynchrone (MambaNet) contre les serveurs de
+ * scripts/serveur-essais.py : écho et non-blocage, lectures partielles,
+ * hôte muet (délai puis abandon), coupure, refus ; puis SMB2 NEGOTIATE. */
 static void tcp_probes(void)
 {
     static const char message[] = "MAMBA-ECHO 0123456789\r\n";
     static unsigned char reply[64];
+    static MambaNetOp op;
     unsigned char *pb;
     uint32_t host, stream, addr, mask;
-    uint16_t echo_port, smb_port;
+    uint16_t base, smb_port;
     Ptr rcvbuf;
-    long got = 0;
-    OSErr err;
+    long got = 0, spins = 0, t0;
+    int calls = 0;
+    OSErr err, err2;
 
-    if (!read_host(&host, &echo_port, &smb_port)) {
+    if (!read_host(&host, &base, &smb_port)) {
         line("tcp : pas de fichier « Mamba Reseau » (MAMBA_HOTE du banc), essai omis");
         return;
     }
-    err = OpenDriver("\p.IPP", &gIPP);
-    line("tcp : OpenDriver .IPP err=%d ref=%d", err, gIPP);
+    err = mnet_open();
+    line("tcp : OpenDriver .IPP err=%d", err);
     if (err != noErr)
         return;
-    pb = tcp_pb(0);
-    err = tcp_call(pb, ipctlGetAddr);
+    pb = mnet_prepare(&op, 0);
+    err = mnet_call(&op, ipctlGetAddr, 600);
     addr = tcp_r32(pb, 28);                                 /* ourAddress */
     mask = tcp_r32(pb, 32);                                 /* ourNetMask */
-    line("tcp : adresse %lu.%lu.%lu.%lu masque %08lX err=%d", (unsigned long)(addr >> 24),
-         (unsigned long)(addr >> 16 & 255), (unsigned long)(addr >> 8 & 255),
-         (unsigned long)(addr & 255), (unsigned long)mask, err);
-    check(err == noErr && addr != 0, "tcp adresse IP", err);
-
+    print_ip("adresse locale", addr, 0);
+    check(err == noErr && addr != 0 && mask != 0, "tcp adresse IP", err);
     rcvbuf = NewPtr(8192);
     if (rcvbuf == NULL)
         return;
-    err = tcp_connect(host, echo_port, rcvbuf, 8192, &stream);
-    line("tcp : connexion %lu.%lu.%lu.%lu:%u err=%d", (unsigned long)(host >> 24),
-         (unsigned long)(host >> 16 & 255), (unsigned long)(host >> 8 & 255),
-         (unsigned long)(host & 255), echo_port, err);
+    print_ip("hote", host, base);
+
+    /* 1. Écho : la réception est lancée en asynchrone ; MambaTest compte ses
+     * propres tours pendant l'attente. */
+    err = mnet_connect(host, base, rcvbuf, 8192, &stream);
     if (err == noErr) {
-        err = tcp_send(stream, message, sizeof(message) - 1);
+        pb = mnet_prepare(&op, stream);
+        pb[32] = 10;                                        /* commandTimeoutValue (s) */
+        tcp_w32(pb, 36, (uint32_t)reply);                   /* rcvBuff */
+        tcp_w16(pb, 40, sizeof(message) - 1);               /* rcvBuffLen */
+        err = mnet_start(&op, TCPRcv);
+        err2 = mnet_send(stream, message, sizeof(message) - 1, 15 * 60L);
         if (err == noErr)
-            err = tcp_recv(stream, reply, sizeof(message) - 1, &got);
-        line("tcp : echo err=%d recus=%ld", err, got);
-        check(got == (long)sizeof(message) - 1 && memcmp(reply, message, (size_t)got) == 0,
-              "tcp echo recu de l'hote", err);
-        tcp_close_release(stream);
+            err = mnet_wait(&op, 15 * 60L, &spins);
+        got = tcp_r16(pb, 40);
+        while (err == noErr && got < (long)sizeof(message) - 1) {
+            unsigned short n;
+
+            err = mnet_recv(stream, reply + got, (unsigned short)(sizeof(message) - 1 - got), 10,
+                            15 * 60L, &n);
+            got += n;
+        }
+        line("tcp : echo asynchrone err=%d envoi=%d recus=%ld tours pendant l'attente=%ld", err,
+             err2, got, spins);
+        check(err == noErr && err2 == noErr && got == (long)sizeof(message) - 1 &&
+                  memcmp(reply, message, (size_t)got) == 0 && spins > 0,
+              "tcp echo asynchrone, application non bloquee", err);
+        line("tcp : fermeture err=%d", mnet_close_release(stream));
     } else {
-        check(0, "tcp connexion a l'hote", err);
+        check(0, "tcp connexion echo", err);
     }
+
+    /* 2. Lectures partielles : l'écho revient par 3 octets. */
+    err = mnet_connect(host, (uint16_t)(base + 1), rcvbuf, 8192, &stream);
+    if (err == noErr) {
+        memset(reply, 0, sizeof(reply));
+        err = mnet_send(stream, message, sizeof(message) - 1, 15 * 60L);
+        if (err == noErr)
+            err = recv_all(stream, reply, sizeof(message) - 1, &got, &calls);
+        line("tcp : fragments err=%d recus=%ld en %d TCPRcv", err, got, calls);
+        check(err == noErr && got == (long)sizeof(message) - 1 &&
+                  memcmp(reply, message, (size_t)got) == 0 && calls > 1,
+              "tcp lectures partielles reassemblees", err);
+        mnet_close_release(stream);
+    } else {
+        check(0, "tcp connexion fragments", err);
+    }
+
+    /* 3. Hôte muet : délai de MacTCP nul, notre délai de 3 s, puis abandon. */
+    err = mnet_connect(host, (uint16_t)(base + 2), rcvbuf, 8192, &stream);
+    if (err == noErr) {
+        unsigned short n = 0;
+
+        mnet_send(stream, message, sizeof(message) - 1, 15 * 60L);
+        t0 = TickCount();
+        err = mnet_recv(stream, reply, sizeof(reply), 0, 3 * 60L, &n);
+        t0 = TickCount() - t0;
+        err2 = mnet_close_release(stream);
+        line("tcp : hote muet err=%d apres %ld ticks, liberation err=%d", err, t0, err2);
+        check(err == commandTimeout && t0 >= 170 && t0 < 400 && err2 == noErr,
+              "tcp hote muet : delai, abandon et liberation", err);
+    } else {
+        check(0, "tcp connexion muet", err);
+    }
+
+    /* 4. Coupure : le serveur ferme sans répondre. */
+    err = mnet_connect(host, (uint16_t)(base + 3), rcvbuf, 8192, &stream);
+    if (err == noErr) {
+        unsigned short n = 0;
+
+        mnet_send(stream, message, sizeof(message) - 1, 15 * 60L);
+        err = mnet_recv(stream, reply, sizeof(reply), 10, 15 * 60L, &n);
+        err2 = mnet_close_release(stream);
+        line("tcp : coupure err=%d recus=%u liberation err=%d", err, n, err2);
+        check(err != noErr && err != commandTimeout && n == 0 && err2 == noErr,
+              "tcp coupure par le serveur detectee", err);
+    } else {
+        check(0, "tcp connexion coupure", err);
+    }
+
+    /* 5. Connexion refusée : rien n'écoute. */
+    t0 = TickCount();
+    err = mnet_connect(host, (uint16_t)(base + 4), rcvbuf, 8192, &stream);
+    t0 = TickCount() - t0;
+    line("tcp : refus err=%d apres %ld ticks flux=%08lX", err, t0, (unsigned long)stream);
+    check(err == openFailed && stream == 0 && t0 < 20 * 60L, "tcp connexion refusee", err);
+
     if (smb_port != 0)
         smb_negotiate(host, smb_port, rcvbuf);
     DisposePtr(rcvbuf);

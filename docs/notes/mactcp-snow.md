@@ -51,9 +51,36 @@ MAMBA_HOTE="192.168.1.175 7777 1446" MAMBA_SYSTEM=build/snow/reseau/etape5.hda M
 
 Résultat : **54 contrôles sur 54** (les 51 du volume, plus l'adresse IP, l'écho et le NEGOTIATE).
 
+## Transport asynchrone et banc automatique
+
+**Transport** ([src/mactcp/MambaNet.c](../../src/mactcp/MambaNet.c)) :
+- les appels passent par `PBControlAsync` ;
+- MacTCP appelle la routine de fin comme une fonction C, avec le bloc en paramètre sur la pile (`TCPIOCompletionProc`, `kCStackBased` dans `TCPPB.h`), et non dans A0 comme le Device Manager. La routine ne touche qu'à l'opération (`MambaNetOp`), dont le bloc est le premier champ, sans dépendance à A5 ;
+- chaque attente est bornée par `TickCount`. Passé notre délai, `TCPAbort` termine la connexion, donc l'appel en cours, dont on attend la fin avant de rendre le tampon ;
+- **constaté** : en erreur, MacTCP laisse `rcvBuffLen` à la valeur demandée. Une réception en erreur ne compte donc aucun octet.
+
+**Banc** ([scripts/banc-reseau.sh](../../scripts/banc-reseau.sh)) :
+- démarre les serveurs de [scripts/serveur-essais.py](../../scripts/serveur-essais.py), un comportement par port : écho, écho fragmenté par 3 octets, muet, coupure, refus ;
+- démarre le Samba témoin et le relais, lance MambaTest, puis arrête serveurs et relais quoi qu'il arrive ;
+- `MAMBA_MACHINE=SE30` choisit la SE/30.
+
+Image `system608-reseau.hda` : l'image installée (`etape2.hda`, fichier System d'origine) plus le MacTCP configuré ; PRAM `pram-reseau.bin` (EtherTalk en `$E0`–`$E3`).
+
+**Constaté le 17 octobre 2026, Plus et SE/30 (System 6.0.8) : 58 contrôles sur 58.**
+
+| Essai | Plus | SE/30 |
+| --- | --- | --- |
+| Écho, réception asynchrone | 23 octets, 13 025 tours de MambaTest pendant l'attente | 23 octets, 55 921 tours |
+| Écho fragmenté | réassemblé en 4 `TCPRcv` | idem |
+| Hôte muet, délai de 3 s | `commandTimeout` après 180 ticks, abandon, flux libéré | idem |
+| Coupure par le serveur | `connectionClosing` (-23005), 0 octet, flux libéré | idem |
+| Connexion refusée | `openFailed` en 1 à 12 ticks, aucun flux restant | `openFailed` en 1 tick |
+| SMB2 NEGOTIATE | dialecte 2.1, statut 0 | idem |
+
 ## Limites
 
-- Appels MacTCP synchrones, délais bornés (10 à 15 s) ; rien d'asynchrone, ni d'annulation, ni de reprise après coupure.
+- Attente active bornée dans l'application de test ; dans l'extension, la fin d'un appel devra relancer le suivant (CmdDone différé), sans boucle.
+- Aucune reprise de connexion après coupure ; aucune notification (`notifyProc`) exploitée.
 - `EGetInfo` sur `.ENET0` rend une adresse Ethernet nulle, alors que la carte émulée en a une ; non expliqué.
 - Réglages MacTCP saisis à la main dans le tableau de bord ; PRAM modifiée à l'octet.
-- Ni SE/30, ni System 6.0.7, ni 7.0.1 pour le réseau ; aucun MacIP.
+- Réseau essayé sur Plus et SE/30 sous 6.0.8 seulement ; ni 6.0.7, ni 7.0.1, ni MacIP.
