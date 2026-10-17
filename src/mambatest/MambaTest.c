@@ -161,6 +161,8 @@ static VCB *external_vcb(void)
     return NULL;
 }
 
+static OSErr open_sys(ConstStr255Param name, short *ref);
+
 static void dump_trace(const MambaTraceLog *log)
 {
     int i;
@@ -1061,7 +1063,7 @@ static void external_probes(void)
     /* Lecture asynchrone : CmdDone différé par MambaTrace. */
     {
         long start, waited;
-        short pending;
+        short pending, q_before = log != NULL ? log->queued : 0;
 
         memset(&pb, 0, sizeof(pb));
         memset(buf, 0, sizeof(buf));
@@ -1119,21 +1121,48 @@ static void external_probes(void)
                       pb.ioParam.ioResult == 1 && abuf[0] == mamba_witness_byte(0),
                   "appels Mamba servis pendant l'attente", eof_err ? eof_err : a_err);
         }
-        /* Attente occupée par des appels locaux continus : le réveil de
-         * MambaTrace tombe souvent pendant l'un d'eux (FSBusy pris) et doit
-         * alors être reporté, puis remettre le parameter block en file. */
+        /* File Manager occupé au réveil, de façon déterministe : deux
+         * lectures asynchrones du fichier System restent toujours en file.
+         * Quand l'une finit, l'autre attend déjà : le File Manager enchaîne
+         * sans redevenir libre (FSBusy tenu), et le réveil de MambaTrace
+         * doit remettre le parameter block en queue de FSQueue. Avec des
+         * appels synchrones en boucle, le réveil tombait parfois dans le
+         * creux entre deux appels (échec intermittent, octobre 2026). */
         {
-            HParamBlockRec vpb;
+            static ParamBlockRec lr[2];
+            static char lbuf[2][16384];
             long calls = 0;
-            OSErr lerr = noErr;
+            short sref = 0;
+            OSErr lerr = open_sys("\pSystem", &sref);
+            int k;
 
-            while (pb.ioParam.ioResult > 0 && TickCount() - start < 600) {
-                memset(&vpb, 0, sizeof(vpb));
-                lerr = lerr ? lerr : PBHGetVInfoSync(&vpb);
-                calls++;
+            for (k = 0; k < 2; k++)
+                lr[k].ioParam.ioResult = 0;
+            while (lerr == noErr && pb.ioParam.ioResult > 0 && TickCount() - start < 600) {
+                for (k = 0; k < 2; k++) {
+                    if (lr[k].ioParam.ioResult > 0)
+                        continue;                           /* encore en file */
+                    if (lr[k].ioParam.ioResult < 0 && lr[k].ioParam.ioResult != eofErr) {
+                        lerr = lr[k].ioParam.ioResult;
+                        break;
+                    }
+                    memset(&lr[k], 0, sizeof(lr[k]));
+                    lr[k].ioParam.ioRefNum = sref;
+                    lr[k].ioParam.ioBuffer = lbuf[k];
+                    lr[k].ioParam.ioReqCount = sizeof(lbuf[k]);
+                    lr[k].ioParam.ioPosMode = fsFromStart;
+                    lr[k].ioParam.ioPosOffset = (long)(calls % 16) * sizeof(lbuf[k]);
+                    PBReadAsync(&lr[k]);
+                    calls++;
+                }
             }
-            line("asynchrone : %ld appels locaux pendant l'attente, err=%d", calls, lerr);
-            check(lerr == noErr && calls > 0, "appels locaux continus pendant l'attente", lerr);
+            for (k = 0; k < 2; k++)                         /* fin des lectures en vol */
+                while (lr[k].ioParam.ioResult > 0)
+                    ;
+            if (sref != 0)
+                FSClose(sref);
+            line("asynchrone : %ld lectures locales en file pendant l'attente, err=%d", calls, lerr);
+            check(lerr == noErr && calls > 2, "lectures locales continues pendant l'attente", lerr);
         }
         waited = TickCount() - start;
         for (i = 0; i < 100 && buf[i] == mamba_witness_byte(i); i++)
@@ -1146,6 +1175,14 @@ static void external_probes(void)
                   waited <= 40 && gCompletions == 1 && gCompletionResult == noErr &&
                   pb.ioParam.ioActCount == 100 && i == 100,
               "lecture asynchrone a fin differee", pb.ioParam.ioResult);
+        /* Sous charge réelle, la branche prise au réveil dépend de l'instant :
+         * le driver SCSI de System 6 est synchrone et les lectures du cache
+         * finissent pendant l'appel, le File Manager est donc libre entre
+         * deux appels. Information seulement ; les deux branches sont
+         * vérifiées ci-dessous de façon déterministe. */
+        line("asynchrone : sous charge, reveil %s",
+             log == NULL ? "?" : log->queued > q_before ? "File Manager occupe (FSQueue)"
+                                                        : "File Manager libre (tete)");
 
         /* Seconde lecture, attente au repos : au réveil, le File Manager est
          * libre et MambaTrace remet le parameter block en tête lui-même. */
@@ -1159,20 +1196,72 @@ static void external_probes(void)
         pb.ioParam.ioCompletion = (ProcPtr)read_done;
         gCompletions = 0;
         start = TickCount();
+        q_before = log != NULL ? log->queued : 0;
+        {
+            short d_before = log != NULL ? log->deferred : 0, r_before = log != NULL ? log->released : 0;
+
+            err = PBReadAsync(&pb);
+            while (pb.ioParam.ioResult > 0 && TickCount() - start < 600)
+                ;
+            waited = TickCount() - start;
+            for (i = 0; i < 50 && buf[i] == mamba_witness_byte(1000 + i); i++)
+                ;
+            line("asynchrone au repos : err=%d final=%d attente=%ld routine=%d, differes +%d "
+                 "hors_file +%d en_fsqueue +%d",
+                 err, pb.ioParam.ioResult, waited, gCompletions,
+                 log ? log->deferred - d_before : -1, log ? log->released - r_before : -1,
+                 log ? log->queued - q_before : -1);
+            check(err == noErr && pb.ioParam.ioResult == noErr && waited >= 25 && waited <= 40 &&
+                      gCompletions == 1 && i == 50 && log != NULL &&
+                      log->deferred == d_before + 1 && log->released == r_before + 1 &&
+                      log->queued == q_before,
+                  "fin differee, File Manager libre : PB remis en tete", pb.ioParam.ioResult);
+        }
+
+        /* Troisième lecture, File Manager occupé au réveil, de façon
+         * déterministe : MambaTest pose lui-même FSBusy ($360) juste avant le
+         * réveil (simulation). MambaTrace doit alors ajouter le parameter
+         * block en queue de FSQueue avec ioCmdAddr = son stub. MambaTest
+         * relâche ensuite FSBusy et fait un appel local : le File Manager
+         * dépile la FSQueue dans l'ordre, et notre parameter block, le plus
+         * ancien, passe le premier. */
+        memset(&pb, 0, sizeof(pb));
+        memset(buf, 0, sizeof(buf));
+        pb.ioParam.ioRefNum = refnum;
+        pb.ioParam.ioBuffer = (Ptr)buf;
+        pb.ioParam.ioReqCount = 50;
+        pb.ioParam.ioPosMode = fsFromStart;
+        pb.ioParam.ioPosOffset = 1500;
+        pb.ioParam.ioCompletion = (ProcPtr)read_done;
+        gCompletions = 0;
+        q_before = log != NULL ? log->queued : 0;
+        start = TickCount();
         err = PBReadAsync(&pb);
-        while (pb.ioParam.ioResult > 0 && TickCount() - start < 600)
-            ;
-        waited = TickCount() - start;
-        for (i = 0; i < 50 && buf[i] == mamba_witness_byte(1000 + i); i++)
-            ;
-        line("asynchrone au repos : err=%d final=%d attente=%ld routine=%d, compteurs "
-             "differes=%d hors_file=%d en_fsqueue=%d",
-             err, pb.ioParam.ioResult, waited, gCompletions, log ? log->deferred : -1,
-             log ? log->released : -1, log ? log->queued : -1);
-        check(err == noErr && pb.ioParam.ioResult == noErr && waited >= 25 && waited <= 40 && gCompletions == 1 &&
-                  i == 50 && log != NULL && log->deferred == 2 && log->released == 2 &&
-                  log->queued == 1,
-              "fin differee, PB remis en tete ou en FSQueue", pb.ioParam.ioResult);
+        {
+            HParamBlockRec vpb;
+            short still, lerr;
+
+            while (TickCount() - start < 20)
+                ;
+            LM_WORD(0x360) = 1;                             /* FSBusy, simulé */
+            while (TickCount() - start < 45)                /* réveil à 30 ticks */
+                ;
+            still = pb.ioParam.ioResult;                    /* en file, pas fini */
+            LM_WORD(0x360) = 0;
+            memset(&vpb, 0, sizeof(vpb));
+            lerr = PBHGetVInfoSync(&vpb);                   /* dépile la FSQueue */
+            while (pb.ioParam.ioResult > 0 && TickCount() - start < 600)
+                ;
+            for (i = 0; i < 50 && buf[i] == mamba_witness_byte(1500 + i); i++)
+                ;
+            line("asynchrone FSBusy simule : err=%d en file au reveil=%d, appel local %d, final=%d "
+                 "routine=%d, en_fsqueue +%d", err, still, lerr, pb.ioParam.ioResult, gCompletions,
+                 log ? log->queued - q_before : -1);
+            check(err == noErr && still == 1 && lerr == noErr && pb.ioParam.ioResult == noErr &&
+                      gCompletions == 1 && i == 50 && log != NULL && log->queued == q_before + 1,
+                  "fin differee, File Manager occupe : PB remis en queue de FSQueue",
+                  pb.ioParam.ioResult);
+        }
     }
 
     memset(&pb, 0, sizeof(pb));

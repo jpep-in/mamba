@@ -223,10 +223,19 @@ Le texte s'affiche correctement ; les fins de ligne LF du motif apparaissent com
 - Compteurs du journal : 2 CmdDone différés, 2 parameter blocks sortis de la file, 1 remis en FSQueue. **36 contrôles** au total.
 - Avant le correctif de la VBL task, la seconde lecture ne se terminait jamais ; avant le passage par la FSQueue, le réveil reporté de tick en tick avait atteint 155 ticks avec AppleShare.
 
+**Essai rendu déterministe** (17 octobre 2026). Le contrôle « PB remis en tête ou en FSQueue » échouait par intermittence : environ une fois sur cinq, puis trois cases sur six de la matrice.
+- **Cause** : sur ce banc, le driver SCSI de System 6 est synchrone et les lectures du cache se terminent pendant l'appel. Même avec deux lectures asynchrones locales toujours en file (1 840 en 30 ticks sur SE/30), le File Manager redevient libre entre deux appels. La branche prise au réveil dépend donc de l'instant.
+- **Désormais**, les deux branches sont vérifiées séparément :
+  - **File Manager libre** : attente au repos. Le parameter block est remis en tête : 1 CmdDone différé de plus, 1 bloc sorti de la file de plus, aucune remise en FSQueue.
+  - **File Manager occupé, simulé** : MambaTest pose lui-même `FSBusy` ($360) entre 20 et 45 ticks, le réveil ayant lieu à 30. Le bloc doit être encore en file à 45 ticks. MambaTest relâche ensuite `FSBusy` et fait un `HGetVInfo` local : le File Manager dépile la FSQueue dans l'ordre, notre bloc d'abord. On vérifie : remise en FSQueue +1, completion routine appelée une fois, données justes.
+  - Sous charge réelle, MambaTest ne vérifie plus que la fin de la lecture et ses données, et affiche la branche prise : libre dans 4 cases sur 6, occupé dans 2.
+- **Matrice** (Plus et SE/30, sous 6.0.8, 6.0.7 et 7.0.1) : 53 contrôles sur 53 dans chaque case, plus quatre passages sur Plus 6.0.8 sans échec.
+
 Limites :
 - seul `Read` est différé, avec des données déjà copiées : le client réseau remplira le tampon au réveil ;
 - aucune annulation ni délai maximal ;
 - le repli « File Manager gardé occupé », quand d'autres requêtes attendent derrière, n'est pas provoqué par le banc ;
+- le passage par la FSQueue n'est éprouvé que par simulation de `FSBusy` ; une charge réelle qui le garantisse demanderait un driver de disque asynchrone ;
 - aucun essai avec le Finder pendant une attente, ni sous System 6.0.7.
 
 ## Uninstall et coexistence avec AppleShare
