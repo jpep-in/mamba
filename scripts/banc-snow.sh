@@ -81,6 +81,11 @@ fi
 if [ -n "${MAMBA_COMPTE:-}" ]; then
     hfs hcopy -t "$MAMBA_COMPTE" ":System Folder:Mamba Compte" && echo "compte de test déposé"
 fi
+# MAMBA_CONNEXION=1 : fichier « Mamba Connexion », MambaTest en mode connexion seule.
+if [ "${MAMBA_CONNEXION:-0}" = 1 ]; then
+    : > "${SNOW}/banc/mamba-connexion.txt"
+    hfs hcopy -t "${SNOW}/banc/mamba-connexion.txt" ":System Folder:Mamba Connexion" && echo "mode connexion"
+fi
 # MAMBA_RETIRER : fichiers du System Folder à retirer de cette copie, séparés par « , ».
 IFS=',' read -r -a retirer <<< "${MAMBA_RETIRER:-}"
 for f in "${retirer[@]}"; do

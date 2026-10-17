@@ -277,6 +277,24 @@ static const MambaTraceLog *trace_log(void)
     return log != NULL && log->magic == kMambaTraceMagic ? log : NULL;
 }
 
+/* Statistiques du client SMB résident (Status kMambaCsSmbStats). */
+static const MambaSmbStats *smb_stats(void)
+{
+    CntrlParam cp;
+    short ref;
+    const MambaSmbStats *st;
+
+    if (OpenDriver("\p.Mamba", &ref) != noErr)
+        return NULL;
+    memset(&cp, 0, sizeof(cp));
+    cp.ioCRefNum = ref;
+    cp.csCode = kMambaCsSmbStats;
+    if (PBStatusSync((ParmBlkPtr)&cp) != noErr)
+        return NULL;
+    memcpy(&st, cp.csParam, sizeof(st));
+    return st;
+}
+
 /* Drive Mamba encore inscrit dans la drive queue ? */
 static int mamba_drive_present(void)
 {
@@ -1342,6 +1360,17 @@ static void net_probes(void)
     }
 }
 
+/* Fichier du System Folder (sysVRefNum de SysEnvirons, un WDCB) : MambaTest
+ * lancé par le Finder a pour volume par défaut son propre dossier. */
+static OSErr open_sys(ConstStr255Param name, short *ref)
+{
+    SysEnvRec env;
+
+    if (SysEnvirons(1, &env) != noErr)
+        env.sysVRefNum = 0;
+    return FSOpen(name, env.sysVRefNum, ref);
+}
+
 /* Serveur de l'hôte : fichier texte « Mamba Reseau » du dossier système,
  * « a.b.c.d port_echo [port_smb] », écrit par scripts/banc-snow.sh
  * (MAMBA_HOTE). */
@@ -1354,7 +1383,7 @@ static int read_host(uint32_t *host, uint16_t *echo_port, uint16_t *smb_port)
     int k = 0;
     char *p;
 
-    if (FSOpen("\pMamba Reseau", 0, &ref) != noErr)
+    if (open_sys("\pMamba Reseau", &ref) != noErr)
         return 0;
     FSRead(ref, &n, text);
     FSClose(ref);
@@ -1472,7 +1501,7 @@ static int read_account(char *user, size_t ulen, char *pass, size_t plen)
     long n = sizeof(text) - 1;
     char *nl;
 
-    if (FSOpen("\pMamba Compte", 0, &ref) != noErr)
+    if (open_sys("\pMamba Compte", &ref) != noErr)
         return 0;
     FSRead(ref, &n, text);
     FSClose(ref);
@@ -1638,9 +1667,110 @@ fin:
     }
 }
 
+/* Volume servi par SMB (vRefNum -78), par les appels ordinaires du File
+ * Manager : énumération de la racine, valence d'un dossier, lecture complète
+ * d'un fichier vérifiée par cksum, refus d'écriture. */
+static void smb_volume_probes(void)
+{
+    static unsigned char buf[4096];
+    CInfoPBRec cpb;
+    HParamBlockRec hpb;
+    unsigned char name[64];
+    short vref = -78, ref;
+    long total = 0, t0, n;
+    unsigned long crc = 0;
+    int i, found = 0;
+    OSErr err;
+
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.volumeParam.ioNamePtr = name;
+    hpb.volumeParam.ioVRefNum = vref;
+    err = PBHGetVInfoSync(&hpb);
+    p2c((char *)buf, name, sizeof(buf));
+    line("volume smb : HGetVInfo err=%d nom=%s fichiers=%d dossiers=%ld sig=%04X atrb=%04X", err,
+         buf, hpb.volumeParam.ioVNmFls, (long)hpb.volumeParam.ioVDirCnt,
+         (unsigned)hpb.volumeParam.ioVSigWord, (unsigned)hpb.volumeParam.ioVAtrb);
+    for (i = 1; i <= 8; i++) {
+        memset(&cpb, 0, sizeof(cpb));
+        name[0] = 0;
+        cpb.hFileInfo.ioNamePtr = name;
+        cpb.hFileInfo.ioVRefNum = vref;
+        cpb.hFileInfo.ioFDirIndex = (short)i;
+        cpb.hFileInfo.ioDirID = 2;
+        if ((err = PBGetCatInfoSync(&cpb)) != noErr)
+            break;
+        p2c((char *)buf, name, sizeof(buf));
+        line("volume smb : %d %s %s %ld octets type %.4s", i, buf,
+             (cpb.hFileInfo.ioFlAttrib & 0x10) ? "dossier" : "fichier",
+             (cpb.hFileInfo.ioFlAttrib & 0x10) ? 0L : cpb.hFileInfo.ioFlLgLen,
+             (char *)&cpb.hFileInfo.ioFlFndrInfo.fdType);
+        if (strcmp((char *)buf, "temoin-64k.txt") == 0)
+            found = 1;
+    }
+    check(found && err == fnfErr, "volume smb : enumeration de la racine", err);
+
+    err = cat_by_name(vref, 0, "temoin:Dossier-200", &cpb);
+    line("volume smb : Dossier-200 err=%d valence=%d", err, cpb.dirInfo.ioDrNmFls);
+    check(err == noErr && (cpb.dirInfo.ioFlAttrib & 0x10) && cpb.dirInfo.ioDrNmFls == 200,
+          "volume smb : dossier de 200 entrees", err);
+
+    t0 = TickCount();
+    err = open_path(vref, "temoin:temoin-64k.txt", 0, fsRdPerm, &ref);
+    while (err == noErr) {
+        n = sizeof(buf);
+        err = FSRead(ref, &n, buf);
+        crc = cksum_update(crc, buf, n);
+        total += n;
+    }
+    crc = cksum_final(crc, (unsigned long)total);
+    t0 = TickCount() - t0;
+    line("volume smb : lecture temoin-64k.txt %ld octets en %ld ticks, cksum %lu, fin %d", total,
+         t0, crc, err);
+    check(err == eofErr && total == 65536 && crc == 1434117245UL,
+          "volume smb : lecture par le File Manager (cksum)", err);
+    if (ref != 0) {
+        long one = 1;
+
+        err = FSWrite(ref, &one, buf);
+        check(err == wrPermErr || err == wPrErr, "volume smb : ecriture refusee", err);
+        FSClose(ref);
+    }
+
+    {
+        const MambaSmbStats *st = smb_stats();
+
+        if (st != NULL)
+            line("volume smb : %lu appels, %lu requetes SMB, %lu octets, attente max %lu ticks, "
+                 "pile %lu/%lu, arene pic %lu/%lu, noms ecartes %lu, debordements %lu",
+                 (unsigned long)st->calls, (unsigned long)st->requests, (unsigned long)st->bytes,
+                 (unsigned long)st->max_ticks, (unsigned long)st->stack_used,
+                 (unsigned long)st->stack_size, (unsigned long)st->arena_peak,
+                 (unsigned long)st->arena_size, (unsigned long)st->skipped,
+                 (unsigned long)st->overflows);
+        check(st != NULL && st->stack_used < st->stack_size, "volume smb : pile privee suffisante",
+              noErr);
+    }
+
+    /* Démontage : refusé fichier ouvert, puis accepté ; le volume sort de la
+     * VCB queue, et l'uninstall des essais M1 peut ensuite retirer le drive. */
+    err = open_path(vref, "temoin:Lisez-moi.txt", 0, fsRdPerm, &ref);
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioVRefNum = vref;
+    n = PBUnmountVol((ParmBlkPtr)&hpb);
+    check(err == noErr && n == fBsyErr, "volume smb : demontage refuse fichier ouvert", (OSErr)n);
+    if (err == noErr)
+        FSClose(ref);
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioVRefNum = vref;
+    err = PBUnmountVol((ParmBlkPtr)&hpb);
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.volumeParam.ioVRefNum = vref;
+    check(err == noErr && PBHGetVInfoSync(&hpb) == nsvErr, "volume smb : demontage", err);
+}
+
 /* Connexion du client SMB résident (MambaTrace) par Control kMambaCsConnect
  * du driver .Mamba : libsmb2 tourne dans l'extension, sur sa pile privée. */
-static void smb_resident(uint32_t host, uint16_t port)
+static void smb_resident(uint32_t host, uint16_t port, int probes)
 {
     static MambaConnect c;
     CntrlParam cp;
@@ -1666,6 +1796,31 @@ static void smb_resident(uint32_t host, uint16_t port)
          (long)c.result, (long)c.ticks, c.password[0] == 0);
     check(err == noErr && c.result == 0 && c.password[0] == 0,
           "resident : libsmb2 dans l'extension, connexion au partage", err);
+    line("resident : montage du volume SMB err=%d", c.mount);
+    check(c.mount == noErr, "resident : volume SMB monte", c.mount);
+    if (c.mount == noErr && probes)
+        smb_volume_probes();
+}
+
+/* Mode connexion, pour les essais dans le vrai Finder : le fichier « Mamba
+ * Connexion » du System Folder fait de MambaTest un simple déclencheur, à la
+ * manière du Chooser : connexion et montage du volume SMB, puis retour au
+ * Finder, qui affiche le volume. */
+static int connect_only(void)
+{
+    uint32_t host;
+    uint16_t base, smb_port;
+    short ref;
+
+    if (open_sys("\pMamba Connexion", &ref) != noErr)
+        return 0;
+    FSClose(ref);
+    line("mode connexion : volume SMB laisse monte pour le Finder");
+    if (read_host(&host, &base, &smb_port) && smb_port != 0)
+        smb_resident(host, smb_port, 0);
+    else
+        line("mode connexion : pas de serveur SMB dans « Mamba Reseau »");
+    return 1;
 }
 
 /* Transport MacTCP asynchrone (MambaNet) contre les serveurs de
@@ -1848,7 +2003,7 @@ static void tcp_probes(void)
     if (smb_port != 0)
         smb_session(host, smb_port);
     if (smb_port != 0)
-        smb_resident(host, smb_port);
+        smb_resident(host, smb_port, 1);
 }
 
 int main(void)
@@ -1862,13 +2017,18 @@ int main(void)
         gOut = 0;
 
     line("MAMBA-DEBUT MambaTest 0.1");
+    if (connect_only()) {
+        line("MAMBA-FIN");
+        return 0;                                           /* ExitToShell : retour au Finder */
+    }
     report_environment();
     report_volumes();
     report_drives();
     report_drivers();
-    probes();
+    /* Réseau d'abord : les essais M1 finissent par l'uninstall de MambaTrace. */
     net_probes();
     tcp_probes();
+    probes();
     line("bilan total %d controles, %d echecs", gChecks, gFailures);
     line("MAMBA-FIN");
 

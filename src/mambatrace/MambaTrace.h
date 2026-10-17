@@ -34,11 +34,29 @@ typedef struct MambaConnect {
     char user[32];
     char password[64];
     int32_t result;
-    int32_t ticks;     /* durée de la connexion */
+    int32_t ticks;     /* durée de la connexion et du montage */
+    int16_t mount;     /* résultat du MountVol du volume SMB */
 } MambaConnect;
 
 /* Status du driver .Mamba : csParam reçoit l'adresse du journal. */
 #define kMambaCsTraceLog 128
+
+/* Status du driver .Mamba : csParam reçoit l'adresse des statistiques du
+ * client SMB résident, mises à jour par l'appel (haut de pile, arène). */
+#define kMambaCsSmbStats 129
+
+typedef struct MambaSmbStats {
+    uint32_t calls;       /* requêtes du File Manager servies */
+    uint32_t requests;    /* requêtes SMB */
+    uint32_t bytes;       /* octets lus */
+    uint32_t skipped;     /* noms non représentables en MacRoman */
+    uint32_t overflows;   /* listes de dossier refusées, table pleine */
+    uint32_t max_ticks;   /* plus longue requête servie dans le hook */
+    uint32_t stack_used;  /* pile privée touchée, en octets */
+    uint32_t stack_size;
+    uint32_t arena_peak;  /* arène de libsmb2 */
+    uint32_t arena_size;
+} MambaSmbStats;
 
 typedef struct MambaTraceEntry {
     uint16_t seq;

@@ -643,6 +643,11 @@ static void nodes_init(void)
     }
 }
 
+const unsigned char *mamba_desktop_rsrc(void)
+{
+    return kDesktopRsrc;
+}
+
 static unsigned char generated_byte(uint8_t content, int32_t i)
 {
     switch (content) {
@@ -1696,6 +1701,16 @@ int mamba_hook_c(long d0, char *pb, long d1, long ret, long *result, char *a3)
         record(d0, pb, ret, 1);
         return 0;
     }
+    {
+        short r;
+
+        /* Volume servi par SMB (MambaSMB.c), ou MountVol sur son drive. */
+        if (mamba_smb_handles(d0, pb, d1, &r)) {
+            record(d0, pb, ret, r);
+            *result = r;
+            return 1;
+        }
+    }
     /* MountVol sur notre drive : FindDrive a vu dQFSID non nul. */
     if (d0 == kExtFSErr && (trap & 0xFF) == kMountVolTrap && rd16(pb + 22) == gDriveNum) {
         if (!gMounted)
@@ -1798,11 +1813,11 @@ static struct {
 } gMediaIcon;
 
 /*
- * Uninstall : refusé tant que le volume est monté ou qu'un CmdDone est
- * en attente ; hors attente, la VBL task n'est pas installée. Le drive sort
- * de la drive queue. Unhook (ancienne valeur rendue à ToExtFS) seulement si
- * MambaTrace est en tête de chaîne, comme le NetBoot AppleTalk de la ROM
- * (BootUtils.a) ; sinon le hook suivant garde notre adresse et MambaTrace
+ * Uninstall : refusé tant qu'un volume (en mémoire ou SMB) est monté ou
+ * qu'un CmdDone est en attente ; hors attente, la VBL task n'est pas
+ * installée. Les deux drives sortent de la drive queue. Unhook (ancienne
+ * valeur rendue à ToExtFS) seulement si MambaTrace est en tête de chaîne,
+ * comme le NetBoot AppleTalk de la ROM (BootUtils.a) ; sinon le hook suivant garde notre adresse et MambaTrace
  * transmet désormais tout. Code et données restent résidents : un hook
  * chaîné au-dessus peut encore nous appeler.
  */
@@ -1810,11 +1825,12 @@ static short uninstall(char *pb)
 {
     int unhooked = 0;
 
-    if (gMounted || gPending)
+    if (gMounted || gPending || mamba_smb_mounted())
         return fBsyErr;
     if (!gUninstalled) {
         gUninstalled = 1;
         Dequeue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
+        mamba_smb_uninstall();
     }
     if (*(volatile long *)kToExtFS == (long)mamba_hook) {
         *(volatile long *)kToExtFS = mamba_old_hook;
@@ -1828,6 +1844,10 @@ int mamba_drvr_status(char *pb)
 {
     if (rd16(pb + 26) == kMambaCsTraceLog) {                /* csCode */
         wr32(pb + 28, (int32_t)&gLog);                      /* csParam */
+        return noErr;
+    }
+    if (rd16(pb + 26) == kMambaCsSmbStats) {
+        wr32(pb + 28, (int32_t)mamba_smb_stats());
         return noErr;
     }
     return statusErr;
@@ -1925,6 +1945,8 @@ void _start(void)
     gDrive.q.dQFSID = kMambaFSID;
     gLog.drive = gDriveNum;
     Enqueue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
+    /* Drive du volume SMB, monté après la connexion (Control kMambaCsConnect). */
+    mamba_smb_setup(first_free_drive(), gDrive.q.dQRefNum);
     mamba_old_hook = *(volatile long *)kToExtFS;
     gLog.old_hook = mamba_old_hook;
     /* VBL task préparée, installée seulement pendant une attente : une tâche

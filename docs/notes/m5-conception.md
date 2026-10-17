@@ -1,6 +1,6 @@
 # M5 : où et quand faire tourner le client SMB
 
-Note de décision, 17 octobre 2026. Statut : **proposé**, à trancher par les expériences E1 à E3 ci-dessous.
+Note de décision, 17 octobre 2026. Statut : **option C retenue**, exécutée en émulation par les expériences E1 à E3 ci-dessous ; le passage à B reste conditionné aux critères de fin de note.
 
 ## Problème
 
@@ -49,5 +49,50 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - Le `Control` 129 du driver `.Mamba`, appelé par MambaTest, connecte l'extension au partage témoin (NTLMSSP) en 840 ticks, sur la pile privée ; le mot de passe est effacé de la structure.
     - **Piège constaté** : sur la pile privée, logée dans le system heap, le « stack sniffer » de la VBL (`VerticalRetraceMgr.a`) arrête le Mac sur « stack collision with heap » (`dsStknHeap`), car la pile est sous `ApplZone->bkLim`. Comme le SCSI Manager 4.3 d'Apple, on garde `StkLowPt` et on le met à zéro le temps du travail sur la pile privée.
 - **E3, volume SMB.** Second volume, servi par SMB : énumération de la racine, `Open` et `Read` de `temoin-64k.txt` par MambaTest, puis affichage et ouverture par le Finder. Mesurer la plus longue attente dans le hook et la pile utilisée.
+  - **Résultat, 17 octobre 2026**, en émulation (Snow, Plus et SE/30, System 6.0.8, révision de base 3d1196f plus ce changement). Rien n'a été exécuté sur matériel, ni sous 6.0.7 ou 7.0.1 : le banc réseau n'a qu'une image 6.0.8.
+  - **Volume** ([MambaSMB.c](../../src/mambatrace/MambaSMB.c)). Après la connexion (`Control` 129), MambaTrace monte un second volume sur son propre drive (dQFSID `'MM'`) :
+    - `vRefNum` -78, signature `$4244`, verrouillé (`vcbAtrb` `$8080`), nommé d'après le partage ;
+    - le hook lui passe `MountVol` sur ce drive et toute requête dont `ReqstVol` désigne son VCB ;
+    - servis : `GetCatInfo`, `GetFileInfo`, `Open`, `OpenRF`, `Read`, `GetEOF`, `GetFPos`, `SetFPos`, `Close`, `GetVolInfo`, `UnmountVol`, `OpenWD` de la racine ;
+    - toute écriture rend `wPrErr`.
+  - **Nœuds** :
+    - une table de 512 nœuds, dossiers listés à la demande par `smb2_opendir` ;
+    - noms UTF-8 vers MacRoman (ASCII et Latin-1). Un nom avec `:` ou de plus de 31 octets est écarté et compté, pas tronqué ;
+    - le nom UTF-8 n'est gardé, dans l'arène, que s'il diffère du nom MacRoman ;
+    - table ou arène pleine : la liste partielle est retirée et le dossier rend `memFullErr`, plutôt qu'une valence fausse ;
+    - type et créateur d'après l'extension (`.txt` → `TEXT`/`ttxt`), en attendant `AFP_AfpInfo` ;
+    - le fichier `Desktop` exigé par le Finder sur un volume verrouillé est synthétisé.
+  - **MambaTest** (`scripts/banc-reseau.sh`) : 74 contrôles sur 74, sur Plus comme sur SE/30. On y vérifie :
+    - l'énumération de la racine, et la valence 200 de `Dossier-200` ;
+    - la lecture de `temoin-64k.txt` par `FSRead` (blocs de 4 Ko), `cksum` 1434117245 ;
+    - le refus d'écriture ;
+    - le démontage, refusé tant qu'un fichier est ouvert ;
+    - le refus de l'uninstall tant que le volume est monté.
+  - **Les essais réseau passent désormais avant ceux du volume en mémoire**, qui finissent par l'uninstall. L'uninstall retire aussi le drive SMB.
+  - **Finder réel.** `MAMBA_FINDER=1 scripts/banc-reseau.sh` garde le vrai Finder et place MambaTest à la racine, en mode connexion seule (fichier « Mamba Connexion », à la manière du Chooser). Un double-clic sur MambaTest connecte et monte, puis rend la main au Finder ; l'icône « temoin » apparaît sur le bureau. On constate ensuite :
+    - la fenêtre du volume : cadenas, 3 éléments, icônes TeachText ;
+    - `Dossier-200` ouvert avec ses 200 éléments ;
+    - `Lisez-moi.txt` ouvert par double-clic. Le Finder, puis TeachText 1.2, préviennent que le document est verrouillé, puis TeachText affiche « Fichier temoin Mamba. ».
+
+    Commande du dernier essai :
+    ```
+    MAMBA_APPLICATIONS=build/snow/applications/TeachText-1.2.bin MAMBA_FINDER=1 MAMBA_SECONDS=205 scripts/banc-reseau.sh --double-click 472,52,26000 --double-click 112,105,32000 --double-click 472,170,75000 --double-click 255,128,125000 --click 113,167,165000 --click 149,219,185000 --screenshot-at 203000
+    ```
+  - **Mesures**, par le `Status` 129 du driver `.Mamba`, après les essais de MambaTest :
+
+    | | Plus | SE/30 |
+    | --- | ---: | ---: |
+    | Pile privée touchée (sur 32 Ko) | 5 676 o | 5 756 o |
+    | Plus longue requête dans le hook | 1 122 ticks | 568 ticks |
+    | Lecture de 64 Ko par `FSRead` | 4 180 ticks | 1 926 ticks |
+    | Pic de l'arène de libsmb2 (sur 128 Ko) | 110 972 o | 110 972 o |
+
+    Les durées sont celles de Snow, faussées par son NAT ([libsmb2 sur MacTCP](libsmb2-mactcp.md#durées--ce-que-snow-fausse)) ; elles ne valent que pour comparer. La plus longue requête est le listage de `Dossier-200`. La lecture par `FSRead` coûte une requête SMB par bloc de 4 Ko : il manque une lecture anticipée.
+  - **Limites constatées** :
+    - **arène** : le pic vient du listage de 200 entrées, que libsmb2 garde entier en mémoire jusqu'à `smb2_closedir`. Un dossier de quelques centaines d'entrées de plus épuiserait les 128 Ko : il faudra un listage par morceaux, ou une arène plus grande mesurée sur le system heap ;
+    - **CmdDone différé** : le contrôle « remise en FSQueue » dépend de l'instant du réveil de la VBL task par rapport aux appels de MambaTest. Il a échoué une fois sur cinq passages, une fois MacTCP actif ;
+    - **pas encore faits** : WDCB de sous-dossier (`OpenWD` hors racine rend `dirNFErr`), resource forks, Finder Info serveur, perte réseau, déconnexion au démontage. Une taille de plus de 2 Go est encore ramenée à `$7FFFFFFF` ;
+    - la capacité affichée (32 Mo) vient de valeurs fixes du VCB, pas du serveur.
+  - **`sysz`** porté à 512 Ko pour le code du volume SMB et sa table de nœuds.
 
 **Critères pour passer à B** : si une requête synchrone tient le File Manager trop longtemps (attente de plusieurs secondes visible dans le Finder), ou si les appels asynchrones des applications choisies l'exigent.

@@ -258,6 +258,12 @@ Exécuté en émulation le 17 octobre 2026 : sous-module épinglé, adaptateur s
 
 **Acceptation :** ouverture réelle d'un document situé sur le partage SMB, sous 6.0.7, depuis une application tierce. Documenter les limites de métadonnées et les serveurs testés ; ne pas généraliser à tous les NAS.
 
+État au 17 octobre 2026, **exécuté en émulation** sous 6.0.8 contre Samba 4.19 ([E3](notes/m5-conception.md#expériences)) :
+- volume SMB en lecture seule monté, énumération et lecture vérifiées par MambaTest ;
+- `Lisez-moi.txt` ouvert par TeachText depuis le vrai Finder.
+
+Aucune case n'est cochée : il manque encore les sous-dossiers par WDCB, les forks et Finder Info, la perte réseau, et l'essai sous 6.0.7.
+
 ### M6 — Écriture et métadonnées
 
 - [ ] Choisir et documenter les représentations supportées : AppleDouble et/ou flux nommés, avec matrice serveur.

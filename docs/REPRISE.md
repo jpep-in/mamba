@@ -47,6 +47,13 @@ Fait aussi : écriture sur le volume en mémoire. Création, écriture, EOF, ren
 
 1. **Transport MacTCP (M3)** : MacTCP sous Snow sur DaynaPORT, échange TCP avec le Samba témoin.
    Fait le 17 octobre 2026, en émulation (Plus, 6.0.8) : driver DaynaPORT SCSI/Link 1.2.2 installé, AppleTalk sur EtherTalk par la PRAM, MacTCP configuré ; écho TCP vers l'hôte et **SMB2 NEGOTIATE accepté par le Samba témoin** (dialecte 2.1), sans libsmb2. Procédure, pièges et limites : [MacTCP sous Snow](notes/mactcp-snow.md). Depuis : transport asynchrone `src/mactcp/MambaNet.c` (routine de fin, délais, abandon) et banc automatique `scripts/banc-reseau.sh` ; 58 contrôles sur Plus et SE/30. Puis M4 : libsmb2 en sous-module `external/libsmb2` (4cce769), adaptateur sockets `src/mactcp/MambaSocket.c`, correctif gros-boutiste `patches/libsmb2/` ; **session SMB complète depuis MambaTest** (NTLMSSP, énumération, lecture de 64 Ko vérifiée), 64 contrôles sur Plus et SE/30 ([détail](notes/libsmb2-mactcp.md)). Les durées réseau sous Snow sont faussées par le NAT et l'accélération ; suite : M5, le volume Mamba servi par SMB.
+   Puis M5, option C ([conception](notes/m5-conception.md)) : libsmb2 dans l'extension, sur une pile privée et une arène du system heap, connectée par le `Control` 129 du driver `.Mamba`. **Volume SMB « temoin » monté, affiché et ouvert par le vrai Finder ; `Lisez-moi.txt` lu par TeachText.** MambaTest : 74 contrôles sur Plus et SE/30, sous 6.0.8 seulement (`MAMBA_FINDER=1 scripts/banc-reseau.sh` pour le Finder). Suite proposée :
+   - listage de dossier par morceaux, car l'arène atteint 108 Ko sur 128 pour 200 entrées ;
+   - lecture anticipée ;
+   - WDCB de sous-dossier ;
+   - `AFP_AfpInfo` et resource forks ;
+   - perte réseau et déconnexion ;
+   - image réseau 6.0.7, que demande l'acceptation de M5.
 2. **Coexistence avec un volume AFP monté** par AppleShare (Netatalk), quand le banc réseau sera prêt.
 
 Banc : `scripts/banc-snow.sh --finder` garde le vrai Finder ; `MAMBA_APPLICATIONS` installe des applications (par exemple `build/snow/applications/TeachText-1.2.bin`, extrait de l'image MacPack de l'utilisateur : `/Users/john/Mac Classic/macpack/MacPack-20240825-RC1/boot.dsk`, dossier `:Utilities:`, où d'autres logiciels sont disponibles) ; `--double-click X,Y,MS`, `--click`, `--keys MS,SÉQUENCE` et `--screenshot-at MS` pilotent et photographient ; `--dump-deref 3F2,-4,41D0` et `scripts/journal-mambatrace.py` lisent le journal de MambaTrace.

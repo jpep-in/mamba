@@ -8,7 +8,8 @@
 # Usage : scripts/banc-reseau.sh [options de snow-runner…]
 # Variables : MAMBA_MACHINE (Plus par défaut, ou SE30), MAMBA_RESEAU_IMAGE,
 # MAMBA_RESEAU_PRAM, MAMBA_HOTE_IP (adresse de l'hôte vue par le NAT de Snow),
-# MAMBA_SANS_SAMBA=1 pour ne pas démarrer Samba.
+# MAMBA_SANS_SAMBA=1 pour ne pas démarrer Samba, MAMBA_FINDER=1 pour un essai
+# dans le vrai Finder.
 # Prérequis hors Git (docs/notes/mactcp-snow.md) : build/snow/reseau/system608-reseau.hda,
 # build/snow/reseau/pram-reseau.bin, et pour la SE/30 build/snow/systemes/se30-video.rom.
 set -euo pipefail
@@ -61,9 +62,16 @@ if [ -n "$smb" ]; then
     chmod 600 "$ESSAI/compte.txt"
     export MAMBA_COMPTE="$ESSAI/compte.txt"
 fi
+# MAMBA_FINDER=1 : vrai Finder, MambaTest à la racine en mode connexion
+# (fichier « Mamba Connexion ») ; les clics viennent des options passées au banc.
+app="${REPO_ROOT}/build/retro68/MambaTest.bin"
+if [ "${MAMBA_FINDER:-0}" = 1 ]; then
+    export MAMBA_APPLICATIONS="$app${MAMBA_APPLICATIONS:+,$MAMBA_APPLICATIONS}" MAMBA_CONNEXION=1
+    app=--finder
+fi
 MAMBA_HOTE="$HOTE $BASE$smb" MAMBA_SYSTEM="$IMAGE" \
     MAMBA_EXTENSIONS="${REPO_ROOT}/build/retro68/MambaTrace.bin" MAMBA_SECONDS="${MAMBA_SECONDS:-180}" \
-    "${REPO_ROOT}/scripts/banc-snow.sh" "${REPO_ROOT}/build/retro68/MambaTest.bin" "${opts[@]}" "$@" || status=$?
+    "${REPO_ROOT}/scripts/banc-snow.sh" "$app" "${opts[@]}" "$@" || status=$?
 printf '\n--- serveurs de l'\''hôte ---\n'
 cat "$ESSAI/serveurs.log"
 [ -f "$ESSAI/relais.log" ] && { printf -- '--- relais ---\n'; cat "$ESSAI/relais.log"; }

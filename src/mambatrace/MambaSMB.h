@@ -15,7 +15,28 @@
  * (stack octets) ; 0 en cas d'échec. Au démarrage seulement. */
 int mamba_smb_init(long arena, long stack);
 
-/* Connexion au partage (Control kMambaCsConnect), depuis une application. */
+/* Connexion au partage (Control kMambaCsConnect), depuis une application,
+ * puis montage du volume SMB sur son drive. */
 short mamba_smb_connect(MambaConnect *c);
+
+/* Inscrit le drive du volume SMB (dQFSID 'MM', driver .Mamba). */
+void mamba_smb_setup(short drive, short drvr_refnum);
+short mamba_smb_drive(void);
+
+/* Volume SMB monté ? Uninstall : retire son drive de la drive queue. */
+int mamba_smb_mounted(void);
+void mamba_smb_uninstall(void);
+
+/* Appelé par le hook : 1 si la requête concerne le volume SMB (ou son
+ * MountVol), *result reçoit alors la réponse. */
+int mamba_smb_handles(long d0, char *pb, long d1, short *result);
+
+/* Statistiques (Status kMambaCsSmbStats) ; le haut de pile est mesuré par
+ * l'appel, en cherchant le motif posé à l'initialisation. */
+const MambaSmbStats *mamba_smb_stats(void);
+
+/* Resource fork du Desktop synthétisé (MambaTrace.c). */
+enum { kMambaDesktopRsrcSize = 322 };
+const unsigned char *mamba_desktop_rsrc(void);
 
 #endif
