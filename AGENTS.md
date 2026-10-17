@@ -7,7 +7,8 @@
 - Client SMB2/3 natif pour Macintosh classique, en C avec Retro68/CMake. Le système Apple reste en place.
 - Cibles initiales : Mac Plus 68000 à 8 MHz et SE/30, sous **System 6.0.8**, système de base du banc ; 6.0.7 et 7.0.1 sont essayés régulièrement (`scripts/snow-matrix.sh`). System 7 viendra ensuite ; le LC475 n'est pas une cible System 6.
 - Priorités : intégrité des données et du système > compatibilité System 6 > réactivité et mémoire > fonctionnalités > style moderne.
-- Suivre [le brief](Mamba_Codex_Brief.md) et [la planification](docs/ROADMAP.md). Valider M0, puis le volume virtuel M1, avant le portage SMB.
+- Suivre [le brief](Mamba_Codex_Brief.md) et la [roadmap](docs/fr/project/roadmap.md), seule à faire foi pour l'avancement ; l'étude initiale des pistes reste dans [docs/ROADMAP.md](docs/ROADMAP.md). Valider M0, puis le volume virtuel M1, avant le portage SMB.
+- Documentation : [index](docs/fr/README.md), arborescences parallèles `docs/fr/` et `docs/en/` aux mêmes chemins ; toute page modifiée l'est dans les deux langues, dans le même changement. Une case de la roadmap se coche dans les deux versions, avec sa preuve. La règle « où vit chaque information » de l'index s'applique : mesure → note datée, décision → page des décisions, fonctionnement → page technique, avancement → roadmap.
 - Pour reprendre le travail : état, acquis, prochaine étape et prérequis du poste dans [docs/REPRISE.md](docs/REPRISE.md). Le mettre à jour à la fin de chaque étape significative.
 - Le livrable visé est un véritable volume Finder. Une fenêtre de diagnostic ou un disque HFS contenant l'application ne prouve pas le montage d'un système de fichiers Mamba.
 

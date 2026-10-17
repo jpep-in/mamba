@@ -176,21 +176,11 @@ Contraintes valables quelle que soit l'implémentation : le client SMB ne s'exé
 
 La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. Conséquences pour l'adaptation : ramener `SMB2_MAX_VECTORS` à une valeur basse, énumérer les dossiers en flux par l'API bas niveau plutôt que par `smb2_opendir`, appeler `smb2_set_sign()` pour signer (annoncer `SIGNING_REQUIRED` ne suffit pas). Restent les sessions contre macOS et un NAS, puis la mesure des correctifs. Procédure et résultats : [experiments/libsmb2](../experiments/libsmb2/README.md).
 
-## 6. Jalons et critères d'acceptation
+## 6. Jalons : constats par jalon
+
+Les cases à cocher et les critères d'acceptation ont quitté cette page le 18 octobre 2026 : ils vivent dans la [roadmap](fr/project/roadmap.md) ([English](en/project/roadmap.md)), seule à faire foi pour l'avancement. Restent ici, en attendant leur répartition en notes datées, les constats rédigés au fil des jalons.
 
 ### M0 — Infrastructure et faisabilité
-
-- [x] Lire le brief et adapter les consignes Shufflepuck dans `AGENTS.md`.
-- [x] Auditer les fichiers de build, ressources et scripts de test pertinents de Shufflepuck, sans modification.
-- [x] Vérifier l'existence du dépôt et des outils locaux ; consigner leurs versions réelles.
-- [x] Établir cette planification avec sources et inconnues.
-- [ ] Créer un squelette minimal C/Retro68/CMake, README et exclusions des produits générés.
-- [ ] Configurer puis compiler une application de diagnostic Toolbox : fenêtre minimale, version système/machine/mémoire avec API compatible, fermeture propre ; aucun hook installé.
-- [ ] Produire et inspecter application, ressources et disque ; lancer sous Mac Plus/System 6.0.7, puis SE/30 si disponible.
-- [ ] Documenter le banc : ROM et système détenus localement, modèle émulé, RAM, version d'émulateur et transfert matériel.
-- [ ] Établir une note d'interface externe System 6 sourcée, y compris ABI, montage et chaînage ; lister ce qui exige encore le prototype M1. [Note ouverte](notes/interface-externe-system6.md) ; le chemin des volumes à `vcbFSID` non nul reste à observer.
-
-**Acceptation :** configuration/build reproductibles avec commandes et sorties conservées, diagnostic démarré sous System 6 (base 6.0.8), méthode de déploiement décrite, hypothèse de montage suffisamment précise pour coder M1.
 
 **Banc retenu : Snow v1.5.0**, piloté sans fenêtre par [snow-runner](../tools/snow-runner/README.md), un exécutant fondé sur `snow_core`. Raisons : Plus, SE et SE/30 émulés au niveau matériel, erreurs d'adresse du 68000 émulées (absentes, d'après ses sources, de Mini vMac), carte DaynaPORT en NAT avec capture pcap, port série lisible par l'hôte, historique des traps, breakpoints et sauvegardes d'état. Constaté le 16 octobre 2026 : ROM Plus v3 et System 6.0.8 démarrent jusqu'au Finder sans intervention, environ 9 fois plus vite qu'un Plus réel. Restent à établir : System 6.0.7, SE/30, RAM émulée, sortie de l'application de test par le port série, MacTCP sur DaynaPORT et transfert vers le matériel. Mini vMac reste un secours sans réseau ; QEMU `q800` est réservé aux essais System 7.
 
@@ -198,71 +188,23 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 
 ### M1 — VirtualFS sans réseau
 
-- [ ] Développer la plus petite installation réversible du gestionnaire et de ses données résidentes.
-- [ ] Monter un volume `Mamba` avec un fichier texte témoin et des métadonnées cohérentes.
-- [ ] Assurer énumération, ouverture, lecture, EOF, fermeture ; refuser explicitement l'écriture.
-- [ ] Ouvrir le témoin depuis une application classique via les services normaux du système.
-- [ ] Tester démontage, montage répété, fichier ouvert, mémoire insuffisante et coexistence AppleShare.
-
 **Exécuté en émulation le 16 octobre 2026** (Snow, Plus, image « 6.0.8 » annoncée `$0607`) : montage du volume « Mamba » sur un drive à `dQFSID` non nul, énumération, ouverture, lecture, EOF, fermeture, refus d'écriture et démontage, 15 contrôles de MambaTest, puis volume affiché et ouvert par le vrai Finder et « Lisez-moi » lu par TeachText 1.2 ([détail](notes/interface-externe-system6.md#finder-réel)). Ensuite : uninstall refusé tant que le volume est monté, uninstall avec unhook en tête de chaîne ou sans unhook sous un autre hook, requête étrangère transmise, avec et sans AppleShare, 21 contrôles ([détail](notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)). Restent montage répété, mémoire insuffisante, un volume AFP monté en même temps et le matériel. Le 16 octobre 2026, la même série passe sur Plus et SE/30 sous 6.0.8, 6.0.7 et 7.0.1, 36 contrôles ([détail](notes/interface-externe-system6.md#autres-systèmes-et-se30)).
-
-**Acceptation :** volume réellement visible et lisible sous **System 6** (base 6.0.8, voir [critère de système](#critère-de-système)), appels tracés et cycle de vie compris. Volumes locaux intacts après les scénarios. C'est le premier verrou de faisabilité ; aucune intégration libsmb2 avant son franchissement.
 
 ### M2 — Contrat File Manager et stabilité
 
-- [ ] Étendre à une arborescence témoin et aux opérations nécessaires aux applications choisies.
-- [ ] Vérifier références de volumes/fichiers, working directories, catalogue, recherche, positions et erreurs.
-
 Exécuté en émulation le 16 octobre 2026 : arborescence témoin à deux niveaux, WDCB, chemins, noms MacRoman, fichier de 8 Mo, 33 contrôles et navigation dans le Finder ([détail](notes/interface-externe-system6.md#arborescence-et-noms)). Les cases restent ouvertes : applications choisies, recherche, fichiers ouverts depuis un sous-dossier par une application tierce. Écriture étudiée sur le volume en mémoire le même jour : contrat des opérations de modification, 51 contrôles, copie, lancement et enregistrement par le vrai Finder et TeachText ([détail](notes/interface-externe-system6.md#écriture-sur-le-volume-en-mémoire)) ; la validation SMB de l'écriture reste en M6.
-- [ ] Tester les chemins synchrones/asynchrones effectivement supportés et leur complétion unique.
-- [ ] Mesurer mémoire résidente, pile, coût des lectures et croissance après montages répétés.
-- [ ] Injecter erreurs et délais artificiels pour préparer la future liaison réseau.
 
 Exécuté en émulation le 16 octobre 2026 : un `Read` asynchrone terminé 31 ticks plus tard par un CmdDone différé, completion routine appelée une fois ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)). Depuis, l'attente sort le parameter block de la FSQueue et libère `FSBusy`, comme AppleShare : les volumes locaux sont servis pendant l'attente (2 à 3 ticks) ; au réveil, le parameter block revient en tête ou en queue de FSQueue ; 36 contrôles. La case reste ouverte : autres appels et annulation.
 
-**Acceptation :** document lu par une application tierce, erreurs attendues, absence de fuite croissante et aucune altération locale. La stratégie pour faire progresser une requête lente est démontrée avant le couplage SMB.
-
 ### M3 — Transport MacTCP
-
-- [ ] Résoudre les interfaces SDK, ouvrir le driver et gérer le cycle création/ouverture/envoi/réception/fermeture/libération.
-- [ ] Commencer par IPv4 et une adresse/port saisis manuellement, contre un serveur d'écho contrôlé.
-- [ ] Gérer lecture partielle, déconnexion, hôte muet, annulation, expiration et libération après erreur.
-- [ ] Mesurer la réactivité pendant une opération, puis sans trafic ; aucune attente active non bornée.
-- [ ] Exécuter sur SE/30 ; exécuter sur Plus avec le chemin MacIP si disponible, sinon marquer cette ligne non testée.
 
 Exécuté en émulation le 17 octobre 2026 (Snow, Plus, 6.0.8, DaynaPORT SCSI/Link 1.2.2, MacTCP 2.0.6) : cycle création, ouverture, envoi, réception, fermeture et libération par un en-tête MacTCP propre à Mamba ; écho comparé à l'octet près ; SMB2 NEGOTIATE accepté par le Samba témoin ([détail](notes/mactcp-snow.md)). Ensuite, transport asynchrone avec délais, abandon, lectures partielles, coupure et refus, sur Plus et SE/30, 58 contrôles. Les cases restent ouvertes jusqu'à la validation sur matériel ; la réactivité pendant une opération n'est mesurée que dans l'application de test.
 
-**Acceptation :** échange TCP reproductible et comparaison exacte des octets, délais et nettoyage vérifiés, transport utilisable indépendamment du File Manager.
-
 ### M4 — Portage minimal de libsmb2
-
-- [ ] Intégrer libsmb2 comme sous-module `external/libsmb2` épinglé sur un SHA, modifications dans `patches/libsmb2/` ; inventorier licences et dépendances, choisir les éléments strictement nécessaires au client.
-- [ ] Implémenter l'adaptateur MacTCP des dix fonctions de transport et le bloc de libsmb2 retenus par la [décision libsmb2](#sonde-libsmb2-et-décision) ; documenter les écarts amont.
-- [ ] Corriger les lectures UTF-16 non alignées ; vérifier le refus propre d'un décalage impair envoyé par un serveur.
-- [ ] Traiter allocations, temps, encodages, arithmétique 64 bits, alignement et limites des tampons.
-- [ ] Connecter un partage connu : négociation, authentification, liste d'un dossier et lecture d'un fichier témoin.
-- [ ] Tester signature et, selon le serveur, chiffrement ; mesurer taille, pic mémoire, pile, CPU et latence sur 68000/68030.
-- [ ] Ajouter l'énumération des partages après la lecture connue ; conserver la saisie manuelle comme chemin utilisable.
 
 Exécuté en émulation le 17 octobre 2026 : sous-module épinglé, adaptateur sockets sur MacTCP asynchrone, correctif gros-boutiste ; session SMB 2.1 complète (NTLMSSP, énumération, lecture de 64 Ko vérifiée) depuis MambaTest, sur Plus et SE/30 ([détail](notes/libsmb2-mactcp.md)). Restent : code résident, mémoire bornée, 3.x et signature, matériel.
 
-**Acceptation :** l'application de test lit exactement un fichier sur un serveur contemporain avec politique identifiée. Aucun succès annoncé sur la seule compilation. Si mémoire ou CPU sont prohibitifs, documenter les mesures avant de poursuivre.
-
 ### M5 — Volume SMB en lecture seule
-
-- [ ] Relier le contrat File Manager stabilisé au client SMB, avec un nombre borné de requêtes et de buffers.
-- [ ] Mapper dossiers, références, EOF, erreurs distantes et permissions de lecture.
-- [ ] Lire les resource forks et Finder Info selon une représentation serveur documentée, dès que requis par les documents témoins.
-- [ ] Gérer perte réseau, démontage et références invalidées sans relancer silencieusement une opération ambiguë.
-- [ ] Vérifier absence d'écriture distante et ouvrir plusieurs types de documents depuis le Finder.
-
-**Acceptation :** ouverture réelle d'un document situé sur le partage SMB, sous System 6 (base 6.0.8, voir [critère de système](#critère-de-système)), depuis une application autre que Mamba, sur Plus et SE/30. Documenter les limites de métadonnées et les serveurs testés ; ne pas généraliser à tous les NAS.
-
-<a id="critère-de-système"></a>**Critère de système, révisé le 17 octobre 2026.** La base est 6.0.8, conformément à [AGENTS.md](../AGENTS.md).
-- 6.0.7 n'est plus une condition d'acceptation distincte. Constaté : sur l'image « 6.0.8 », `SysEnvirons` annonce `$0607`. 6.0.8 ne changerait que l'impression ; c'est une hypothèse, non vérifiée dans les sources Apple. Les essais M1 donnent les mêmes résultats sous 6.0.7 et 6.0.8.
-- 6.0.7 et 7.0.1 restent des contrôles réguliers de non-régression (`scripts/snow-matrix.sh`).
-- L'image réseau 6.0.7 n'est plus un prérequis de M5.
-- La validation sur matériel reste distincte de l'émulation.
 
 État au 17 octobre 2026, **exécuté en émulation** sous 6.0.8 contre Samba 4.19 ([E3](notes/m5-conception.md#expériences)) :
 - volume SMB en lecture seule monté, énumération et lecture vérifiées par MambaTest ;
@@ -272,36 +214,11 @@ Ensuite, toujours sous 6.0.8 : sous-dossiers par WDCB ; Finder Info et resource 
 
 Depuis : éviction des nœuds, déconnexion au démontage et perte réseau (E6, E7).
 
-Aucune case n'est cochée : il manque d'autres serveurs que Samba (et le repli AppleDouble), le traitement des noms, et la mesure du system heap sur un Plus de 4 Mo.
-
-### M6 — Écriture et métadonnées
-
-- [ ] Choisir et documenter les représentations supportées : AppleDouble et/ou flux nommés, avec matrice serveur.
-- [ ] Implémenter création, modification, renommage et suppression ; examiner les enregistrements par fichier temporaire et remplacement. Contrat File Manager déjà exercé sur le volume en mémoire de MambaTrace (M2), à reprendre côté SMB.
-- [ ] Définir flush, fermeture et résultat après perte réseau : aucune réussite avant le niveau de confirmation annoncé.
-- [ ] Tester coupures entre mise à jour du data fork, du resource fork et des métadonnées ; documenter les garanties réellement possibles.
-- [ ] Vérifier aller-retour exact des deux forks, type/creator, Finder Info et dates, plus noms MacRoman/Unicode et collisions.
-
-**Acceptation :** document Macintosh complet modifié puis rouvert avec comparaison des forks et métadonnées attendues ; scénarios d'échec sans corruption silencieuse. Utiliser des partages et copies de test.
+Puis mémoire mesurée sur un Plus de 4 Mo et profil de production (E8, E9).
 
 ### M7 — Chooser et découverte
 
-- [ ] Étudier les conventions du module Chooser compatible System 6, sans déplacer le cœur du client dans son interface.
-- [ ] Saisir serveur, partage et compte ; monter/démonter avec erreurs compréhensibles et sans secrets dans les journaux.
-- [ ] Étudier séparément résolution DNS, DNS-SD/Bonjour `_smb._tcp` et découverte des partages ; vérifier les possibilités multicast de la configuration MacTCP.
-- [ ] Proposé : balayage NBNS du sous-réseau, sans multicast, à la manière de `nbtscan`. Une requête *node status* en unicast UDP 137 vers chaque adresse, soit 254 paquets au plus, avec des délais bornés et une annulation possible. Retenir les machines qui annoncent le suffixe `<20>` (service de partage de fichiers), puis lister leurs partages par `srvsvc`. NBNS ne dépend pas de SMB1, contrairement au browser NetBIOS abandonné avec lui ; WS-Discovery et SSDP/UPnP exigent multicast, XML et n'annoncent pas directement SMB. À vérifier : réponse NBNS par défaut de Windows, de macOS (`netbiosd`) et du Samba témoin ; portée limitée au sous-réseau, rien au-delà d'une passerelle MacIP.
-
-**Acceptation :** montage depuis le Chooser sans outil de développement. La découverte automatique est facultative tant que la connexion manuelle est fiable.
-
-### M8 — Performances, compatibilité et installation
-
-- [ ] Profiler Mac Plus 8 MHz et SE/30 sur les chemins Ethernet/MacIP réellement disponibles.
-- [ ] Fixer les budgets à partir des mesures : résident, pic de travail, pile, taille de blocs, catalogue, durée d'une opération et coût au repos.
-- [ ] Optimiser les copies, allocations et échanges réseau seulement après identification des coûts dominants.
-- [ ] Tester System 7 dans un profil distinct et documenter les différences sans relever le minimum System 6.
-- [ ] Préparer installation, désinstallation et récupération après échec ; vérifier redémarrage avec AppleShare.
-
-**Acceptation :** essais prolongés sur matériel, mesures publiées avec leur configuration, install et uninstall reproductibles. Aucun engagement chiffré de débit ou de RAM avant mesure.
+**Découverte par NBNS, proposé.** Balayage du sous-réseau sans multicast, à la manière de `nbtscan` : une requête *node status* en unicast UDP 137 vers chaque adresse, soit 254 paquets au plus, avec des délais bornés et une annulation possible. Retenir les machines qui annoncent le suffixe `<20>` (service de partage de fichiers), puis lister leurs partages par `srvsvc`. NBNS ne dépend pas de SMB1, contrairement au browser NetBIOS abandonné avec lui ; WS-Discovery et SSDP/UPnP exigent multicast, XML et n'annoncent pas directement SMB. À vérifier : réponse NBNS par défaut de Windows, de macOS (`netbiosd`) et du Samba témoin ; portée limitée au sous-réseau, rien au-delà d'une passerelle MacIP.
 
 ## 7. Matrice de validation à constituer
 
@@ -321,7 +238,7 @@ Pour chaque résultat : date, commit et diff éventuel, commande exacte, options
 
 ## 8. Prochaine séquence concrète
 
-L'état courant et l'étape suivante détaillée sont tenus à jour dans [REPRISE.md](REPRISE.md).
+L'état courant et l'étape suivante détaillée sont tenus à jour dans [REPRISE.md](REPRISE.md) ; l'avancement par jalon, dans la [roadmap](fr/project/roadmap.md). La séquence ci-dessous est celle du 16 octobre 2026, conservée pour l'historique.
 
 1. Créer le squelette de diagnostic et ses presets, sans installer de hook.
 2. Exécuter configuration, compilation et vérification des produits ; noter les éventuels blocages de toolchain réels.

@@ -1,11 +1,11 @@
-# Sources d'étude clonées à la demande par scripts/fetch-reference.sh
+# Study sources cloned on demand by scripts/fetch-reference.sh
 /reference/
 
 .DS_Store
 
-# Produits de construction et de mesure
+# Build and measurement products
 /build/
 __pycache__/
 
-# Chemins propres au poste
+# Workstation-specific paths
 CMakeUserPresets.json
