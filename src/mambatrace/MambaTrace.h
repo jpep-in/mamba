@@ -14,7 +14,13 @@
 #include <stdint.h>
 
 #define kMambaTraceMagic 0x4D425452L /* 'MBTR' */
+/* Journal : 400 entrées pour le diagnostic, 32 dans le profil de production
+ * (MAMBA_PRODUCTION) ; la capacité réelle est dans l'en-tête (capacity). */
+#ifdef MAMBA_PRODUCTION
+#define kMambaTraceMax 32
+#else
 #define kMambaTraceMax 400
+#endif
 #define kMambaFSID 0x4D4D /* 'MM', dQFSID et vcbFSID */
 
 /* Control du driver .Mamba : uninstall de MambaTrace (volume unmounted). En
@@ -100,6 +106,8 @@ typedef struct MambaTraceLog {
     int32_t nodes;    /* table des nœuds (MambaNode), */
     int32_t next;     /* chaînage des blocs (int16_t par bloc) */
     int16_t smb_ready; /* arène et pile privée du client SMB réservées */
+    int16_t capacity; /* entrées du journal (kMambaTraceMax de l'extension) */
+    int16_t memory_volume; /* volume en mémoire présent (profil de diagnostic) */
     MambaTraceEntry entries[kMambaTraceMax];
 } MambaTraceLog;
 

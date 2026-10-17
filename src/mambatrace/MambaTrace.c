@@ -406,6 +406,20 @@ enum { kFinderInited = 0x0100 };
 /* frView : présentation de la fenêtre du dossier (valeur constatée sous Snow). */
 enum { kFinderIconView = 0x0100 };
 
+/* Profil de production (MAMBA_PRODUCTION) : sans le volume en mémoire, qui
+ * ne sert qu'au diagnostic, avec une pile privée et une arène réduites. Les
+ * branches gardées par kMemoryVolume disparaissent à la compilation, et
+ * --gc-sections retire le code qu'elles appelaient. */
+#ifdef MAMBA_PRODUCTION
+enum { kMemoryVolume = 0 };
+#define kSmbArena (112 * 1024L)        /* pic mesuré : 73 Ko avec AAPL, 98 Ko sans */
+#define kSmbStack (12 * 1024L)         /* 2,3 Ko utilisés (E5) */
+#else
+enum { kMemoryVolume = 1 };
+#define kSmbArena (128 * 1024L)
+#define kSmbStack (32 * 1024L)
+#endif
+
 enum { kMaxNodes = 48, kArenaBlocks = 128, kBlock = 512, kNoBlock = -1, kFirstFreeCNID = 100 };
 
 typedef struct MambaFork {
@@ -1734,14 +1748,15 @@ int mamba_hook_c(long d0, char *pb, long d1, long ret, long *result, char *a3)
         }
     }
     /* MountVol sur notre drive : FindDrive a vu dQFSID non nul. */
-    if (d0 == kExtFSErr && (trap & 0xFF) == kMountVolTrap && rd16(pb + 22) == gDriveNum) {
+    if (kMemoryVolume && d0 == kExtFSErr && (trap & 0xFF) == kMountVolTrap &&
+        rd16(pb + 22) == gDriveNum && gDriveNum != 0) {
         if (!gMounted)
             mount();
         record(d0, pb, ret, noErr);
         *result = noErr;
         return 1;
     }
-    if (targets_us()) {
+    if (kMemoryVolume && targets_us()) {
         gDeferNext = 0;
         *result = serve(d0, pb, d1, a3);
         record(d0, pb, ret, (short)*result);
@@ -1851,7 +1866,8 @@ static short uninstall(char *pb)
         return fBsyErr;
     if (!gUninstalled) {
         gUninstalled = 1;
-        Dequeue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
+        if (kMemoryVolume)
+            Dequeue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
         mamba_smb_uninstall();
     }
     if (*(volatile long *)kToExtFS == (long)mamba_hook) {
@@ -1975,24 +1991,30 @@ void _start(void)
     if (self != NULL)
         DetachResource(self);
     gLog.magic = kMambaTraceMagic;
-    /* Arène des forks modifiables, réservée pour toute la session. */
-    gArena = NewPtrSysClear((long)kArenaBlocks * kBlock);
-    if (gArena == NULL)
-        return;
-    arena_init();
-    nodes_init();
-    /* Client SMB : arène de libsmb2 (128 Ko) et pile privée (32 Ko). */
-    gLog.smb_ready = (int16_t)mamba_smb_init(128 * 1024L, 32 * 1024L);
-    gLog.arena = (int32_t)gArena;
-    gLog.nodes = (int32_t)gNodes;
-    gLog.next = (int32_t)gNext;
-    gDriveNum = first_free_drive();
-    gDrive.q.qType = 3; /* drvQType */
-    gDrive.q.dQDrive = gDriveNum;
+    gLog.capacity = kMambaTraceMax;
+    gLog.memory_volume = kMemoryVolume;
+    if (kMemoryVolume) {
+        /* Arène des forks modifiables, réservée pour toute la session. */
+        gArena = NewPtrSysClear((long)kArenaBlocks * kBlock);
+        if (gArena == NULL)
+            return;
+        arena_init();
+        nodes_init();
+        gLog.arena = (int32_t)gArena;
+        gLog.nodes = (int32_t)gNodes;
+        gLog.next = (int32_t)gNext;
+    }
+    /* Client SMB : arène de libsmb2 et pile privée. */
+    gLog.smb_ready = (int16_t)mamba_smb_init(kSmbArena, kSmbStack);
     gDrive.q.dQRefNum = install_driver(); /* 0 si l'installation échoue */
-    gDrive.q.dQFSID = kMambaFSID;
-    gLog.drive = gDriveNum;
-    Enqueue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
+    if (kMemoryVolume) {
+        gDriveNum = first_free_drive();
+        gDrive.q.qType = 3; /* drvQType */
+        gDrive.q.dQDrive = gDriveNum;
+        gDrive.q.dQFSID = kMambaFSID;
+        gLog.drive = gDriveNum;
+        Enqueue((QElemPtr)&gDrive.q, (QHdrPtr)kDrvQHdr);
+    }
     /* Drive du volume SMB, monté après la connexion (Control kMambaCsConnect). */
     mamba_smb_setup(first_free_drive(), gDrive.q.dQRefNum);
     mamba_old_hook = *(volatile long *)kToExtFS;
@@ -2006,7 +2028,7 @@ void _start(void)
 
     /* Monter le volume dès le démarrage, hors du hook : le Finder le
      * trouvera dans la VCB queue. */
-    {
+    if (kMemoryVolume) {
         ParamBlockRec pb;
 
         memset(&pb, 0, sizeof(pb));

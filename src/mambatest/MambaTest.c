@@ -186,10 +186,10 @@ static void dump_trace(const MambaTraceLog *log)
 
     line("trace ancien_hook=%08lX entrees=%d perdues=%d differes=%d hors_file=%d en_fsqueue=%d",
          (long)log->old_hook, log->count, log->lost, log->deferred, log->released, log->queued);
-    for (i = 0; i < log->count && i < kMambaTraceMax; i++) {
+    for (i = 0; i < log->count && i < log->capacity; i++) {
         /* Journal circulaire : la plus ancienne entrée gardée d'abord. */
         const MambaTraceEntry *e =
-            &log->entries[(uint16_t)(log->lost + i) % kMambaTraceMax];
+            &log->entries[(uint16_t)(log->lost + i) % log->capacity];
 
         line("trace %u trap=%04X d0=%ld ret=%08lX pb=%08lX qtype=%d iores=%d vref=%d ref=%d "
              "reponse=%d nom=%s",
@@ -206,7 +206,7 @@ static short logged(const MambaTraceLog *log) { return (short)(log->count + log-
 /* Réponse du dernier appel journalisé, toujours conservé. */
 static short last_answer(const MambaTraceLog *log)
 {
-    return log->entries[(uint16_t)(logged(log) - 1) % kMambaTraceMax].answer;
+    return log->entries[(uint16_t)(logged(log) - 1) % log->capacity].answer;
 }
 static volatile int gCompletions;
 static volatile short gCompletionResult;

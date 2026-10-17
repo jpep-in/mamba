@@ -9,7 +9,8 @@
 # Variables : MAMBA_MACHINE (Plus par défaut, ou SE30), MAMBA_RESEAU_IMAGE,
 # MAMBA_RESEAU_PRAM, MAMBA_HOTE_IP (adresse de l'hôte vue par le NAT de Snow),
 # MAMBA_SANS_SAMBA=1 pour ne pas démarrer Samba, MAMBA_FINDER=1 pour un essai
-# dans le vrai Finder.
+# dans le vrai Finder, MAMBA_INIT=build/retro68/Mamba.bin pour le profil de
+# production (MambaTrace.bin, profil de diagnostic, par défaut).
 # Prérequis hors Git (docs/notes/mactcp-snow.md) : build/snow/reseau/system608-reseau.hda,
 # build/snow/reseau/pram-reseau.bin, et pour la SE/30 build/snow/systemes/se30-video.rom.
 set -euo pipefail
@@ -70,7 +71,7 @@ if [ "${MAMBA_FINDER:-0}" = 1 ]; then
     app=--finder
 fi
 MAMBA_HOTE="$HOTE $BASE$smb" MAMBA_SYSTEM="$IMAGE" \
-    MAMBA_EXTENSIONS="${REPO_ROOT}/build/retro68/MambaTrace.bin" MAMBA_SECONDS="${MAMBA_SECONDS:-180}" \
+    MAMBA_EXTENSIONS="${MAMBA_INIT:-${REPO_ROOT}/build/retro68/MambaTrace.bin}" MAMBA_SECONDS="${MAMBA_SECONDS:-180}" \
     "${REPO_ROOT}/scripts/banc-snow.sh" "$app" "${opts[@]}" "$@" || status=$?
 printf '\n--- serveurs de l'\''hôte ---\n'
 cat "$ESSAI/serveurs.log"

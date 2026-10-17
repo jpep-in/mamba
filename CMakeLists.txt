@@ -64,20 +64,31 @@ target_include_directories(MambaTest PRIVATE src/mambatrace src/mactcp src/smb2p
 target_link_libraries(MambaTest smb2mac)
 target_link_options(MambaTest PRIVATE -Wl,--gc-sections)
 
-# Extension d'observation : plus petit external file system. Ressource
-# de code plate (--mac-flat), assemblée en INIT par Rez (méthode de l'exemple
-# SystemExtension de Retro68).
-add_executable(MambaTrace src/mambatrace/MambaTrace.c src/mambatrace/MambaTrace.h
-    src/mambatrace/MambaSMB.c src/mambatrace/MambaExt.c src/mactcp/MambaNet.c src/mactcp/MambaSocket.c
-    src/mactcp/MambaArena.c src/mactcp/MambaMalloc.c)
-target_include_directories(MambaTrace PRIVATE src/mactcp src/smb2port)
-target_compile_definitions(MambaTrace PRIVATE MAMBA_ARENA_NO_LAZY)
-target_link_libraries(MambaTrace smb2mac)
-set_target_properties(MambaTrace PROPERTIES OUTPUT_NAME MambaTrace.flt
-    LINK_FLAGS "-Wl,--mac-flat -Wl,--gc-sections")
-add_custom_command(
-    OUTPUT MambaTrace.bin
-    COMMAND ${REZ} -I${REZ_INCLUDE_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/src/mambatrace/MambaTrace.r
-            -o MambaTrace.bin -t INIT -c Mmba
-    DEPENDS MambaTrace src/mambatrace/MambaTrace.r)
-add_custom_target(MambaTrace_INIT ALL DEPENDS MambaTrace.bin)
+# Extensions : ressource de code plate (--mac-flat), assemblée en INIT par
+# Rez (méthode de l'exemple SystemExtension de Retro68). MambaTrace est le
+# profil de diagnostic (volume en mémoire, journal de 400 entrées) ; Mamba,
+# le profil de production (MAMBA_PRODUCTION), sans volume en mémoire, avec
+# pile privée et arène réduites et son propre sysz.
+function(mamba_init name)
+    add_executable(${name} src/mambatrace/MambaTrace.c src/mambatrace/MambaTrace.h
+        src/mambatrace/MambaSMB.c src/mambatrace/MambaExt.c src/mactcp/MambaNet.c
+        src/mactcp/MambaSocket.c src/mactcp/MambaArena.c src/mactcp/MambaMalloc.c)
+    target_include_directories(${name} PRIVATE src/mactcp src/smb2port)
+    target_compile_definitions(${name} PRIVATE MAMBA_ARENA_NO_LAZY ${ARGN})
+    target_link_libraries(${name} smb2mac)
+    set_target_properties(${name} PROPERTIES OUTPUT_NAME ${name}.flt
+        LINK_FLAGS "-Wl,--mac-flat -Wl,--gc-sections")
+    set(rez_defs)
+    foreach(d ${ARGN})
+        list(APPEND rez_defs -D${d})
+    endforeach()
+    add_custom_command(
+        OUTPUT ${name}.bin
+        COMMAND ${REZ} -I${REZ_INCLUDE_PATH} ${rez_defs}
+                ${CMAKE_CURRENT_SOURCE_DIR}/src/mambatrace/MambaTrace.r
+                -o ${name}.bin -t INIT -c Mmba
+        DEPENDS ${name} src/mambatrace/MambaTrace.r)
+    add_custom_target(${name}_INIT ALL DEPENDS ${name}.bin)
+endfunction()
+mamba_init(MambaTrace)
+mamba_init(Mamba MAMBA_PRODUCTION)
