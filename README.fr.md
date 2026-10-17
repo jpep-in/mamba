@@ -2,24 +2,24 @@
 
 [English](README.md)
 
-**Un partage de fichiers moderne sur un Mac Plus, comme un vrai volume du Finder.** Mamba est un client SMB2/3 natif pour le Macintosh classique. C'est une extension System 6 : le partage apparaît sur le bureau à côté du disque de démarrage, et toute application ouvre ses documents par le File Manager ordinaire. Pas de passerelle ni de serveur de traduction : le Macintosh parle SMB lui-même, par MacTCP.
+Mamba est un client SMB2/3 natif pour le Macintosh classique. Cette extension System 6 monte un partage de fichiers SMB comme un volume du Finder : le partage apparaît sur le bureau à côté du disque de démarrage, et les applications ouvrent ses documents par les appels ordinaires du File Manager. Le Macintosh dialogue directement avec le serveur, par MacTCP, sans passerelle ni serveur de traduction.
 
 Cibles : Macintosh Plus (68000, 8 MHz) et SE/30, sous **System 6.0.8**. System 7 viendra ensuite.
 
 ## État
 
-Développement précoce. Tout ce qui suit est **exécuté en émulation** (Snow, Plus et SE/30, 4 Mo). Rien n'a encore tourné sur du matériel réel.
+Mamba est en développement. Les résultats ci-dessous ont été obtenus **en émulation** (Snow, Plus et SE/30, 4 Mo) ; aucun essai n'a encore été mené sur du matériel.
 
-- Un partage Samba se monte en **volume en lecture seule** dans le Finder. Les dossiers s'ouvrent, et TeachText y lit un document.
+- Un partage Samba se monte comme **volume en lecture seule**. Le Finder en ouvre les dossiers, et TeachText y lit un document.
 - Finder Info (type, creator) et resource forks sont lus sur le serveur, tels que macOS les range sur Samba (`vfs_fruit`).
-- Perte réseau, démontage et libération de la mémoire sont traités. L'extension de production coûte environ 346 Ko aux applications sur un Plus de 4 Mo.
-- Pas encore de Chooser : la connexion passe par l'application de test.
+- La perte du réseau, le démontage et la libération de la mémoire sont traités. Sur un Plus de 4 Mo, l'extension de production réduit d'environ 346 Ko la mémoire disponible pour les applications.
+- Il n'existe pas encore de module Chooser : la connexion est établie par l'application de test.
 
-Jalons et preuves : [roadmap](docs/fr/project/roadmap.md).
+Jalons et preuves : [roadmap](docs/fr/roadmap.md).
 
-## Le fonctionnement en un paragraphe
+## Fonctionnement
 
-Au démarrage, l'INIT `Mamba` reste dans le system heap et installe trois choses : un drive dans la drive queue, un driver `.Mamba`, et un hook sur `ToExtFS`, l'entrée du File Manager pour les systèmes de fichiers externes. Quand le File Manager reçoit une requête pour le volume Mamba, le hook y répond. Il fait tourner libsmb2 sur une pile privée, dans un bloc réservé dans le system heap, par un flux MacTCP asynchrone. Les requêtes des autres volumes sont transmises : AppleShare continue de fonctionner.
+Au démarrage, l'INIT `Mamba` reste dans le system heap et installe trois choses : un drive dans la drive queue, un driver `.Mamba`, et un hook sur `ToExtFS`, l'entrée du File Manager pour les systèmes de fichiers externes. Quand le File Manager reçoit une requête pour le volume Mamba, le hook y répond. Il fait tourner libsmb2 sur une pile privée, dans un bloc réservé dans le system heap, par un flux MacTCP asynchrone. Les requêtes destinées aux autres volumes sont transmises au gestionnaire suivant, si bien qu'AppleShare continue de fonctionner.
 
 ## Dépôt
 
@@ -33,7 +33,7 @@ Au démarrage, l'INIT `Mamba` reste dans le system heap et installe trois choses
 | `tests/host/` | Tests purs sur l'hôte |
 | `docs/` | Documentation, en [français](docs/fr/README.md) et en [anglais](docs/en/README.md) |
 
-## Construire
+## Construction
 
 Il faut la toolchain [Retro68](https://github.com/autc04/Retro68), CMake et Ninja. Créer un `CMakeUserPresets.json` local (non suivi) qui pointe vers la toolchain :
 
@@ -70,7 +70,7 @@ Pour lancer les essais en émulation, voir le [banc d'essai](docs/fr/README.md) 
 
 ## Documentation
 
-Commencer par l'[index de la documentation](docs/fr/README.md). Il couvre aussi le fonctionnement du System 6, du File Manager et de MacTCP.
+L'[index de la documentation](docs/fr/README.md) présente le guide d'utilisation, le fonctionnement de Mamba et les mécanismes du System 6 sur lesquels il repose.
 
 ## Licence
 

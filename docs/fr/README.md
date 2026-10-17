@@ -2,92 +2,70 @@
 
 [English](../en/README.md)
 
-Mamba est un client SMB2/3 natif pour le Macintosh classique : une extension System 6 qui monte un partage de fichiers moderne comme un véritable volume du Finder, sur un Mac Plus ou une SE/30. Cette arborescence explique comment s'en servir, comment il fonctionne, et comment fonctionne le Macintosh qu'il prolonge.
+Mamba est un client SMB2/3 natif pour le Macintosh classique. Il se présente sous la forme d'une extension System 6 qui monte un partage de fichiers SMB comme un volume du Finder, sur un Macintosh Plus ou une SE/30. Cette documentation décrit son utilisation, son fonctionnement et les méthodes employées pour le construire et le vérifier.
 
-La documentation existe en français et en anglais, en deux arborescences parallèles : `docs/fr/` et `docs/en/` ont les mêmes chemins, et chaque page renvoie à sa traduction en tête.
+Elle est rédigée en français et en anglais. Les arborescences `docs/fr/` et `docs/en/` sont parallèles : une page porte le même chemin dans les deux langues, et chacune renvoie à sa traduction.
 
-> **Réorganisation en cours.** Phase 1 faite : cet index, la [roadmap](project/roadmap.md) et le [README du projet](../../README.fr.md). Les pages marquées *à venir* n'existent pas encore ; leur contenu se trouve pour l'instant dans les documents de travail listés en bas de page.
+L'avancement du projet, jalon par jalon, est suivi séparément dans la [roadmap](roadmap.md).
 
-## Parcours de lecture
+> **Réorganisation en cours.** Seuls cet index et la roadmap ont été rédigés. Les pages signalées *à venir* n'existent pas encore ; leur contenu figure dans les documents de travail recensés en fin de page.
 
-**Vous voulez l'essayer.** Le [README du projet](../../README.fr.md), puis le guide d'utilisation *(à venir)*. Mamba n'a pas encore d'interface d'utilisateur : la connexion passe par l'application de test.
+## Utilisation *(à venir)*
 
-**Vous voulez comprendre le Macintosh.** La partie « Le Macintosh » explique, à la manière des manuels Apple, les mécanismes du System 6 sur lesquels Mamba repose : mémoire, démarrage, File Manager, Device Manager, Finder, MacTCP.
+Installation de l'extension, connexion à un partage, comportement du volume dans le Finder, limites connues et diagnostic des pannes. Mamba ne dispose pas encore d'interface d'utilisateur : la connexion est établie par l'application de test MambaTest.
 
-**Vous voulez contribuer.** Vision → architecture → décisions → roadmap → construction et banc d'essai, puis la page technique du sujet touché.
+## Fonctionnement de Mamba *(à venir)*
 
-**Vous êtes un agent.** [AGENTS.md](../../AGENTS.md) fixe les règles de chaque session. Lire ensuite la roadmap et la page du sujet, en particulier ses pièges.
+Chaque page traite un composant de Mamba. Elle présente d'abord les mécanismes du Macintosh nécessaires pour le comprendre, avec le vocabulaire d'Inside Macintosh et les références des volumes concernés. Ces rappels se limitent à ce qui explique la conception de Mamba et servent à l'illustrer. La page décrit ensuite la conception retenue, les choix effectués avec les mesures qui les justifient, puis les limites connues. Des diagrammes Mermaid accompagnent les enchaînements d'appels et les structures de données lorsqu'ils en facilitent la lecture.
 
-## Plan
-
-### Projet
-
-| Page | Ce qu'elle dit |
-| --- | --- |
-| [Roadmap](project/roadmap.md) | Jalons M0 à M8, cases cochées avec leur preuve |
-| Vision *(à venir)* | Ce qu'est Mamba, ce qu'il n'est pas, ses cibles |
-| Décisions *(à venir)* | Ce qui est tranché, pourquoi, sur quelle mesure, et ce qui le rouvrirait |
-| Architecture *(à venir)* | Couches, profils, mémoire, organisation du dépôt |
-| Glossaire *(à venir)* | Le vocabulaire du Macintosh, de SMB et de Mamba |
-
-### Utiliser Mamba *(à venir)*
-
-Installation de l'extension, connexion à un partage, ce qui marche, limites connues, dépannage.
-
-### Le Macintosh *(à venir)*
-
-Pages pédagogiques, une par mécanisme, rédigées avec le vocabulaire d'Inside Macintosh et ses références de pages. Elles reformulent ; elles ne recopient pas les manuels.
-
-| Page | Sujet |
-| --- | --- |
-| Mémoire | Heap zones, system heap, blocs relogeables et non relogeables, `sysz`, mémoire temporaire |
-| Démarrage | Boot blocks, chargement des INIT, réservations, ordre d'installation |
-| File Manager | Parameter blocks, VCB, FCB, WDCB, drive queue, appels asynchrones, FSQueue, CmdDone |
-| Systèmes de fichiers externes | `ToExtFS`, chaînage des hooks, AppleShare comme précédent |
-| Device Manager | Drivers, DCE, unit table, `Control` et `Status`, accRun, VBL tasks |
-| Finder | Fichier Desktop, icônes et Finder Info, ouverture, `Eject` et démontage |
-| Resource Manager et fichiers | Data fork, resource fork, carte des ressources, type et creator |
-| MacTCP | Driver `.IPP`, flux TCP, parameter blocks, completion routines |
-
-### Fonctionnement de Mamba *(à venir)*
-
-Une page par composant : l'extension (installation, hook, driver), le volume en mémoire, le volume SMB (session, catalogue, métadonnées, lecture anticipée), le transport, la mémoire (bloc de libsmb2, pile privée, profils), l'intégration de libsmb2. Chaque page suit le même plan : rôle, fonctionnement, état, pièges, références.
-
-### Contribuer *(à venir)*
-
-Construction (toolchain Retro68, cibles, sous-module et patches), banc d'essai (Snow, snow-runner, banc réseau, matrice), tests sur l'hôte, conventions de code et de documentation.
-
-### Notes
-
-Notes datées et études, conservées pour le raisonnement qui mène à un résultat. Elles ne sont pas réécrites après coup : une note fausse est corrigée par une note plus récente.
-
-## Où vit chaque information
-
-Chaque fait a un seul endroit ; les autres pages y renvoient.
-
-| Information | Endroit | Règle |
+| Page | Composant de Mamba | Notions du Macintosh présentées |
 | --- | --- | --- |
-| Mesure, essai, observation de comportement | Note datée, `notes/AAAA-MM-JJ-sujet.md` *(à venir)* | Commande exacte, révision, machine, système, mémoire, attendu, observé. Immuable une fois écrite. |
-| Décision | Décisions *(à venir)* | Décision, pourquoi, preuve (lien vers la note), conséquence, ce qui la rouvrirait. Statut : proposé, exécuté en émulation, validé sur matériel. |
-| Fonctionnement actuel | Page technique du composant | Décrit ce qui est vrai aujourd'hui ; cite la décision et la note qui le prouvent. |
-| Avancement | [Roadmap](project/roadmap.md) | Une case par critère, cochée avec un lien vers la preuve. |
-| Règles de travail | [AGENTS.md](../../AGENTS.md) | Consignes, sans état du projet. |
+| Vue d'ensemble | Couches, profils de production et de diagnostic, organisation du dépôt | Place d'une extension dans le System 6 |
+| Installation | Chargement de l'INIT, réservation de mémoire, désinstallation | Séquence de démarrage, INIT, system heap, ressource `sysz` |
+| Volume et File Manager | Hook, drive, VCB, réponses aux appels | Parameter blocks, `ToExtFS`, drive queue, VCB, FCB, WDCB |
+| Appels asynchrones | Attente d'une réponse réseau sans bloquer le système | FSQueue, `FSBusy`, CmdDone, completion routines, VBL tasks |
+| Driver `.Mamba` | Connexion, statistiques, temps de traitement périodique | Device Manager, DCE, unit table, `Control`, `Status`, accRun |
+| Finder | Icône du volume, fichier Desktop, démontage | Fichier Desktop, Finder Info, `Eject` puis `UnmountVol` |
+| Volume SMB | Session, catalogue, identifiants, lecture anticipée | Catalogue HFS, dirID, noms MacRoman |
+| Fichiers Macintosh | Data fork, resource fork, type et creator lus sur le serveur | Forks, carte des ressources, Finder Info |
+| Transport | Flux TCP asynchrone, sockets pour libsmb2 | MacTCP : driver `.IPP`, flux, parameter blocks |
+| Mémoire | Bloc de libsmb2, pile privée, libération | Blocs non relogeables, pile d'une application, mémoire temporaire |
 
-Le chemin d'un résultat est donc : expérience → note datée → décision (si elle tranche quelque chose) → page technique mise à jour → case de la roadmap cochée.
+## Contribution *(à venir)*
 
-Statuts utilisés partout : **constaté dans les sources**, **proposé**, **compilé**, **exécuté en émulation**, **validé sur matériel**.
+Construction (toolchain Retro68, cibles, sous-module libsmb2 et patches), banc d'essai sous Snow (snow-runner, banc réseau, matrice des systèmes), tests sur l'hôte, conventions de code et de documentation.
+
+## Notes datées *(à venir)*
+
+Comptes rendus d'expériences et de mesures, classés par date. Une note n'est pas modifiée après sa rédaction ; un résultat qui la contredit fait l'objet d'une note ultérieure qui y renvoie.
+
+## Organisation des informations
+
+Les informations sont réparties selon leur nature, et une même information n'est rédigée qu'à un seul endroit.
+
+Une mesure ou l'observation d'un comportement est consignée dans une note datée. La note indique la commande exacte, la révision, la machine émulée ou réelle, le système, la mémoire, le résultat attendu et le résultat observé.
+
+Un choix de conception figure dans la page de fonctionnement du composant concerné, sous l'intitulé « Choix ». Il y est énoncé avec sa justification, la note qui contient la mesure, sa conséquence et les éléments qui conduiraient à le réexaminer.
+
+La description du fonctionnement actuel se trouve dans la même page ; elle cite les choix et les notes sur lesquels elle s'appuie.
+
+L'avancement est suivi dans la [roadmap](roadmap.md). Une case n'y est cochée qu'avec un lien vers la note ou la page qui établit le résultat.
+
+Les règles de travail, destinées aux contributeurs et aux agents, sont rassemblées dans [AGENTS.md](../../AGENTS.md).
+
+Le degré de certitude d'un résultat est toujours précisé par l'un des termes suivants : **constaté dans les sources**, **proposé**, **compilé**, **exécuté en émulation**, **validé sur matériel**.
 
 ## Documents de travail en cours de migration
 
-Ils restent la source jusqu'à la phase qui les répartit.
+Ces documents restent la référence jusqu'à leur répartition dans la nouvelle organisation.
 
 | Document | Contenu | Destination |
 | --- | --- | --- |
-| [REPRISE.md](../REPRISE.md) | État, boucle de test, prérequis du poste, pièges | Architecture, contribuer, pièges des pages techniques |
-| [ROADMAP.md](../ROADMAP.md) | Étude initiale des pistes, sources, hypothèses | Vision, décisions, notes |
-| [Interface externe System 6](../notes/interface-externe-system6.md) | Expériences M0 à M2 | Notes datées, File Manager, extension |
-| [MacTCP sous Snow](../notes/mactcp-snow.md) | Installation réseau du banc, transport | Notes datées, MacTCP, contribuer |
-| [libsmb2 sur MacTCP](../notes/libsmb2-mactcp.md) | Première session SMB | Notes datées, intégration de libsmb2 |
-| [Conception M5](../notes/m5-conception.md) | Client résident, expériences E1 à E9 | Décisions, notes datées, volume SMB, mémoire |
-| [Manuels de référence](../references/manuals/README.md) | Index des manuels Apple | Références |
+| [REPRISE.md](../REPRISE.md) | État, boucle de test, prérequis du poste, pièges | Contribution, limites des pages de fonctionnement |
+| [ROADMAP.md](../ROADMAP.md) | Étude initiale des pistes, sources, hypothèses, constats par jalon | Notes datées, choix des pages de fonctionnement |
+| [Interface externe System 6](../notes/interface-externe-system6.md) | Expériences M0 à M2 | Notes datées ; installation, volume, appels asynchrones, Finder |
+| [MacTCP sous Snow](../notes/mactcp-snow.md) | Installation réseau du banc, transport | Notes datées ; transport, contribution |
+| [libsmb2 sur MacTCP](../notes/libsmb2-mactcp.md) | Première session SMB | Notes datées ; transport, volume SMB |
+| [Conception M5](../notes/m5-conception.md) | Client résident, expériences E1 à E9 | Notes datées ; volume SMB, mémoire |
+| [Manuels de référence](../references/manuals/README.md) | Index des manuels Apple | Références des pages de fonctionnement |
 | [Brief initial](../../Mamba_Codex_Brief.md) | Demande d'origine | Conservé tel quel |

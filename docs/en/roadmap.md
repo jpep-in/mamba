@@ -1,17 +1,18 @@
 # Roadmap
 
-[Français](../../fr/project/roadmap.md)
+[Français](../fr/roadmap.md)
 
-> Where Mamba stands, as of 18 October 2026. This page only tracks progress: one checkbox per criterion, ticked only with its evidence. Reasoning and measurements live in the notes and decisions each box links to (in French until they are translated).
+This page tracks Mamba's progress by milestone, as of 18 October 2026. Each milestone is broken down into criteria; a criterion is ticked once the result that satisfies it is established, and the box links to the document that establishes it. Reasoning and measurements are in those documents, not on this page (in French until they are translated).
 
-## Reading a checkbox
+## Conventions
 
-- `[x]`: criterion met **in emulation** (Snow, Plus and SE/30, 4 MB), with the date and a link to the evidence.
-- `[ ]`: open criterion; the line says what is missing.
-- Validation **on hardware** has its own checkbox in every milestone. None is ticked: nothing has run on a real Plus or SE/30 yet.
-- Reference system: **System 6.0.8**. 6.0.7 and 7.0.1 are regression checks (`scripts/snow-matrix.sh`), not separate criteria (see [system criterion](#system-criterion)).
+A ticked box means the criterion is met **in emulation**, under Snow, on a Macintosh Plus and an SE/30 with 4 MB of memory. The date and the reference of the evidence accompany the box.
 
-To tick a box: the evidence (dated note, command, revision, machine, result) comes first; the box then cites it.
+An empty box denotes an open criterion; the line states what remains to be done.
+
+Validation **on hardware** has a separate box in every milestone. None is ticked so far: no test has been run on a real Macintosh.
+
+The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regression checks (`scripts/snow-matrix.sh`) and are not separate criteria (see [system criterion](#system-criterion)).
 
 ## Milestones
 
@@ -29,27 +30,27 @@ To tick a box: the evidence (dated note, command, revision, machine, result) com
 
 ## M0 — Infrastructure and feasibility
 
-- [x] Read the brief and adapt the Shufflepuck rules in [AGENTS.md](../../../AGENTS.md).
+- [x] Read the brief and adapt the Shufflepuck rules in [AGENTS.md](../../AGENTS.md).
 - [x] Audit Shufflepuck's build, resources and scripts, without changes.
 - [x] Check the repository and local tools; record their versions.
-- [x] Write the plan with sources and unknowns ([initial study](../../ROADMAP.md)).
-- [x] C/Retro68/CMake skeleton, ignored build products, project README ([README](../../../README.md), 18 October 2026).
-- [x] Toolbox diagnostic application built and run under System 6, report on the modem port, no hook (16 October 2026, [M0 findings](../../ROADMAP.md#m0--infrastructure-et-faisabilité)).
+- [x] Write the plan with sources and unknowns ([initial study](../ROADMAP.md)).
+- [x] C/Retro68/CMake skeleton, ignored build products, project README ([README](../../README.md), 18 October 2026).
+- [x] Toolbox diagnostic application built and run under System 6, report on the modem port, no hook (16 October 2026, [M0 findings](../ROADMAP.md#m0--infrastructure-et-faisabilité)).
 - [ ] Minimal window: deliberately set aside, the serial report is enough for the bench. Reopen if a user interface is needed before M7.
-- [x] Build application, resources and disk; run on Plus and SE/30 (16 October 2026, [other systems and SE/30](../../notes/interface-externe-system6.md#autres-systèmes-et-se30)).
-- [ ] Document the bench: ROM and system owned locally, emulated model, RAM, emulator version, transfer to hardware. Pieces are scattered in [REPRISE](../../REPRISE.md) and [snow-runner](../../../tools/snow-runner/README.md); contributor page to write, transfer to hardware not established.
-- [x] Sourced System 6 external file system note: ABI, mounting, chaining ([note](../../notes/interface-externe-system6.md), 16 October 2026).
+- [x] Build application, resources and disk; run on Plus and SE/30 (16 October 2026, [other systems and SE/30](../notes/interface-externe-system6.md#autres-systèmes-et-se30)).
+- [ ] Document the bench: ROM and system owned locally, emulated model, RAM, emulator version, transfer to hardware. Pieces are scattered in [REPRISE](../REPRISE.md) and [snow-runner](../../tools/snow-runner/README.md); contributor page to write, transfer to hardware not established.
+- [x] Sourced System 6 external file system note: ABI, mounting, chaining ([note](../notes/interface-externe-system6.md), 16 October 2026).
 
 **Acceptance:** reproducible build with commands and outputs kept, diagnostic started under System 6.0.8, deployment method described, mounting hypothesis precise enough to code M1.
 
 ## M1 — RAM volume, no network
 
-- [x] Smallest reversible installation: INIT in the system heap, `.Mamba` driver, uninstall by `Control` 128 (16 October 2026, [uninstall](../../notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)).
-- [x] "Mamba" volume mounted with a witness file and consistent metadata ([M1](../../notes/interface-externe-system6.md#m1--volume-en-mémoire-servi-en-lecture-seule)).
+- [x] Smallest reversible installation: INIT in the system heap, `.Mamba` driver, uninstall by `Control` 128 (16 October 2026, [uninstall](../notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)).
+- [x] "Mamba" volume mounted with a witness file and consistent metadata ([M1](../notes/interface-externe-system6.md#m1--volume-en-mémoire-servi-en-lecture-seule)).
 - [x] Enumerate, open, read, EOF, close; write refused on a read-only access path.
-- [x] Witness opened by TeachText 1.2 from the real Finder ([real Finder](../../notes/interface-externe-system6.md#finder-réel)).
-- [x] Unmount, unmount refused with a file open, Finder `Eject` ([unmount](../../notes/interface-externe-system6.md#démontage-depuis-le-finder--eject-avant-unmountvol)).
-- [x] Coexistence with AppleShare's hook: foreign request passed on, uninstall under a chained hook ([uninstall](../../notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)).
+- [x] Witness opened by TeachText 1.2 from the real Finder ([real Finder](../notes/interface-externe-system6.md#finder-réel)).
+- [x] Unmount, unmount refused with a file open, Finder `Eject` ([unmount](../notes/interface-externe-system6.md#démontage-depuis-le-finder--eject-avant-unmountvol)).
+- [x] Coexistence with AppleShare's hook: foreign request passed on, uninstall under a chained hook ([uninstall](../notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)).
 - [ ] Repeated mount of the RAM volume.
 - [ ] Low memory at boot and at mount.
 - [ ] AFP volume mounted by AppleShare at the same time (Netatalk).
@@ -59,10 +60,10 @@ To tick a box: the evidence (dated note, command, revision, machine, result) com
 
 ## M2 — File Manager contract and stability
 
-- [x] Witness tree: folders, WDCBs, full and partial pathnames, case-insensitive MacRoman names, 8 MB file (16 October 2026, [tree](../../notes/interface-externe-system6.md#arborescence-et-noms)).
+- [x] Witness tree: folders, WDCBs, full and partial pathnames, case-insensitive MacRoman names, 8 MB file (16 October 2026, [tree](../notes/interface-externe-system6.md#arborescence-et-noms)).
 - [x] Volume and file references, working directories, catalog, positions and errors: 53 checks in the six matrix cells (18 October 2026).
-- [x] Write contract on the RAM volume: create, write, EOF, rename, move, delete, locks, disk full; copy and save by the Finder and TeachText ([writing](../../notes/interface-externe-system6.md#écriture-sur-le-volume-en-mémoire)).
-- [x] Asynchronous `Read`: deferred CmdDone, completion routine called once, parameter block taken off the FSQueue while waiting, put back at the head or the tail on wake-up ([async](../../notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)).
+- [x] Write contract on the RAM volume: create, write, EOF, rename, move, delete, locks, disk full; copy and save by the Finder and TeachText ([writing](../notes/interface-externe-system6.md#écriture-sur-le-volume-en-mémoire)).
+- [x] Asynchronous `Read`: deferred CmdDone, completion routine called once, parameter block taken off the FSQueue while waiting, put back at the head or the tail on wake-up ([async](../notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)).
 - [ ] Other asynchronous calls and cancellation.
 - [ ] Chosen third-party applications (beyond TeachText), documents opened from a subfolder.
 - [ ] Catalog search.
@@ -74,9 +75,9 @@ To tick a box: the evidence (dated note, command, revision, machine, result) com
 
 ## M3 — MacTCP transport
 
-- [x] Mamba's own MacTCP interfaces, `.IPP` driver opened, create, open, send, receive, close, release cycle (17 October 2026, [MacTCP under Snow](../../notes/mactcp-snow.md)).
+- [x] Mamba's own MacTCP interfaces, `.IPP` driver opened, create, open, send, receive, close, release cycle (17 October 2026, [MacTCP under Snow](../notes/mactcp-snow.md)).
 - [x] IPv4, address and port given by the bench, against a controlled echo server; bytes compared.
-- [x] Partial read, connection cut, silent host, timeout, abort, refusal, release after error ([asynchronous transport](../../notes/mactcp-snow.md#transport-asynchrone-et-banc-automatique)).
+- [x] Partial read, connection cut, silent host, timeout, abort, refusal, release after error ([asynchronous transport](../notes/mactcp-snow.md#transport-asynchrone-et-banc-automatique)).
 - [ ] Responsiveness during an operation, outside the test application, and idle cost.
 - [x] Run on Plus and SE/30 through DaynaPORT (emulation).
 - [ ] MacIP path on the Plus (LocalTalk): not tested.
@@ -86,9 +87,9 @@ To tick a box: the evidence (dated note, command, revision, machine, result) com
 
 ## M4 — Minimal libsmb2 port
 
-- [x] libsmb2 as a pinned submodule, changes in `patches/libsmb2/` (17 October 2026, [libsmb2 on MacTCP](../../notes/libsmb2-mactcp.md)).
-- [x] Socket adapter on asynchronous MacTCP and the libsmb2 block ([adapter](../../notes/libsmb2-mactcp.md#adaptateur-sockets-srcnetsocket_shimc)).
-- [x] Known share: SMB 2.1 negotiation, NTLMSSP, folder listing, 64 KB file read and checked by cksum, on Plus and SE/30 ([session](../../notes/libsmb2-mactcp.md#session-constatée)).
+- [x] libsmb2 as a pinned submodule, changes in `patches/libsmb2/` (17 October 2026, [libsmb2 on MacTCP](../notes/libsmb2-mactcp.md)).
+- [x] Socket adapter on asynchronous MacTCP and the libsmb2 block ([adapter](../notes/libsmb2-mactcp.md#adaptateur-sockets-srcnetsocket_shimc)).
+- [x] Known share: SMB 2.1 negotiation, NTLMSSP, folder listing, 64 KB file read and checked by cksum, on Plus and SE/30 ([session](../notes/libsmb2-mactcp.md#session-constatée)).
 - [ ] Unaligned UTF-16 reads and refusal of an odd offset sent by a server.
 - [ ] Full review: time, encodings, 64-bit arithmetic, buffer limits.
 - [ ] Signing, 3.x dialects and encryption depending on the server.
@@ -100,13 +101,13 @@ To tick a box: the evidence (dated note, command, revision, machine, result) com
 
 ## M5 — Read-only SMB volume
 
-- [x] File Manager contract linked to the resident SMB client, on a private stack, with a bounded node table and block (17 October 2026, [E3](../../notes/m5-conception.md#expériences)).
+- [x] File Manager contract linked to the resident SMB client, on a private stack, with a bounded node table and block (17 October 2026, [E3](../notes/m5-conception.md#expériences)).
 - [x] Folders, references, EOF and remote errors; writing refused.
 - [x] Finder Info and resource forks read from `AFP_AfpInfo` and `AFP_Resource` (Samba `vfs_fruit`), resource read by the Resource Manager (E4).
 - [x] Node eviction, stable IDs, open file kept (E6).
 - [x] Network loss (cut and silence), disconnection and block release on unmount (E7).
 - [x] Memory measured on a 4 MB Plus; production profile with a 360 KB `sysz` (E8, E9).
-- [x] Document on the share opened by TeachText from the real Finder, on the Plus (18 October 2026, [REPRISE](../../REPRISE.md#organisation-des-sources)).
+- [x] Document on the share opened by TeachText from the real Finder, on the Plus (18 October 2026, [REPRISE](../REPRISE.md#organisation-des-sources)).
 - [ ] Several document types opened from the Finder, on Plus and SE/30.
 - [ ] Servers other than Samba: macOS share, Samba without AAPL, NAS; AppleDouble fallback.
 - [ ] Names: `:`, more than 31 bytes, decomposed Unicode (NFD), collisions.
@@ -130,7 +131,7 @@ To tick a box: the evidence (dated note, command, revision, machine, result) com
 - [ ] Conventions of a System 6 compatible Chooser module, without moving the client into it.
 - [ ] Server, share and account entry; mount and unmount with understandable errors, no secret in the logs.
 - [ ] DNS resolution, DNS-SD `_smb._tcp`, share discovery; MacTCP multicast capabilities.
-- [ ] Unicast NBNS sweep of the subnet (proposed, [analysis](../../ROADMAP.md#m7--chooser-et-découverte); to check on Windows, macOS and Samba).
+- [ ] Unicast NBNS sweep of the subnet (proposed, [analysis](../ROADMAP.md#m7--chooser-et-découverte); to check on Windows, macOS and Samba).
 - [ ] Validated on hardware.
 
 **Acceptance:** mount from the Chooser with no development tool; discovery stays optional while manual entry is reliable.

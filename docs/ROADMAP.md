@@ -178,7 +178,7 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 
 ## 6. Jalons : constats par jalon
 
-Les cases à cocher et les critères d'acceptation ont quitté cette page le 18 octobre 2026 : ils vivent dans la [roadmap](fr/project/roadmap.md) ([English](en/project/roadmap.md)), seule à faire foi pour l'avancement. Restent ici, en attendant leur répartition en notes datées, les constats rédigés au fil des jalons.
+Depuis le 18 octobre 2026, les cases à cocher et les critères d'acceptation figurent dans la [roadmap](fr/roadmap.md) ([English](en/roadmap.md)), qui fait seule référence pour l'avancement. Cette section conserve les constats rédigés au fil des jalons, jusqu'à leur répartition en notes datées.
 
 ### M0 — Infrastructure et faisabilité
 
@@ -238,7 +238,7 @@ Pour chaque résultat : date, commit et diff éventuel, commande exacte, options
 
 ## 8. Prochaine séquence concrète
 
-L'état courant et l'étape suivante détaillée sont tenus à jour dans [REPRISE.md](REPRISE.md) ; l'avancement par jalon, dans la [roadmap](fr/project/roadmap.md). La séquence ci-dessous est celle du 16 octobre 2026, conservée pour l'historique.
+L'état courant et l'étape suivante détaillée sont tenus à jour dans [REPRISE.md](REPRISE.md) ; l'avancement par jalon, dans la [roadmap](fr/roadmap.md). La séquence ci-dessous est celle du 16 octobre 2026, conservée pour l'historique.
 
 1. Créer le squelette de diagnostic et ses presets, sans installer de hook.
 2. Exécuter configuration, compilation et vérification des produits ; noter les éventuels blocages de toolchain réels.

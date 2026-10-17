@@ -1,17 +1,18 @@
 # Roadmap
 
-[English](../../en/project/roadmap.md)
+[English](../en/roadmap.md)
 
-> Où en est Mamba, au 18 octobre 2026. Cette page ne tient que l'avancement : une case par critère, cochée seulement avec sa preuve. Le raisonnement et les mesures vivent dans les notes et les décisions vers lesquelles chaque case renvoie.
+Cette page suit l'avancement de Mamba par jalon, au 18 octobre 2026. Chaque jalon est décomposé en critères ; un critère est coché lorsque le résultat qui le satisfait est établi, et la case renvoie au document qui l'établit. Le raisonnement et les mesures figurent dans ces documents, non dans cette page.
 
-## Lire une case
+## Conventions
 
-- `[x]` : critère rempli **en émulation** (Snow, Plus et SE/30, 4 Mo), avec la date et le lien vers la preuve.
-- `[ ]` : critère ouvert ; la ligne dit ce qui manque.
-- La validation **sur matériel** a sa propre case dans chaque jalon. Aucune n'est cochée : rien n'a encore tourné sur un vrai Plus ou une vraie SE/30.
-- Système de référence : **System 6.0.8**. 6.0.7 et 7.0.1 servent de contrôle de non-régression (`scripts/snow-matrix.sh`), pas de critère distinct (voir [critère de système](#critère-de-système)).
+Une case cochée signifie que le critère est rempli **en émulation**, sous Snow, sur Macintosh Plus et SE/30 dotés de 4 Mo de mémoire. La date et la référence de la preuve accompagnent la case.
 
-Pour cocher une case : la preuve (note datée, commande, révision, machine, résultat) existe d'abord ; la case la cite ensuite.
+Une case vide désigne un critère ouvert ; la ligne précise ce qui reste à faire.
+
+La validation **sur matériel** fait l'objet d'une case distincte dans chaque jalon. Aucune n'est cochée à ce jour : aucun essai n'a été mené sur un Macintosh réel.
+
+Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 servent de contrôle de non-régression (`scripts/snow-matrix.sh`) et ne constituent pas des critères distincts (voir [critère de système](#critère-de-système)).
 
 ## Jalons
 
@@ -29,27 +30,27 @@ Pour cocher une case : la preuve (note datée, commande, révision, machine, ré
 
 ## M0 — Infrastructure et faisabilité
 
-- [x] Lire le brief et adapter les consignes Shufflepuck dans [AGENTS.md](../../../AGENTS.md).
+- [x] Lire le brief et adapter les consignes Shufflepuck dans [AGENTS.md](../../AGENTS.md).
 - [x] Auditer build, ressources et scripts de Shufflepuck, sans modification.
 - [x] Vérifier le dépôt et les outils locaux ; consigner leurs versions.
-- [x] Établir la planification avec sources et inconnues ([étude initiale](../../ROADMAP.md)).
-- [x] Squelette C/Retro68/CMake, exclusions des produits générés, README de projet ([README](../../../README.fr.md), 18 octobre 2026).
-- [x] Application de diagnostic Toolbox compilée et lancée sous System 6, rapport sur le port modem, aucun hook (16 octobre 2026, [constats M0](../../ROADMAP.md#m0--infrastructure-et-faisabilité)).
+- [x] Établir la planification avec sources et inconnues ([étude initiale](../ROADMAP.md)).
+- [x] Squelette C/Retro68/CMake, exclusions des produits générés, README de projet ([README](../../README.fr.md), 18 octobre 2026).
+- [x] Application de diagnostic Toolbox compilée et lancée sous System 6, rapport sur le port modem, aucun hook (16 octobre 2026, [constats M0](../ROADMAP.md#m0--infrastructure-et-faisabilité)).
 - [ ] Fenêtre minimale : écart assumé, le rapport série suffit au banc. À rouvrir si une interface devient nécessaire avant M7.
-- [x] Produire application, ressources et disque ; lancer sous Plus et SE/30 (16 octobre 2026, [autres systèmes et SE/30](../../notes/interface-externe-system6.md#autres-systèmes-et-se30)).
-- [ ] Documenter le banc : ROM et système détenus localement, modèle émulé, RAM, version d'émulateur, transfert vers le matériel. Éléments épars dans [REPRISE](../../REPRISE.md) et [snow-runner](../../../tools/snow-runner/README.md) ; page de contribution à écrire, transfert vers le matériel non établi.
-- [x] Note d'interface externe System 6 sourcée : ABI, montage, chaînage ([note](../../notes/interface-externe-system6.md), 16 octobre 2026).
+- [x] Produire application, ressources et disque ; lancer sous Plus et SE/30 (16 octobre 2026, [autres systèmes et SE/30](../notes/interface-externe-system6.md#autres-systèmes-et-se30)).
+- [ ] Documenter le banc : ROM et système détenus localement, modèle émulé, RAM, version d'émulateur, transfert vers le matériel. Éléments épars dans [REPRISE](../REPRISE.md) et [snow-runner](../../tools/snow-runner/README.md) ; page de contribution à écrire, transfert vers le matériel non établi.
+- [x] Note d'interface externe System 6 sourcée : ABI, montage, chaînage ([note](../notes/interface-externe-system6.md), 16 octobre 2026).
 
 **Acceptation :** build reproductible avec commandes et sorties conservées, diagnostic démarré sous System 6.0.8, méthode de déploiement décrite, hypothèse de montage assez précise pour coder M1.
 
 ## M1 — Volume en mémoire, sans réseau
 
-- [x] Plus petite installation réversible : INIT dans le system heap, driver `.Mamba`, uninstall par `Control` 128 (16 octobre 2026, [uninstall](../../notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)).
-- [x] Volume « Mamba » monté avec un fichier témoin et des métadonnées cohérentes ([M1](../../notes/interface-externe-system6.md#m1--volume-en-mémoire-servi-en-lecture-seule)).
+- [x] Plus petite installation réversible : INIT dans le system heap, driver `.Mamba`, uninstall par `Control` 128 (16 octobre 2026, [uninstall](../notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)).
+- [x] Volume « Mamba » monté avec un fichier témoin et des métadonnées cohérentes ([M1](../notes/interface-externe-system6.md#m1--volume-en-mémoire-servi-en-lecture-seule)).
 - [x] Énumération, ouverture, lecture, EOF, fermeture ; écriture refusée sur un accès en lecture.
-- [x] Témoin ouvert par TeachText 1.2 depuis le vrai Finder ([Finder réel](../../notes/interface-externe-system6.md#finder-réel)).
-- [x] Démontage, refus d'un démontage avec fichier ouvert, `Eject` du Finder ([démontage](../../notes/interface-externe-system6.md#démontage-depuis-le-finder--eject-avant-unmountvol)).
-- [x] Coexistence avec le hook d'AppleShare : requête étrangère transmise, uninstall sous un hook chaîné ([uninstall](../../notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)).
+- [x] Témoin ouvert par TeachText 1.2 depuis le vrai Finder ([Finder réel](../notes/interface-externe-system6.md#finder-réel)).
+- [x] Démontage, refus d'un démontage avec fichier ouvert, `Eject` du Finder ([démontage](../notes/interface-externe-system6.md#démontage-depuis-le-finder--eject-avant-unmountvol)).
+- [x] Coexistence avec le hook d'AppleShare : requête étrangère transmise, uninstall sous un hook chaîné ([uninstall](../notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)).
 - [ ] Montage répété du volume en mémoire.
 - [ ] Mémoire insuffisante au démarrage et au montage.
 - [ ] Volume AFP monté par AppleShare en même temps (Netatalk).
@@ -59,10 +60,10 @@ Pour cocher une case : la preuve (note datée, commande, révision, machine, ré
 
 ## M2 — Contrat File Manager et stabilité
 
-- [x] Arborescence témoin : dossiers, WDCB, chemins complets et relatifs, noms MacRoman sans casse, fichier de 8 Mo (16 octobre 2026, [arborescence](../../notes/interface-externe-system6.md#arborescence-et-noms)).
+- [x] Arborescence témoin : dossiers, WDCB, chemins complets et relatifs, noms MacRoman sans casse, fichier de 8 Mo (16 octobre 2026, [arborescence](../notes/interface-externe-system6.md#arborescence-et-noms)).
 - [x] Références de volumes et de fichiers, working directories, catalogue, positions et erreurs : 53 contrôles dans les six cases de la matrice (18 octobre 2026).
-- [x] Contrat d'écriture sur le volume en mémoire : création, écriture, EOF, renommage, déplacement, suppression, verrous, disque plein ; copie et enregistrement par le Finder et TeachText ([écriture](../../notes/interface-externe-system6.md#écriture-sur-le-volume-en-mémoire)).
-- [x] `Read` asynchrone : CmdDone différé, completion routine appelée une fois, parameter block sorti de la FSQueue pendant l'attente, remis en tête ou en queue au réveil ([async](../../notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)).
+- [x] Contrat d'écriture sur le volume en mémoire : création, écriture, EOF, renommage, déplacement, suppression, verrous, disque plein ; copie et enregistrement par le Finder et TeachText ([écriture](../notes/interface-externe-system6.md#écriture-sur-le-volume-en-mémoire)).
+- [x] `Read` asynchrone : CmdDone différé, completion routine appelée une fois, parameter block sorti de la FSQueue pendant l'attente, remis en tête ou en queue au réveil ([async](../notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)).
 - [ ] Autres appels asynchrones et annulation.
 - [ ] Applications tierces choisies (au-delà de TeachText), documents ouverts depuis un sous-dossier.
 - [ ] Recherche dans le catalogue.
@@ -74,9 +75,9 @@ Pour cocher une case : la preuve (note datée, commande, révision, machine, ré
 
 ## M3 — Transport MacTCP
 
-- [x] Interfaces MacTCP propres à Mamba, driver `.IPP` ouvert, cycle création, ouverture, envoi, réception, fermeture, libération (17 octobre 2026, [MacTCP sous Snow](../../notes/mactcp-snow.md)).
+- [x] Interfaces MacTCP propres à Mamba, driver `.IPP` ouvert, cycle création, ouverture, envoi, réception, fermeture, libération (17 octobre 2026, [MacTCP sous Snow](../notes/mactcp-snow.md)).
 - [x] IPv4, adresse et port donnés par le banc, contre un serveur d'écho contrôlé ; octets comparés.
-- [x] Lecture partielle, coupure, hôte muet, délai, abandon, refus, libération après erreur ([transport asynchrone](../../notes/mactcp-snow.md#transport-asynchrone-et-banc-automatique)).
+- [x] Lecture partielle, coupure, hôte muet, délai, abandon, refus, libération après erreur ([transport asynchrone](../notes/mactcp-snow.md#transport-asynchrone-et-banc-automatique)).
 - [ ] Réactivité pendant une opération, hors de l'application de test, et coût sans trafic.
 - [x] Exécuté sur Plus et SE/30 par DaynaPORT (émulation).
 - [ ] Chemin MacIP sur Plus (LocalTalk) : non testé.
@@ -86,9 +87,9 @@ Pour cocher une case : la preuve (note datée, commande, révision, machine, ré
 
 ## M4 — Portage minimal de libsmb2
 
-- [x] libsmb2 en sous-module épinglé, modifications dans `patches/libsmb2/` (17 octobre 2026, [libsmb2 sur MacTCP](../../notes/libsmb2-mactcp.md)).
-- [x] Adaptateur sockets sur MacTCP asynchrone et bloc de libsmb2 ([adaptateur](../../notes/libsmb2-mactcp.md#adaptateur-sockets-srcnetsocket_shimc)).
-- [x] Partage connu : négociation SMB 2.1, NTLMSSP, liste d'un dossier, lecture d'un fichier de 64 Ko vérifiée par cksum, sur Plus et SE/30 ([session](../../notes/libsmb2-mactcp.md#session-constatée)).
+- [x] libsmb2 en sous-module épinglé, modifications dans `patches/libsmb2/` (17 octobre 2026, [libsmb2 sur MacTCP](../notes/libsmb2-mactcp.md)).
+- [x] Adaptateur sockets sur MacTCP asynchrone et bloc de libsmb2 ([adaptateur](../notes/libsmb2-mactcp.md#adaptateur-sockets-srcnetsocket_shimc)).
+- [x] Partage connu : négociation SMB 2.1, NTLMSSP, liste d'un dossier, lecture d'un fichier de 64 Ko vérifiée par cksum, sur Plus et SE/30 ([session](../notes/libsmb2-mactcp.md#session-constatée)).
 - [ ] Lectures UTF-16 non alignées et refus d'un décalage impair envoyé par un serveur.
 - [ ] Revue complète : temps, encodages, arithmétique 64 bits, limites des tampons.
 - [ ] Signature, dialectes 3.x et chiffrement selon le serveur.
@@ -100,13 +101,13 @@ Pour cocher une case : la preuve (note datée, commande, révision, machine, ré
 
 ## M5 — Volume SMB en lecture seule
 
-- [x] Contrat File Manager relié au client SMB résident, sur pile privée, avec table de nœuds et bloc bornés (17 octobre 2026, [E3](../../notes/m5-conception.md#expériences)).
+- [x] Contrat File Manager relié au client SMB résident, sur pile privée, avec table de nœuds et bloc bornés (17 octobre 2026, [E3](../notes/m5-conception.md#expériences)).
 - [x] Dossiers, références, EOF et erreurs distantes ; écriture refusée.
 - [x] Finder Info et resource forks lus dans `AFP_AfpInfo` et `AFP_Resource` (Samba `vfs_fruit`), ressource lue par le Resource Manager (E4).
 - [x] Éviction des nœuds, ID stables, fichier ouvert conservé (E6).
 - [x] Perte réseau (coupure et silence), déconnexion et libération du bloc au démontage (E7).
 - [x] Mémoire mesurée sur un Plus de 4 Mo ; profil de production à 360 Ko de `sysz` (E8, E9).
-- [x] Document du partage ouvert par TeachText depuis le vrai Finder, sur Plus (18 octobre 2026, [REPRISE](../../REPRISE.md#organisation-des-sources)).
+- [x] Document du partage ouvert par TeachText depuis le vrai Finder, sur Plus (18 octobre 2026, [REPRISE](../REPRISE.md#organisation-des-sources)).
 - [ ] Plusieurs types de documents ouverts depuis le Finder, sur Plus et SE/30.
 - [ ] Autres serveurs que Samba : partage macOS, Samba sans AAPL, NAS ; repli AppleDouble.
 - [ ] Noms : `:`, plus de 31 octets, Unicode décomposé (NFD), collisions.
@@ -130,7 +131,7 @@ Pour cocher une case : la preuve (note datée, commande, révision, machine, ré
 - [ ] Conventions d'un module Chooser compatible System 6, sans y déplacer le client.
 - [ ] Saisie du serveur, du partage et du compte ; montage et démontage avec erreurs compréhensibles, sans secret dans les journaux.
 - [ ] Résolution DNS, DNS-SD `_smb._tcp`, découverte des partages ; possibilités multicast de MacTCP.
-- [ ] Balayage NBNS du sous-réseau en unicast (proposé, [analyse](../../ROADMAP.md#m7--chooser-et-découverte) ; à vérifier sur Windows, macOS et Samba).
+- [ ] Balayage NBNS du sous-réseau en unicast (proposé, [analyse](../ROADMAP.md#m7--chooser-et-découverte) ; à vérifier sur Windows, macOS et Samba).
 - [ ] Validé sur matériel.
 
 **Acceptation :** montage depuis le Chooser sans outil de développement ; la découverte reste facultative tant que la saisie manuelle est fiable.

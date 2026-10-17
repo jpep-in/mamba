@@ -2,24 +2,24 @@
 
 [Français](README.fr.md)
 
-**A modern file share on a Mac Plus, as a real Finder volume.** Mamba is a native SMB2/3 client for the classic Macintosh. It is a System 6 extension: the share shows up on the desktop next to the startup disk, and any application opens its documents through the ordinary File Manager. There is no gateway or translation server; the Macintosh speaks SMB itself, over MacTCP.
+Mamba is a native SMB2/3 client for the classic Macintosh. This System 6 extension mounts an SMB file share as a Finder volume: the share appears on the desktop next to the startup disk, and applications open its documents through ordinary File Manager calls. The Macintosh talks to the server directly, over MacTCP, with no gateway or translation server.
 
 Targets: Macintosh Plus (68000, 8 MHz) and SE/30, under **System 6.0.8**. System 7 comes later.
 
 ## Status
 
-Early development. Everything below runs **in emulation** (Snow, Plus and SE/30, 4 MB). Nothing has run on real hardware yet.
+Mamba is under development. The results below were obtained **in emulation** (Snow, Plus and SE/30, 4 MB); no test has been run on hardware yet.
 
-- A Samba share mounts as a **read-only volume** in the Finder. Folders open, and TeachText reads a document from it.
+- A Samba share mounts as a **read-only volume**. The Finder opens its folders, and TeachText reads a document from it.
 - Finder Info (type, creator) and resource forks are read from the server, as macOS stores them on Samba (`vfs_fruit`).
-- Network loss, unmounting and memory release are handled. The production extension costs applications about 346 KB on a 4 MB Plus.
-- There is no Chooser yet: the connection is made by the test application.
+- Network loss, unmounting and memory release are handled. On a 4 MB Plus, the production extension reduces the memory available to applications by about 346 KB.
+- There is no Chooser module yet: the connection is made by the test application.
 
-Milestones and evidence: [roadmap](docs/en/project/roadmap.md).
+Milestones and evidence: [roadmap](docs/en/roadmap.md).
 
-## How it works, in one paragraph
+## How it works
 
-At startup, the `Mamba` INIT stays in the system heap and installs three things: a drive in the drive queue, a `.Mamba` driver, and a hook on `ToExtFS`, the File Manager's entry for external file systems. When the File Manager gets a request for the Mamba volume, the hook answers it. It runs libsmb2 on a private stack, inside a block reserved in the system heap, over an asynchronous MacTCP stream. Requests for other volumes are passed on, so AppleShare keeps working.
+At startup, the `Mamba` INIT stays in the system heap and installs three things: a drive in the drive queue, a `.Mamba` driver, and a hook on `ToExtFS`, the File Manager's entry for external file systems. When the File Manager gets a request for the Mamba volume, the hook answers it. It runs libsmb2 on a private stack, inside a block reserved in the system heap, over an asynchronous MacTCP stream. Requests for other volumes are passed on to the next handler, so AppleShare keeps working.
 
 ## Repository
 
@@ -70,7 +70,7 @@ To run the tests under emulation, see the [test bench](docs/en/README.md) (ROMs 
 
 ## Documentation
 
-Start with the [documentation index](docs/en/README.md). It also covers how System 6, the File Manager and MacTCP work.
+The [documentation index](docs/en/README.md) presents the user guide, how Mamba works, and the System 6 mechanisms it relies on.
 
 ## License
 
