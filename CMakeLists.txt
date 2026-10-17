@@ -56,7 +56,7 @@ add_application(MambaTest
     src/mambatest/MambaTest.c
     src/mactcp/MambaNet.c
     src/mactcp/MambaSocket.c
-    src/mactcp/MambaArena.c
+    src/mactcp/MambaBlock.c
     src/mactcp/MambaMalloc.c
     CREATOR "Mmba"
 )
@@ -72,9 +72,9 @@ target_link_options(MambaTest PRIVATE -Wl,--gc-sections)
 function(mamba_init name)
     add_executable(${name} src/mambatrace/MambaTrace.c src/mambatrace/MambaTrace.h
         src/mambatrace/MambaSMB.c src/mambatrace/MambaExt.c src/mactcp/MambaNet.c
-        src/mactcp/MambaSocket.c src/mactcp/MambaArena.c src/mactcp/MambaMalloc.c)
+        src/mactcp/MambaSocket.c src/mactcp/MambaBlock.c src/mactcp/MambaMalloc.c)
     target_include_directories(${name} PRIVATE src/mactcp src/smb2port)
-    target_compile_definitions(${name} PRIVATE MAMBA_ARENA_NO_LAZY ${ARGN})
+    target_compile_definitions(${name} PRIVATE MAMBA_BLOCK_NO_LAZY ${ARGN})
     target_link_libraries(${name} smb2mac)
     set_target_properties(${name} PROPERTIES OUTPUT_NAME ${name}.flt
         LINK_FLAGS "-Wl,--mac-flat -Wl,--gc-sections")

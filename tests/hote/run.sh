@@ -7,8 +7,8 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT="${REPO_ROOT}/build/hote"
 mkdir -p "$OUT"
 cc -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -I "${REPO_ROOT}/src/mactcp" \
-    "${REPO_ROOT}/tests/hote/test_arena.c" "${REPO_ROOT}/src/mactcp/MambaArena.c" -o "$OUT/test_arena"
-"$OUT/test_arena"
+    "${REPO_ROOT}/tests/hote/test_block.c" "${REPO_ROOT}/src/mactcp/MambaBlock.c" -o "$OUT/test_block"
+"$OUT/test_block"
 cc -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -I "${REPO_ROOT}/src/mambatrace" \
     "${REPO_ROOT}/tests/hote/test_ext.c" "${REPO_ROOT}/src/mambatrace/MambaExt.c" -o "$OUT/test_ext"
 "$OUT/test_ext"

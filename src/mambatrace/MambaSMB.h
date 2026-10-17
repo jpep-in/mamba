@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Client SMB résident de MambaTrace (docs/notes/m5-conception.md, option C) :
- * libsmb2 tourne sur une pile privée et alloue dans l'arena de Mamba ; les
+ * libsmb2 tourne sur une pile privée et alloue dans le bloc de Mamba ; les
  * attentes sont des pompages bornés de MacTCP et de libsmb2.
  */
 #ifndef MAMBA_SMB_H
@@ -11,9 +11,9 @@
 
 #include "MambaTrace.h"
 
-/* Réserve dans le system heap l'arena (arena octets) et la pile privée
+/* Réserve dans le system heap le bloc de libsmb2 (block octets) et la pile privée
  * (stack octets) ; 0 en cas d'échec. Au démarrage seulement. */
-int mamba_smb_init(long arena, long stack);
+int mamba_smb_init(long block, long stack);
 
 /* Connexion au partage (Control kMambaCsConnect), depuis une application,
  * puis montage du volume SMB sur son drive. */
@@ -33,7 +33,7 @@ void mamba_smb_uninstall(void);
 int mamba_smb_handles(long d0, char *pb, long d1, char *a3, short *result);
 
 /* accRun du driver .Mamba (SystemTask, contexte application) : rend au
- * system heap l'arena et la pile privée après une déconnexion. Rend 1 s'il
+ * system heap le bloc et la pile privée après une déconnexion. Rend 1 s'il
  * faut encore du temps. */
 int mamba_smb_idle(void);
 

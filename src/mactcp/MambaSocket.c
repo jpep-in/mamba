@@ -183,7 +183,7 @@ int mamba_socket(int domain, int type, int protocol)
         ;
     if (i == kMaxSock)
         return fail(EMFILE);
-    /* malloc : l'arena de Mamba, sans Memory Manager pendant une requête. */
+    /* malloc : le bloc de libsmb2, sans Memory Manager pendant une requête. */
     if (gSocks[i] == NULL && (gSocks[i] = (MambaSock *)calloc(1, sizeof(MambaSock))) == NULL)
         return fail(ENOMEM);
     s = gSocks[i];
@@ -320,7 +320,7 @@ int mamba_socket_forget(void)
         if (gSocks[i] != NULL && gSocks[i]->state != kFree)
             return 0;
     for (i = 0; i < kMaxSock; i++)
-        gSocks[i] = NULL;                                   /* mémoire rendue avec l'arena */
+        gSocks[i] = NULL;                                   /* mémoire rendue avec le bloc */
     return 1;
 }
 

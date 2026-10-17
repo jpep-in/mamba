@@ -25,7 +25,7 @@ HEADER = struct.Struct(">llhhhhhhhhlllhhh")  # … next, smb_ready, capacity, me
 ENTRY = struct.Struct(">Hhlllhhhhh16s")
 
 data = open(sys.argv[1], "rb").read()
-(magic, old_hook, count, lost, drive, boot_mount, driver, deferred, released, queued, arena, nodes,
+(magic, old_hook, count, lost, drive, boot_mount, driver, deferred, released, queued, alloc_blocks, nodes,
  next_, smb_ready, capacity, memory_volume) = HEADER.unpack_from(data, 0)
 if magic != 0x4D425452:
     sys.exit(f"signature absente : {magic:08X}")
@@ -33,7 +33,7 @@ print(f"ancien hook {old_hook & 0xFFFFFFFF:08X} ; drive {drive} ; driver {driver
       f"montage au démarrage {boot_mount} ; {count} entrées, {lost} perdues ; "
       f"{deferred} CmdDone différés, {released} hors file, {queued} remis en FSQueue ; "
       f"client SMB réservé {smb_ready} ; volume en mémoire {memory_volume} ; "
-      f"arena ${arena & 0xFFFFFF:06X}, nœuds ${nodes & 0xFFFFFF:06X}, blocs ${next_ & 0xFFFFFF:06X}")
+      f"allocation blocks ${alloc_blocks & 0xFFFFFF:06X}, nœuds ${nodes & 0xFFFFFF:06X}, blocs ${next_ & 0xFFFFFF:06X}")
 MAX = capacity or 400                           # kMambaTraceMax de l'extension
 for i in range(min(count, (len(data) - HEADER.size) // ENTRY.size)):
     k = ((lost & 0xFFFF) + i) % MAX             # la plus ancienne entrée gardée d'abord

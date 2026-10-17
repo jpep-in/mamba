@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "MambaArena.h"
+#include "MambaBlock.h"
 #include "MambaExt.h"
 #include "MambaNet.h"
 #include "MambaSMB.h"
@@ -74,30 +74,30 @@ static long on_private_stack(long (*fn)(void *), void *arg)
     return r;
 }
 
-/* Arena et pile privée : réservées au démarrage, rendues après la
+/* Bloc de libsmb2 et pile privée : réservés au démarrage, rendues après la
  * déconnexion (mamba_smb_idle), réservées de nouveau à la connexion
  * suivante. Toujours en contexte application : jamais depuis le hook. */
-static void *gArenaMem;
-static long gArenaSize, gStackSize;
+static void *gBlockMem;
+static long gBlockSize, gStackSize;
 
-int mamba_smb_init(long arena, long stack)
+int mamba_smb_init(long block, long stack)
 {
     void *a;
     char *s;
     long i;
 
-    gArenaSize = arena;
+    gBlockSize = block;
     gStackSize = stack;
-    a = NewPtrSys(arena);
+    a = NewPtrSys(block);
     s = NewPtrSys(stack);
-    if (a == NULL || s == NULL || !mamba_arena_init(a, (size_t)arena)) {
+    if (a == NULL || s == NULL || !mamba_block_init(a, (size_t)block)) {
         if (a != NULL)
             DisposePtr((Ptr)a);
         if (s != NULL)
             DisposePtr((Ptr)s);
         return 0;
     }
-    gArenaMem = a;
+    gBlockMem = a;
     gStackBase = s;
     gStackTop = s + (stack & ~3L);
     for (i = 0; i < (stack & ~3L); i += 4)                  /* motif du haut de pile */
@@ -141,7 +141,7 @@ static int gLost;
  * au-delà, la connexion est déclarée perdue. 15 s laissent passer une
  * réponse de 16 Ko sur un lien lent (MacIP sur LocalTalk : quelques Ko/s). */
 #define kRequestTicks (15 * 60L)
-static int gReleaseWanted;           /* arena à rendre au prochain accRun */
+static int gReleaseWanted;           /* bloc à rendre au prochain accRun */
 
 static int smb_pump(SmbWait *w, long ticks)
 {
@@ -196,7 +196,7 @@ short mamba_smb_connect(MambaConnect *c)
 {
     long t0 = TickCount();
 
-    if (gArenaMem == NULL && !mamba_smb_init(gArenaSize, gStackSize)) {
+    if (gBlockMem == NULL && !mamba_smb_init(gBlockSize, gStackSize)) {
         memset(c->password, 0, sizeof(c->password));
         return memFullErr;                                  /* system heap trop plein */
     }
@@ -249,7 +249,7 @@ typedef struct SmbNode {
     uint8_t dir, listed;
     unsigned char name[33];            /* Pascal, MacRoman, suivi d'un 0 */
     char *uname;                       /* nom UTF-8 côté serveur s'il diffère,
-                                          dans l'arena ; NULL sinon */
+                                          dans le bloc ; NULL sinon */
     uint32_t size, mtime;
     uint8_t meta;                      /* Finder Info et resource fork lus */
     uint8_t finfo[10];                 /* type, créateur, fdFlags (AFP_AfpInfo) */
@@ -308,17 +308,17 @@ static char *fcb_base(void) { return *(char **)kFCBSPtr; }
 const MambaSmbStats *mamba_smb_stats(void)
 {
     const uint32_t *p = (const uint32_t *)gStackBase;
-    const MambaArenaStats *as = mamba_arena_stats();
+    const MambaBlockStats *as = mamba_block_stats();
 
     if (gStackBase != NULL) {
         while ((char *)p < gStackTop && *p == kStackFill)
             p++;
         gStats.stack_used = (uint32_t)(gStackTop - (char *)p);
     }
-    gStats.arena_peak = (uint32_t)as->peak;
-    gStats.arena_size = (uint32_t)as->size;
-    gStats.arena_used = (uint32_t)as->used;
-    gStats.reserved = gArenaMem != NULL ? (uint32_t)(gArenaSize + gStackSize) : 0;
+    gStats.block_peak = (uint32_t)as->peak;
+    gStats.block_size = (uint32_t)as->size;
+    gStats.block_used = (uint32_t)as->used;
+    gStats.reserved = gBlockMem != NULL ? (uint32_t)(gBlockSize + gStackSize) : 0;
     gStats.connected = gSmb != NULL && !gLost;
     gStats.aapl = gAapl;
     return &gStats;
@@ -490,14 +490,14 @@ static void path_of(const SmbNode *n, char *out, size_t max)
 /* Listage d'un dossier par l'API raw de libsmb2 : CREATE, QUERY_DIRECTORY
  * par réponses d'au plus kListChunk octets, décodées dans la table des nœuds
  * au fil de l'eau, puis CLOSE. smb2_opendir garderait toute la liste et
- * demande des réponses de 64 Ko : 108 Ko de pic d'arena pour 200 entrées. */
+ * demande des réponses de 64 Ko : 108 Ko de pic dans le bloc pour 200 entrées. */
 enum { kListChunk = 16384 };
 
 typedef struct ListCtx {
     SmbWait w;
     SmbNode *d;
     smb2_file_id fid;
-    int full;                          /* table des nœuds ou arena pleine */
+    int full;                          /* table des nœuds ou bloc plein */
     int more;                          /* réponse avec des entrées */
     int aapl_asked;                    /* contexte AAPL joint au CREATE */
     uint16_t count;                    /* entrées retenues, pour le rang */
@@ -652,7 +652,7 @@ static int evict(const SmbNode *keep)
     return freed;
 }
 
-/* Ajoute une entrée au dossier c->d ; 0 si la table ou l'arena est pleine. */
+/* Ajoute une entrée au dossier c->d ; 0 si la table ou le bloc est plein. */
 static int list_add(ListCtx *c, const ListEntry *fs)
 {
     SmbNode *n = NULL;
@@ -771,7 +771,7 @@ static void list_query_cb(struct smb2_context *smb2, int status, void *data, voi
                 le.mtime = (uint32_t)fs.last_write_time.tv_sec;
                 le.fileid = fs.file_id;
             }
-            if (le.name == NULL) {                          /* arena pleine */
+            if (le.name == NULL) {                          /* bloc plein */
                 c->full = 1;
                 break;
             }
@@ -806,7 +806,7 @@ static int list_send(ListCtx *c, struct smb2_pdu *pdu, long ticks)
 
 /* Remplit les enfants d'un dossier une seule fois. Les noms non
  * représentables en MacRoman sont écartés et comptés (gStats.skipped) ; si
- * la table des nœuds ou l'arena est pleine, la liste partielle est retirée
+ * la table des nœuds ou le bloc est plein, la liste partielle est retirée
  * et le dossier rend memFullErr, plutôt qu'une valence fausse. */
 static int list_dir(SmbNode *d)
 {
@@ -1446,7 +1446,7 @@ static int32_t position(const char *pb, const char *f)
 }
 
 /* Lecture anticipée : un seul tampon de kCacheSize octets, pris dans
- * l'arena au premier usage, partagé par les fichiers ouverts et rattaché au
+ * le bloc de libsmb2 au premier usage, partagé par les fichiers ouverts et rattaché au
  * dernier refnum lu. Une lecture plus courte que le tampon le remplit depuis
  * sa position ; une lecture plus longue va directement dans le buffer de
  * l'appelant. Le volume est en lecture seule : le tampon n'est invalidé qu'à
@@ -1559,7 +1559,7 @@ static short close_file(char *f, int16_t refnum)
 
 /* Déconnexion au démontage, dans le hook : fin de session si la connexion
  * vit encore (délai court), puis destruction du contexte libsmb2, qui ferme
- * la socket et rend le flux MacTCP. L'arena, vide, et la pile privée sont
+ * la socket et rend le flux MacTCP. Le bloc, vide, et la pile privée sont
  * rendues plus tard au system heap, par mamba_smb_idle, en contexte
  * application : jamais de Memory Manager dans le hook. */
 static void smb_disconnect(void)
@@ -1586,11 +1586,11 @@ int mamba_smb_idle(void)
 {
     if (!gReleaseWanted || gSmb != NULL || gOnStack)
         return 0;
-    if (gArenaMem != NULL && mamba_socket_forget()) {
-        mamba_arena_reset();
-        DisposePtr((Ptr)gArenaMem);
+    if (gBlockMem != NULL && mamba_socket_forget()) {
+        mamba_block_reset();
+        DisposePtr((Ptr)gBlockMem);
         DisposePtr((Ptr)gStackBase);
-        gArenaMem = NULL;
+        gBlockMem = NULL;
         gStackBase = gStackTop = NULL;
         gStats.releases++;
     }
@@ -1599,8 +1599,8 @@ int mamba_smb_idle(void)
 }
 
 /* Démontage : table des nœuds vidée, noms UTF-8 et tampon de lecture
- * anticipée rendus à l'arena. La table elle-même est dans le BSS de l'INIT
- * et l'arena dans le system heap : rien n'est rendu au Memory Manager ici. */
+ * anticipée rendus au bloc. La table elle-même est dans le BSS de l'INIT
+ * et le bloc dans le system heap : rien n'est rendu au Memory Manager ici. */
 static void smb_forget(void)
 {
     int i;

@@ -48,7 +48,7 @@ typedef struct MambaConnect {
 #define kMambaCsTraceLog 128
 
 /* Status du driver .Mamba : csParam reçoit l'adresse des statistiques du
- * client SMB résident, mises à jour par l'appel (haut de pile, arena). */
+ * client SMB résident, mises à jour par l'appel (haut de pile, bloc). */
 #define kMambaCsSmbStats 129
 
 typedef struct MambaSmbStats {
@@ -67,13 +67,13 @@ typedef struct MambaSmbStats {
     uint32_t max_ticks;   /* plus longue requête servie dans le hook */
     uint32_t stack_used;  /* pile privée touchée, en octets */
     uint32_t stack_size;
-    uint32_t arena_peak;  /* arena de libsmb2 */
-    uint32_t arena_size;
-    uint32_t arena_used;  /* occupée au moment de l'appel */
-    uint32_t reserved;    /* arena et pile privée réservées, 0 si rendues */
+    uint32_t block_peak;  /* bloc de libsmb2 */
+    uint32_t block_size;
+    uint32_t block_used;  /* occupée au moment de l'appel */
+    uint32_t reserved;    /* bloc et pile privée réservés, 0 si rendus */
     int32_t connected;    /* session SMB vivante */
     uint32_t losses;      /* connexions déclarées perdues */
-    uint32_t releases;    /* arena rendue au system heap */
+    uint32_t releases;    /* bloc rendu au system heap */
 } MambaSmbStats;
 
 typedef struct MambaTraceEntry {
@@ -102,10 +102,10 @@ typedef struct MambaTraceLog {
     int16_t deferred; /* CmdDone différés (appels Async) */
     int16_t released; /* attentes avec parameter block sorti de la file */
     int16_t queued;   /* réveils avec File Manager occupé : PB mis en FSQueue */
-    int32_t arena;    /* adresses pour l'hôte : arena des forks, */
+    int32_t alloc_blocks;    /* adresses pour l'hôte : allocation blocks des forks, */
     int32_t nodes;    /* table des nœuds (MambaNode), */
     int32_t next;     /* chaînage des blocs (int16_t par bloc) */
-    int16_t smb_ready; /* arena et pile privée du client SMB réservées */
+    int16_t smb_ready; /* bloc et pile privée du client SMB réservés */
     int16_t capacity; /* entrées du journal (kMambaTraceMax de l'extension) */
     int16_t memory_volume; /* volume en mémoire présent (profil de diagnostic) */
     MambaTraceEntry entries[kMambaTraceMax];

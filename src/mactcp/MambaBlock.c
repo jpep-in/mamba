@@ -2,30 +2,30 @@
  * Copyright (C) 2026  Jonathan Pepin
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Arena d'allocation de Mamba (voir MambaArena.h).
+ * Sous-allocation du bloc de Mamba (voir MambaBlock.h).
  *
  * Chaque bloc commence par un en-tête de 4 octets : taille totale du bloc
  * (en-tête compris, multiple de 4) et bit 0 à 1 si le bloc est alloué. Les
- * blocs se suivent sans trou jusqu'à la fin de l'arena. L'allocation
+ * blocs se suivent sans trou jusqu'à la fin du bloc. L'allocation
  * parcourt les blocs depuis le début, fusionne au passage les blocs libres
  * consécutifs et découpe le premier assez grand.
  */
 #include <string.h>
 
-#include "MambaArena.h"
+#include "MambaBlock.h"
 
 enum { kHeader = 4, kAlign = 4, kMinBlock = 16 };
 
 static unsigned char *gBase;
 static size_t gSize;
-static MambaArenaStats gStats;
+static MambaBlockStats gStats;
 
 static uint32_t hdr(const unsigned char *b) { return *(const uint32_t *)b; }
 static void set_hdr(unsigned char *b, uint32_t v) { *(uint32_t *)b = v; }
 static size_t bsize(const unsigned char *b) { return hdr(b) & ~(uint32_t)3; }
 static int bused(const unsigned char *b) { return (hdr(b) & 1) != 0; }
 
-int mamba_arena_init(void *mem, size_t size)
+int mamba_block_init(void *mem, size_t size)
 {
     size_t skip = (size_t)(-(uintptr_t)mem & (kAlign - 1));
 
@@ -39,19 +39,19 @@ int mamba_arena_init(void *mem, size_t size)
     return 1;
 }
 
-int mamba_arena_ready(void)
+int mamba_block_ready(void)
 {
     return gBase != NULL;
 }
 
-void mamba_arena_reset(void)
+void mamba_block_reset(void)
 {
     gBase = NULL;
     gSize = 0;
     memset(&gStats, 0, sizeof(gStats));
 }
 
-void *mamba_arena_alloc(size_t n)
+void *mamba_block_alloc(size_t n)
 {
     size_t need = (n + kHeader + kAlign - 1) & ~(size_t)(kAlign - 1);
     unsigned char *b, *end = gBase + gSize;
@@ -85,7 +85,7 @@ fail:
     return NULL;
 }
 
-void mamba_arena_free(void *p)
+void mamba_block_free(void *p)
 {
     unsigned char *b;
 
@@ -99,40 +99,40 @@ void mamba_arena_free(void *p)
     set_hdr(b, hdr(b) & ~(uint32_t)1);
 }
 
-void *mamba_arena_realloc(void *p, size_t n)
+void *mamba_block_realloc(void *p, size_t n)
 {
     unsigned char *b, *q;
     size_t have;
 
     if (p == NULL)
-        return mamba_arena_alloc(n);
+        return mamba_block_alloc(n);
     if (n == 0) {
-        mamba_arena_free(p);
+        mamba_block_free(p);
         return NULL;
     }
     b = (unsigned char *)p - kHeader;
     have = bsize(b) - kHeader;
     if (n <= have)
         return p;
-    if ((q = mamba_arena_alloc(n)) == NULL)
+    if ((q = mamba_block_alloc(n)) == NULL)
         return NULL;
     memcpy(q, p, have);
-    mamba_arena_free(p);
+    mamba_block_free(p);
     return q;
 }
 
-void *mamba_arena_calloc(size_t count, size_t n)
+void *mamba_block_calloc(size_t count, size_t n)
 {
     void *p;
 
     if (n != 0 && count > (size_t)-1 / n)
         return NULL;
-    if ((p = mamba_arena_alloc(count * n)) != NULL)
+    if ((p = mamba_block_alloc(count * n)) != NULL)
         memset(p, 0, count * n);
     return p;
 }
 
-int mamba_arena_check(void)
+int mamba_block_check(void)
 {
     unsigned char *b = gBase, *end = gBase + gSize;
     size_t used = 0, largest = 0, run = 0;
@@ -160,7 +160,7 @@ int mamba_arena_check(void)
     return 0;
 }
 
-const MambaArenaStats *mamba_arena_stats(void)
+const MambaBlockStats *mamba_block_stats(void)
 {
     return &gStats;
 }

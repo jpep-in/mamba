@@ -306,7 +306,7 @@ static void mount(void)
     /* Signature HFS : le Finder de System 6 traite sinon le volume comme
      * plat (MFS) et ne l'énumère que par GetFileInfo, sans les dossiers. */
     gVCB.vcbSigWord = 0x4244;
-    gVCB.vcbAtrb = 0;      /* déverrouillé : écriture dans l'arena en RAM */
+    gVCB.vcbAtrb = 0;      /* déverrouillé : écriture dans les allocation blocks en RAM */
     /* Taille, espace libre et dates lus par le Finder (Get Info) : blocs de
      * 512 octets ; recount() les tient à jour après chaque modification. */
     gVCB.vcbCrDate = kMambaWitnessDate;
@@ -374,10 +374,10 @@ static int any_open(void)
  *   fichier » de 8 Mo. Contenus calculés, fichiers verrouillés, dossiers
  *   fixes (ni renommés, ni déplacés, ni supprimés).
  *
- * Les fichiers créés, et la resource fork du Desktop, vivent dans une arena
- * de kArenaBlocks blocs de 512 octets allouée au démarrage dans le system
- * heap : un fork est une chaîne de blocs (gNext), sans compactage. Plafonds
- * fixes : kMaxNodes nœuds, kArenaBlocks blocs ; au-delà, dirFulErr et
+ * Les fichiers créés, et la resource fork du Desktop, vivent dans
+ * kAllocBlocks allocation blocks de 512 octets, pris au démarrage dans le
+ * system heap : un fork est une chaîne de blocs (gNext), sans compactage. Plafonds
+ * fixes : kMaxNodes nœuds, kAllocBlocks blocs ; au-delà, dirFulErr et
  * dskFulErr, sans troncature silencieuse.
  */
 enum { kDesktopRsrcSize = 322 };
@@ -396,8 +396,8 @@ static const unsigned char kDesktopRsrc[kDesktopRsrcSize] = {
 /* Texte du fichier au nom accentué, en MacRoman (É = $83, é = $8E, à = $88). */
 static const char kSummerText[] = "\x83t\x8E \x88 Cupertino, 1987.\r";
 
-/* Contenu d'un fork : calculé (nœuds de départ) ou dans l'arena. */
-enum { kNone, kWitness, kSummer, kBig, kArena };
+/* Contenu d'un fork : calculé (nœuds de départ) ou dans les allocation blocks. */
+enum { kNone, kWitness, kSummer, kBig, kInBlocks };
 
 /* fdFlags/frFlags : fInited, position déjà attribuée ; sans lui, le Finder
  * range lui-même l'icône et ignore fdLocation. */
@@ -407,24 +407,24 @@ enum { kFinderInited = 0x0100 };
 enum { kFinderIconView = 0x0100 };
 
 /* Profil de production (MAMBA_PRODUCTION) : sans le volume en mémoire, qui
- * ne sert qu'au diagnostic, avec une pile privée et une arena réduites. Les
+ * ne sert qu'au diagnostic, avec une pile privée et un bloc de libsmb2 réduits. Les
  * branches gardées par kMemoryVolume disparaissent à la compilation, et
  * --gc-sections retire le code qu'elles appelaient. */
 #ifdef MAMBA_PRODUCTION
 enum { kMemoryVolume = 0 };
-#define kSmbArena (112 * 1024L)        /* pic mesuré : 73 Ko avec AAPL, 98 Ko sans */
+#define kSmbBlock (112 * 1024L)        /* pic mesuré : 73 Ko avec AAPL, 98 Ko sans */
 #define kSmbStack (12 * 1024L)         /* 2,3 Ko utilisés (E5) */
 #else
 enum { kMemoryVolume = 1 };
-#define kSmbArena (128 * 1024L)
+#define kSmbBlock (128 * 1024L)
 #define kSmbStack (32 * 1024L)
 #endif
 
-enum { kMaxNodes = 48, kArenaBlocks = 128, kBlock = 512, kNoBlock = -1, kFirstFreeCNID = 100 };
+enum { kMaxNodes = 48, kAllocBlocks = 128, kBlock = 512, kNoBlock = -1, kFirstFreeCNID = 100 };
 
 typedef struct MambaFork {
     int32_t eof;
-    int16_t blocks;             /* blocs alloués dans l'arena */
+    int16_t blocks;             /* allocation blocks du fork */
     int16_t first;              /* premier bloc, kNoBlock si aucun */
     uint8_t content;
 } MambaFork;
@@ -441,8 +441,8 @@ typedef struct MambaNode {
 } MambaNode;
 
 static MambaNode gNodes[kMaxNodes];
-static char *gArena;
-static int16_t gNext[kArenaBlocks];
+static char *gAllocBlocks;
+static int16_t gNext[kAllocBlocks];
 static int16_t gFreeHead = kNoBlock, gFreeCount;
 static int32_t gNextCNID = kFirstFreeCNID;
 
@@ -486,16 +486,16 @@ static uint32_t now(void) { return *(volatile uint32_t *)0x20C; } /* Time */
 
 static int32_t phys(int32_t size) { return (size + 511) & ~511L; }
 
-/* ---- Arena ----------------------------------------------------------- */
+/* ---- Allocation blocks------------------------------------------------------ */
 
-static void arena_init(void)
+static void alloc_blocks_init(void)
 {
     int16_t i;
 
-    for (i = 0; i < kArenaBlocks; i++)
-        gNext[i] = (int16_t)(i + 1 < kArenaBlocks ? i + 1 : kNoBlock);
+    for (i = 0; i < kAllocBlocks; i++)
+        gNext[i] = (int16_t)(i + 1 < kAllocBlocks ? i + 1 : kNoBlock);
     gFreeHead = 0;
-    gFreeCount = kArenaBlocks;
+    gFreeCount = kAllocBlocks;
 }
 
 /* n-ième bloc d'un fork (n < blocks). */
@@ -508,7 +508,7 @@ static int16_t fork_block(const MambaFork *f, int32_t n)
     return b;
 }
 
-/* Ajuste le nombre de blocs d'un fork de l'arena ; 0 si la place manque
+/* Ajuste le nombre de blocs d'un fork en allocation blocks ; 0 si la place manque
  * (rien n'est alors changé). */
 static int fork_set_blocks(MambaFork *f, int32_t want)
 {
@@ -523,7 +523,7 @@ static int fork_set_blocks(MambaFork *f, int32_t want)
             gFreeHead = gNext[b];
             gFreeCount--;
             gNext[b] = kNoBlock;
-            memset(gArena + (int32_t)b * kBlock, 0, kBlock);
+            memset(gAllocBlocks + (int32_t)b * kBlock, 0, kBlock);
             if (last == kNoBlock)
                 f->first = b;
             else
@@ -552,7 +552,7 @@ static int fork_set_blocks(MambaFork *f, int32_t want)
     return 1;
 }
 
-/* Copie entre un fork de l'arena et un tampon (write = 1 : vers le fork). */
+/* Copie entre un fork en allocation blocks et un tampon (write = 1 : vers le fork). */
 static void fork_copy(MambaFork *f, int32_t pos, unsigned char *buf, int32_t n, int write)
 {
     int16_t b = fork_block(f, pos / kBlock);
@@ -560,7 +560,7 @@ static void fork_copy(MambaFork *f, int32_t pos, unsigned char *buf, int32_t n, 
 
     while (n > 0 && b != kNoBlock) {
         int32_t chunk = kBlock - off < n ? kBlock - off : n;
-        char *p = gArena + (int32_t)b * kBlock + off;
+        char *p = gAllocBlocks + (int32_t)b * kBlock + off;
 
         if (write)
             memcpy(p, buf, (size_t)chunk);
@@ -575,7 +575,7 @@ static void fork_copy(MambaFork *f, int32_t pos, unsigned char *buf, int32_t n, 
 
 static int32_t fork_phys(const MambaFork *f)
 {
-    return f->content == kArena ? (int32_t)f->blocks * kBlock : phys(f->eof);
+    return f->content == kInBlocks ? (int32_t)f->blocks * kBlock : phys(f->eof);
 }
 
 /* ---- Nœuds ----------------------------------------------------------- */
@@ -598,7 +598,7 @@ static MambaNode *node_alloc(void)
         if (gNodes[i].id == 0) {
             memset(&gNodes[i], 0, sizeof(gNodes[i]));
             gNodes[i].fork[0].first = gNodes[i].fork[1].first = kNoBlock;
-            gNodes[i].fork[0].content = gNodes[i].fork[1].content = kArena;
+            gNodes[i].fork[0].content = gNodes[i].fork[1].content = kInBlocks;
             return &gNodes[i];
         }
     return NULL;
@@ -610,7 +610,7 @@ static void set_name(MambaNode *n, const unsigned char *s, int len)
     memcpy(n->name + 1, s, (size_t)len);
 }
 
-/* Nœuds de départ, puis Desktop recopié dans l'arena. */
+/* Nœuds de départ, puis Desktop recopié dans les allocation blocks. */
 static void nodes_init(void)
 {
     int i;
@@ -650,7 +650,7 @@ static void nodes_init(void)
         n->fork[0].eof = s->data_size;
         n->fork[1].content = kNone;
         if (s->id == 17) {
-            n->fork[0].content = n->fork[1].content = kArena;
+            n->fork[0].content = n->fork[1].content = kInBlocks;
             fork_set_blocks(&n->fork[1], phys(kDesktopRsrcSize) / kBlock);
             fork_copy(&n->fork[1], 0, (unsigned char *)kDesktopRsrc, kDesktopRsrcSize, 1);
             n->fork[1].eof = kDesktopRsrcSize;
@@ -711,10 +711,10 @@ static void recount(void)
             dirs++;
         else
             files++;
-        if (n->fork[0].content != kArena)
+        if (n->fork[0].content != kInBlocks)
             used += phys(n->fork[0].eof) / kBlock;
     }
-    gVCB.vcbNmAlBlks = (uint16_t)(used + kArenaBlocks);
+    gVCB.vcbNmAlBlks = (uint16_t)(used + kAllocBlocks);
     gVCB.vcbFreeBks = (uint16_t)gFreeCount;
     gVCB.vcbNmFls = (uint16_t)child_count(kRootDirID, 1);
     gVCB.vcbNmRtDirs = (uint16_t)(child_count(kRootDirID, 0) - child_count(kRootDirID, 1));
@@ -1396,7 +1396,7 @@ static short read_file(char *pb, char *f)
         return posErr;
     eof = fork->eof;
     n = pos >= eof ? 0 : (req < eof - pos ? req : eof - pos);
-    if (fork->content == kArena)
+    if (fork->content == kInBlocks)
         fork_copy(fork, pos, buf, n, 0);
     else
         for (i = 0; i < n; i++)
@@ -1994,18 +1994,18 @@ void _start(void)
     gLog.capacity = kMambaTraceMax;
     gLog.memory_volume = kMemoryVolume;
     if (kMemoryVolume) {
-        /* Arena des forks modifiables, réservée pour toute la session. */
-        gArena = NewPtrSysClear((long)kArenaBlocks * kBlock);
-        if (gArena == NULL)
+        /* Allocation blocks des forks modifiables, réservée pour toute la session. */
+        gAllocBlocks = NewPtrSysClear((long)kAllocBlocks * kBlock);
+        if (gAllocBlocks == NULL)
             return;
-        arena_init();
+        alloc_blocks_init();
         nodes_init();
-        gLog.arena = (int32_t)gArena;
+        gLog.alloc_blocks = (int32_t)gAllocBlocks;
         gLog.nodes = (int32_t)gNodes;
         gLog.next = (int32_t)gNext;
     }
-    /* Client SMB : arena de libsmb2 et pile privée. */
-    gLog.smb_ready = (int16_t)mamba_smb_init(kSmbArena, kSmbStack);
+    /* Client SMB : bloc de libsmb2 et pile privée. */
+    gLog.smb_ready = (int16_t)mamba_smb_init(kSmbBlock, kSmbStack);
     gDrive.q.dQRefNum = install_driver(); /* 0 si l'installation échoue */
     if (kMemoryVolume) {
         gDriveNum = first_free_drive();

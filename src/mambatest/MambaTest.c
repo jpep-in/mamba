@@ -21,7 +21,7 @@
 
 #include "MambaTrace.h"
 #include "MambaNet.h"
-#include "MambaArena.h"
+#include "MambaBlock.h"
 #include "mamba_socket.h"
 
 #include <fcntl.h>
@@ -728,7 +728,7 @@ static long free_bytes(short vref)
 
 static unsigned char pattern(long i) { return (unsigned char)(i * 7 + 3); }
 
-/* Écriture dans l'arena en RAM de MambaTrace : création, écriture, EOF,
+/* Écriture dans les allocation blocks en RAM de MambaTrace : création, écriture, EOF,
  * permissions, renommage, déplacement, suppression, disque plein. */
 static void write_probes(short vref)
 {
@@ -1771,14 +1771,14 @@ fin:
          "bloc %ld)",
          TickCount() - start, services, mem0, FreeMem(), MaxBlock());
     {
-        const MambaArenaStats *a = mamba_arena_stats();
-        int coherent = mamba_arena_check();
+        const MambaBlockStats *a = mamba_block_stats();
+        int coherent = mamba_block_check();
 
-        line("arena : %lu octets, utilises %lu, pic %lu, plus grand libre %lu, %lu allocations, "
+        line("bloc : %lu octets, utilises %lu, pic %lu, plus grand libre %lu, %lu allocations, "
              "%lu liberations, %lu echecs, coherence %d",
              (unsigned long)a->size, (unsigned long)a->used, (unsigned long)a->peak,
              (unsigned long)a->largest_free, a->allocs, a->frees, a->failures, coherent);
-        check(coherent == 0 && a->failures == 0, "smb2 session entierement dans l'arena", 0);
+        check(coherent == 0 && a->failures == 0, "smb2 session entierement dans le bloc", 0);
     }
 }
 
@@ -1964,12 +1964,12 @@ static void smb_volume_probes(void)
 
         if (st != NULL)
             line("volume smb : %lu appels, %lu requetes SMB, %lu octets, anticipes %lu, "
-                 "attente max %lu ticks, pile %lu/%lu, arena pic %lu/%lu, noms ecartes %lu, debordements %lu",
+                 "attente max %lu ticks, pile %lu/%lu, bloc pic %lu/%lu, noms ecartes %lu, debordements %lu",
                  (unsigned long)st->calls, (unsigned long)st->requests, (unsigned long)st->bytes,
                  (unsigned long)st->cached,
                  (unsigned long)st->max_ticks, (unsigned long)st->stack_used,
-                 (unsigned long)st->stack_size, (unsigned long)st->arena_peak,
-                 (unsigned long)st->arena_size, (unsigned long)st->skipped,
+                 (unsigned long)st->stack_size, (unsigned long)st->block_peak,
+                 (unsigned long)st->block_size, (unsigned long)st->skipped,
                  (unsigned long)st->overflows);
         if (st != NULL)
             line("volume smb : Finder Info retenus %lu, AAPL readdirattr %ld",
@@ -2026,7 +2026,7 @@ static void smb_volume_probes(void)
         FSClose(ref);
     {
         const MambaSmbStats *st = smb_stats();
-        unsigned long before = st != NULL ? st->arena_used : 0;
+        unsigned long before = st != NULL ? st->block_used : 0;
 
         memset(&hpb, 0, sizeof(hpb));
         hpb.ioParam.ioVRefNum = vref;
@@ -2036,9 +2036,9 @@ static void smb_volume_probes(void)
         check(err == noErr && PBHGetVInfoSync(&hpb) == nsvErr, "volume smb : demontage", err);
         st = smb_stats();
         if (st != NULL)
-            line("volume smb : arena occupee %lu avant demontage, %lu apres", before,
-                 (unsigned long)st->arena_used);
-        check(st != NULL && st->arena_used < before, "volume smb : demontage rend l'arena", err);
+            line("volume smb : bloc occupe %lu avant demontage, %lu apres", before,
+                 (unsigned long)st->block_used);
+        check(st != NULL && st->block_used < before, "volume smb : demontage rend le bloc", err);
     }
 }
 
@@ -2047,7 +2047,7 @@ static void smb_volume_probes(void)
 static OSErr resident_connect(uint32_t host, uint16_t port, const char *what);
 
 /* Après le démontage : SystemTask donne au driver .Mamba son accRun, qui
- * rend l'arena et la pile privée au system heap. */
+ * rend le bloc de libsmb2 et la pile privée au system heap. */
 static const MambaSmbStats *wait_release(void)
 {
     const MambaSmbStats *st = smb_stats();
@@ -2119,7 +2119,7 @@ static void loss_case(uint32_t host, uint16_t port, char cmd, const char *what)
     e4 = smb_unmount();
     st = wait_release();
     check(e4 == noErr && st != NULL && st->reserved == 0,
-          "perte reseau : demontage et arena rendue", e4);
+          "perte reseau : demontage et bloc rendu", e4);
 }
 
 static void smb_loss_probes(uint32_t host, uint16_t port)
@@ -2127,13 +2127,13 @@ static void smb_loss_probes(uint32_t host, uint16_t port)
     const MambaSmbStats *st = wait_release();
     OSErr mount;
 
-    /* Le démontage de smb_volume_probes a déconnecté : arena rendue. */
+    /* Le démontage de smb_volume_probes a déconnecté : bloc rendu. */
     if (st != NULL)
         line("deconnexion : connectee %ld, reserve %lu, liberations %lu", (long)st->connected,
              (unsigned long)st->reserved, (unsigned long)st->releases);
-    report_sysheap("apres liberation de l'arena");
+    report_sysheap("apres liberation du bloc");
     check(st != NULL && !st->connected && st->reserved == 0 && st->releases >= 1,
-          "deconnexion au demontage, arena rendue au system heap", noErr);
+          "deconnexion au demontage, bloc rendu au system heap", noErr);
 
     mount = resident_connect(host, port, "reconnexion");
     st = smb_stats();
@@ -2189,8 +2189,8 @@ static void smb_resident(uint32_t host, uint16_t port, int probes)
         const MambaSmbStats *st = smb_stats();
 
         if (st != NULL)
-            line("resident : arena apres connexion, pic %lu/%lu", (unsigned long)st->arena_peak,
-                 (unsigned long)st->arena_size);
+            line("resident : bloc apres connexion, pic %lu/%lu", (unsigned long)st->block_peak,
+                 (unsigned long)st->block_size);
     }
     check(mount == noErr, "resident : volume SMB monte", mount);
     if (mount == noErr && probes) {

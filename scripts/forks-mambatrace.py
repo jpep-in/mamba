@@ -3,13 +3,13 @@
 """Reconstruit les forks du volume Mamba à partir de la mémoire du Mac émulé et
 vérifie les fichiers de ressources (en-tête et carte, IM I-128).
 
-Les adresses de l'arena, de la table des nœuds et du chaînage des blocs sont
+Les adresses des allocation blocks, de la table des nœuds et du chaînage des blocs sont
 dans l'en-tête du journal (scripts/journal-mambatrace.py) ; elles sont
 identiques d'un démarrage à l'autre du même banc. Vider ces zones avec
 snow-runner --dump :
-  --dump NŒUDS,1320  --dump BLOCS,100  --dump ARENA,10000
+  --dump NŒUDS,1320  --dump BLOCS,100  --dump BLOCS_ALLOCATION,10000
 
-Usage : python3 -I scripts/arena-mambatrace.py noeuds.bin blocs.bin arena.bin [nom...]
+Usage : python3 -I scripts/forks-mambatrace.py noeuds.bin chainage.bin allocation.bin [nom...]
 Disposition (MambaTrace.c, mesurée avec la toolchain) : MambaNode 102 octets,
 nom à 10, Finder Info à 42, dates à 74, forks à 82 (10 octets : eof, blocs,
 premier bloc, contenu).
@@ -17,22 +17,22 @@ premier bloc, contenu).
 import struct
 import sys
 
-NODE, FORK, BLOCK, ARENA = 102, 10, 512, 4  # ARENA : valeur de kArena
+NODE, FORK, BLOCK, IN_BLOCKS = 102, 10, 512, 4  # IN_BLOCKS : valeur de kInBlocks
 
-nodes_raw, next_raw, arena = (open(p, "rb").read() for p in sys.argv[1:4])
+nodes_raw, next_raw, blocks = (open(p, "rb").read() for p in sys.argv[1:4])
 wanted = [w.encode("mac_roman") for w in sys.argv[4:]] or None
 chain = struct.unpack(f">{len(next_raw) // 2}h", next_raw)
 
 
 def fork_bytes(fork):
     eof, blocks, first, content = struct.unpack_from(">lhhB", fork)
-    if content != ARENA:
+    if content != IN_BLOCKS:
         return None, eof
     out, b = bytearray(), first
     for _ in range(blocks):
         if b < 0:
             break
-        out += arena[b * BLOCK:(b + 1) * BLOCK]
+        out += blocks[b * BLOCK:(b + 1) * BLOCK]
         b = chain[b]
     return bytes(out[:eof]), eof
 
