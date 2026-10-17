@@ -20,6 +20,7 @@
 
 #include "MambaTrace.h"
 #include "MambaNet.h"
+#include "MambaArena.h"
 #include "mamba_socket.h"
 
 #include <fcntl.h>
@@ -1625,6 +1626,16 @@ fin:
     line("smb2 : session %ld ticks, %ld services, memoire libre avant %ld apres %ld (plus grand "
          "bloc %ld)",
          TickCount() - start, services, mem0, FreeMem(), MaxBlock());
+    {
+        const MambaArenaStats *a = mamba_arena_stats();
+        int coherent = mamba_arena_check();
+
+        line("arene : %lu octets, utilises %lu, pic %lu, plus grand libre %lu, %lu allocations, "
+             "%lu liberations, %lu echecs, coherence %d",
+             (unsigned long)a->size, (unsigned long)a->used, (unsigned long)a->peak,
+             (unsigned long)a->largest_free, a->allocs, a->frees, a->failures, coherent);
+        check(coherent == 0 && a->failures == 0, "smb2 session entierement dans l'arene", 0);
+    }
 }
 
 /* Transport MacTCP asynchrone (MambaNet) contre les serveurs de

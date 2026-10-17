@@ -47,6 +47,8 @@ add_application(MambaTest
     src/mambatest/MambaTest.c
     src/mactcp/MambaNet.c
     src/mactcp/MambaSocket.c
+    src/mactcp/MambaArena.c
+    src/mactcp/MambaMalloc.c
     CREATOR "Mmba"
 )
 target_include_directories(MambaTest PRIVATE src/mambatrace src/mactcp src/smb2port)
