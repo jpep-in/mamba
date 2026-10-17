@@ -1,6 +1,6 @@
 # Mesures libsmb2 avant intégration
 
-Expérience liée à la [décision libsmb2](../../docs/ROADMAP.md#sonde-libsmb2-et-décision) : libsmb2 adaptée est la voie principale, un fork réduit le repli. Ce dossier mesure ce qui départagera les deux sans rien exécuter sur Macintosh :
+Expérience liée à la [décision libsmb2](../../docs/fr/notes/2026-10-16-libsmb2-probe.md) : libsmb2 adaptée est la voie principale, un fork réduit le repli. Ce dossier mesure ce qui départagera les deux sans rien exécuter sur Macintosh :
 
 1. les allocations d'une session SMB en lecture seule, sur l'hôte ;
 2. la taille d'une ressource de code plate liée par Retro68 pour 68000, et la pile des fonctions.

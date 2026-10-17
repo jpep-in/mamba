@@ -8,7 +8,7 @@ It is written in French and in English. The `docs/fr/` and `docs/en/` trees are 
 
 Progress, milestone by milestone, is tracked separately in the [roadmap](roadmap.md).
 
-> **Reorganisation in progress.** Only this index and the roadmap have been written. Pages marked *coming* do not exist yet; their content is in the working documents listed at the end of this page (in French).
+> **Reorganisation in progress.** This index, the roadmap and the dated notes have been written. Pages marked *coming* do not exist yet; their content is in the dated notes and in the working documents listed at the end of this page.
 
 ## Use *(coming)*
 
@@ -35,15 +35,15 @@ Each page covers one component of Mamba. It first presents the Macintosh mechani
 
 Building (Retro68 toolchain, targets, libsmb2 submodule and patches), test bench under Snow (snow-runner, network bench, system matrix), host tests, code and documentation conventions.
 
-## Dated notes *(coming)*
+## [Dated notes](notes/README.md)
 
-Reports of experiments and measurements, filed by date. A note is not modified once written; a result that contradicts it is recorded in a later note that refers to it.
+Reports of studies, experiments and measurements, filed by date. A note is not modified once written; a result that contradicts it is recorded in a later note that refers to it.
 
 ## Organisation of the information
 
 Information is distributed according to its nature, and any given piece of information is written in one place only.
 
-A measurement or an observed behaviour is recorded in a dated note. The note gives the exact command, the revision, the emulated or real machine, the system, the memory, the expected result and the observed result.
+A measurement or an observed behaviour is recorded in a [dated note](notes/README.md). The note gives the exact command, the revision, the emulated or real machine, the system, the memory, the expected result and the observed result.
 
 A design choice appears in the page describing the component concerned, under the heading "Choices". It is stated there with its justification, the note containing the measurement, its consequence, and what would lead to reconsidering it.
 
@@ -62,10 +62,5 @@ These documents remain the reference until they are distributed into the new org
 | Document | Content | Destination |
 | --- | --- | --- |
 | [REPRISE.md](../REPRISE.md) | State, test loop, workstation prerequisites, pitfalls | Contributing, limits of the "how it works" pages |
-| [ROADMAP.md](../ROADMAP.md) | Initial study of the options, sources, hypotheses, findings by milestone | Dated notes, choices of the "how it works" pages |
-| [System 6 external interface](../notes/interface-externe-system6.md) | M0 to M2 experiments | Dated notes; installation, volume, asynchronous calls, Finder |
-| [MacTCP under Snow](../notes/mactcp-snow.md) | Network setup of the bench, transport | Dated notes; transport, contributing |
-| [libsmb2 on MacTCP](../notes/libsmb2-mactcp.md) | First SMB session | Dated notes; transport, SMB volume |
-| [M5 design](../notes/m5-conception.md) | Resident client, experiments E1 to E9 | Dated notes; SMB volume, memory |
 | [Reference manuals](../references/manuals/README.md) | Index of Apple manuals | References of the "how it works" pages |
 | [Initial brief](../../Mamba_Codex_Brief.md) | Original request | Kept as is |

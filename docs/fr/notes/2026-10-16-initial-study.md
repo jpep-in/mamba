@@ -1,8 +1,10 @@
-# Mamba — planification technique et étude des pistes
+# Étude initiale des pistes
 
-Date de l'étude : **16 octobre 2026**. Référence de besoin : [Mamba_Codex_Brief.md](../Mamba_Codex_Brief.md). Consignes de développement : [AGENTS.md](../AGENTS.md).
+[English](../../en/notes/2026-10-16-initial-study.md)
 
-## 1. Objectif et état réel
+Note du 16 octobre 2026. Étude documentaire et inventaire du poste, préalable au premier code. Référence de besoin : [brief initial](../../../Mamba_Codex_Brief.md). Statut : constaté dans les sources, proposé.
+
+## Objectif et état au 16 octobre 2026
 
 Permettre au Mac Plus et au SE/30 sous **System 6** (base 6.0.8, 6.0.7 essayé régulièrement, 7.0.1 en contrôle) de monter un partage SMB2/3 comme un volume Finder, avec un client exécuté sur le Macintosh. Une passerelle MacIP de transport reste possible sur LocalTalk ; la traduction AFP ↔ SMB ne fait pas partie de cette architecture.
 
@@ -12,7 +14,7 @@ Statuts employés : **constaté** désigne une lecture ou une commande exécuté
 
 **Ordre de travail : M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8.** La recherche documentaire SMB peut éclairer M0 ; le portage du protocole attend la preuve du volume System 6. Les mesures de mémoire et de réactivité commencent dès M0 et se poursuivent à chaque jalon.
 
-## 2. Ce que Shufflepuck permet de reprendre
+## Ce que Shufflepuck permet de reprendre
 
 Audit ciblé du dépôt `../../shufflepuck-cybercafe`, observé à `7bbe988` avec son contenu de travail présent. Les fichiers ont été lus ; ses commandes de build et ses scripts d'installation n'ont pas été lancés.
 
@@ -53,17 +55,17 @@ rtk proxy /Users/john/git-repositories/Retro68-build/toolchain/bin/m68k-apple-ma
 
 Il s'agit des options par défaut du compilateur, sans headers ni options de cible supplémentaires. Refaire le contrôle avec la configuration définitive et vérifier les conventions Toolbox. Le checkout Retro68 local est à `83b9c8d2c5` ; il ne prouve pas à lui seul la provenance exacte du binaire installé. Enregistrer cette provenance lors de M0.
 
-## 3. Sources analysées : apport et limites
+## Sources analysées : apport et limites
 
-Les liens amont ci-dessous ont été consultés à la date de l'étude. Les branches `master`/`main` sont des références documentaires mouvantes : enregistrer un SHA et les licences exactes avant toute intégration. L'analyse est ciblée sur les points bloquants, pas un audit exhaustif de ces projets. Les dépôts amont utiles à l'étude sont catalogués dans [`scripts/fetch-reference.sh`](../scripts/fetch-reference.sh) et clonés à la demande dans `reference/`, hors Git ; le script affiche la révision clonée, à citer avec toute conclusion qui en découle.
+Les liens amont ci-dessous ont été consultés à la date de l'étude. Les branches `master`/`main` sont des références documentaires mouvantes : enregistrer un SHA et les licences exactes avant toute intégration. L'analyse est ciblée sur les points bloquants, pas un audit exhaustif de ces projets. Les dépôts amont utiles à l'étude sont catalogués dans [`scripts/fetch-reference.sh`](../../../scripts/fetch-reference.sh) et clonés à la demande dans `reference/`, hors Git ; le script affiche la révision clonée, à citer avec toute conclusion qui en découle.
 
-Complément local du 16 octobre 2026 : cinq manuels de la bibliothèque de l'utilisateur ont été sélectionnés et copiés dans `docs/references/manuals/`. Leur [index de lecture](references/manuals/README.md) donne les pages utiles, les limites de version et les empreintes de contrôle. Les PDF restent locaux et sont exclus du suivi Git.
+Complément local du 16 octobre 2026 : cinq manuels de la bibliothèque de l'utilisateur ont été sélectionnés et copiés dans `docs/references/manuals/`. Leur [index de lecture](../../references/manuals/README.md) donne les pages utiles, les limites de version et les empreintes de contrôle. Les PDF restent locaux et sont exclus du suivi Git.
 
 ### File Manager historique
 
 - **[Inside Macintosh II, section « Using an External File System », II-129](https://puyoman.net/documentation/Inside_Macintosh.pdf)** : l'extrait indexé décrit l'articulation entre `ToExtFS`, drive queue, VCB queue et FCB. C'est un point de départ ancien, antérieur au HFS des cibles. Le PDF complet n'a pas pu être récupéré par l'outil ; les registres, structures et retours restent à documenter sur une source intégrale.
-- **[Inside Macintosh IV, copie locale](references/manuals/Inside_Macintosh_Volume_IV_1986.pdf)** : le PDF intégral est désormais disponible ; les pages pertinentes ont été lues et IV-182 / page PDF 192 a été vérifiée visuellement. « Using an External File System » confirme que l'interface de la version 128K ROM demande un document Apple séparé. Les structures en mémoire figurent en IV-176–182 et le Chooser en IV-216 et suivantes. **Rechercher le complément Apple fait partie de M0**, plutôt que déduire l'interface HFS du seul volume II. Le [lien amont](https://vintageapple.org/inside_o/pdf/Inside_Macintosh_Volume_IV_1986.pdf) reste une référence de provenance.
-- **[Inside Macintosh III](references/manuals/Inside_Macintosh_Volume_III_1985.pdf)** et **[Inside Macintosh V](references/manuals/Inside_Macintosh_Volume_V_1986.pdf)** : copies locales utiles respectivement aux résumés historiques du File Manager et aux extensions de partage/AppleShare. Le volume V, V-376 / page PDF 381, conditionne les extensions décrites à la présence du logiciel AppleShare. Leur disponibilité doit donc être vérifiée sur la configuration réelle.
+- **[Inside Macintosh IV, copie locale](../../references/manuals/Inside_Macintosh_Volume_IV_1986.pdf)** : le PDF intégral est désormais disponible ; les pages pertinentes ont été lues et IV-182 / page PDF 192 a été vérifiée visuellement. « Using an External File System » confirme que l'interface de la version 128K ROM demande un document Apple séparé. Les structures en mémoire figurent en IV-176–182 et le Chooser en IV-216 et suivantes. **Rechercher le complément Apple fait partie de M0**, plutôt que déduire l'interface HFS du seul volume II. Le [lien amont](https://vintageapple.org/inside_o/pdf/Inside_Macintosh_Volume_IV_1986.pdf) reste une référence de provenance.
+- **[Inside Macintosh III](../../references/manuals/Inside_Macintosh_Volume_III_1985.pdf)** et **[Inside Macintosh V](../../references/manuals/Inside_Macintosh_Volume_V_1986.pdf)** : copies locales utiles respectivement aux résumés historiques du File Manager et aux extensions de partage/AppleShare. Le volume V, V-376 / page PDF 381, conditionne les extensions décrites à la présence du logiciel AppleShare. Leur disponibilité doit donc être vérifiée sur la configuration réelle.
 - **[Inside Macintosh: Files, 1992](https://vintageapple.org/inside_r/pdf/Files_1992.pdf)** : sections 2-76 et suivantes sur les structures en mémoire, 2-80 sur `vcbFSID`, résumé 2-301 sur `ToExtFS`. Le livre avertit de la variabilité des structures internes et couvre aussi des interfaces postérieures à System 6. Utiliser ces descriptions avec une vérification de version, pas comme garantie globale de disponibilité.
 - **[Basilisk II, `extfs.cpp`, `InstallExtFS`](https://github.com/cebix/macemu/blob/master/BasiliskII/src/extfs.cpp)** : vérifie la présence de FSM et une version au moins 1.2, utilise des services de gestion VCB et des opérations propres à l'émulateur. Sa structure peut aider à dresser la liste des opérations ; son installation n'est pas une solution native pour Mamba.
 
@@ -79,9 +81,9 @@ Complément local du 16 octobre 2026 : cinq manuels de la bibliothèque de l'uti
 - **[Microsoft, spécification MS-SMB2](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/5606ad47-5ee0-437a-817e-70c366052962)** : index officiel vérifié, utile pour sélectionner la révision protocolaire et les sections à consulter pendant M4. Le corps complet de la spécification n'a pas été analysé dans cette intervention.
 - **[libsmb2, COPYING](https://github.com/sahlberg/libsmb2/blob/master/COPYING)** : décrit LGPL 2.1 pour la bibliothèque et des licences distinctes pour d'autres parties. Le dépôt [smb2fs](https://github.com/salass00/smb2fs) affiche GPL-2.0. Vérifier les fichiers effectivement repris et les conditions de redistribution, notamment si liaison statique ; aucune source tierce n'est importée ici.
 
-## 4. Enseignements de la note AppleTalk / SMB
+## Enseignements de la note AppleTalk / SMB
 
-La [note locale fournie](../../mac68k-rpi-circle/archive-fr/research_notes/appletalk_smb_gateway_projects.md) est une synthèse de pistes. Les rôles retenus ci-dessous ont été confrontés aux sources amont. Le lien vers ce dépôt voisin sert à retrouver la note sur le poste de travail ; les sources externes sont liées directement pour conserver une planification utilisable ailleurs.
+La [note locale fournie](../../../../mac68k-rpi-circle/archive-fr/research_notes/appletalk_smb_gateway_projects.md) est une synthèse de pistes. Les rôles retenus ci-dessous ont été confrontés aux sources amont. Le lien vers ce dépôt voisin sert à retrouver la note sur le poste de travail ; les sources externes sont liées directement pour conserver une planification utilisable ailleurs.
 
 | Piste | Enseignement pour Mamba | Usage proposé et limite |
 | --- | --- | --- |
@@ -106,7 +108,7 @@ TashTalk, tashtalkd et TashRouter sont des possibilités selon les liaisons rete
 
 **Enseignement architectural :** réutiliser l'infrastructure de transport et les fichiers témoins. Un montage AFP via Netatalk ne valide ni un montage SMB natif ni l'interface File Manager de Mamba. La réannonce des machines et partages entre protocoles, envisagée dans la note, n'est pas un prérequis.
 
-## 5. Hypothèses, expériences et décisions à prendre
+## Hypothèses, expériences et décisions à prendre
 
 | Priorité | Inconnue | Expérience ou recherche ciblée | Condition pour continuer |
 | --- | --- | --- | --- |
@@ -116,14 +118,14 @@ TashTalk, tashtalkd et TashRouter sont des possibilités selon les liaisons rete
 | P0 | Résidence et progrès des E/S | Lancer une autre application, quitter l'outil de montage, déclencher lecture lente et annulation | Code/données valides ; stratégie d'exécution démontrée hors de la boucle du diagnostic |
 | P0 | Mémoire en contexte résident | Constaté dans Retro68 : `libretro/malloc.c` appelle `NewPtr` dans la zone courante, donc dans le tas de l'application appelante ; `libretro/relocate.c` exige une ressource de code verrouillée et n'alloue le BSS en system heap que si le code est sous `ApplZone`. Proposé : bloc fixe en system heap (`sysz`), allocateur substitué à l'édition de liens, compteur d'appels au Memory Manager pendant les appels File Manager | Aucun déplacement de mémoire pendant un appel File Manager : une application peut passer un handle déréférencé comme tampon |
 | P0 | Appels « shared environment » et `PBGetVolParms` | IM V-386 : sous System 6, ces appels sont installés par un patch INIT de `HFSDispatch` contenu dans le fichier AppleShare et ne servent que les volumes externes. Comparer le Finder avec et sans AppleShare ; choisir les bits `vMAttrib` (IM V-392 : `bExtFSVol`, `bNoSysDir`, `bNoBootBlks`, `bHasNewDesk`…) et le traitement du fichier Desktop | Comportement documenté dans les deux configurations ; décision sur un patch `HFSDispatch` propre à Mamba et sa coexistence avec celui d'AppleShare |
-| P0 | Observation d'AppleShare | Traceur chaîné devant `ToExtFS` et `HFSDispatch`, journal en RAM, pendant que le Finder utilise un volume AFP (Netatalk) ; `boot608.hda` contient le client AppleShare de 1989 ; compléter par l'historique des traps de Snow | Séquence réelle des appels, conventions de registres, synchrones et asynchrones, consignées dans la [note d'interface](notes/interface-externe-system6.md). Premiers constats du 16 octobre 2026 : `ToExtFS` initialisé à `$FFFFFFFF` par la ROM, installé par AppleShare, appelé avec `D0 = extFSErr` sur un disque non Macintosh |
+| P0 | Observation d'AppleShare | Traceur chaîné devant `ToExtFS` et `HFSDispatch`, journal en RAM, pendant que le Finder utilise un volume AFP (Netatalk) ; `boot608.hda` contient le client AppleShare de 1989 ; compléter par l'historique des traps de Snow | Séquence réelle des appels, conventions de registres, synchrones et asynchrones, consignées dans la [note d'interface](2026-10-16-toextfs-observation.md). Premiers constats du 16 octobre 2026 : `ToExtFS` initialisé à `$FFFFFFFF` par la ROM, installé par AppleShare, appelé avec `D0 = extFSErr` sur un disque non Macintosh |
 | P1 | ABI Retro68 / Toolbox / callbacks | Vérifier signatures, tailles/offsets et petits points d'entrée assembleur si nécessaires. Les ressources de code Retro68 (`--mac-flat`) sont relogées en place : leurs globales sont adressées en absolu, sans A5 (déduit des sources, à exécuter) | Tests sur 68000 ; absence de dépendance implicite à l'A5 de l'application |
 | P1 | Interfaces MacTCP et réseau disponibles | `MacTCP.h` est absent de la toolchain : multiversal n'a pas de définitions MacTCP et `universal/CIncludes` ne contient que 6 fichiers bouchons. Choisir entre Universal Interfaces d'Apple, non redistribuables, et déclarations propres à Mamba ; inventorier versions MacTCP, cartes, passerelle et profils d'émulation | Configuration documentée et échange TCP minimal reproductible |
 | P1 | Réseau du banc Snow | Constaté dans `nat/src/lib.rs` (v1.5.0) : le NAT ouvre côté hôte une socket vers l'adresse exacte visée par l'invité ; la passerelle `10.0.0.1` n'est pas traduite. Essayer MacTCP vers `127.0.0.1`, sinon publier le Samba témoin sur l'adresse locale du Mac. Driver DaynaPORT sous System 6 : la documentation Snow teste la 7.5.3, des utilisateurs de BlueSCSI emploient la 1.2.2 sous 6.0.8 | Échange TCP reproductible entre l'invité et le Samba témoin |
 | P1 | Correspondance des identifiants | dirID et numéros de fichier HFS sur 32 bits ; SMB travaille par chemins et `FileId` sur 64 bits. Table bornée, stable pendant un montage ; établir qui gère les working directories pour un volume externe | Aucun identifiant réutilisé pendant un montage ; plafond mémoire de la table fixé |
 | P1 | Énumération dans le Finder | Le Finder énumère par index (`PBGetCatInfo`, `ioFDirIndex`) : cache de dossier obligatoire. Le Finder Info coûte une requête par fichier sans l'extension AAPL (`fruit:aapl`, macOS) ; sinon requêtes composées. Estimation : 200 fichiers à 100 ms d'aller-retour sur MacIP, environ 20 s | Temps d'ouverture d'un dossier témoin mesuré sur Snow, par serveur |
 | P1 | Limites de System 6 | Volume HFS de 2 Go au plus et compteurs de blocs sur 16 bits : plafonner taille et espace libre annoncés ; fichiers de plus de 2 Go refusés ou masqués explicitement. Dates : FILETIME UTC vers secondes depuis 1904 en heure locale, division 64 bits logicielle (pas de `DIVU.L` sur 68000), source du fuseau horaire à trouver | Aucun débordement dans le Finder ; conversion de dates testée sur l'hôte |
-| P1 | Portabilité et coût de libsmb2 | Sonde de compilation faite ([ci-dessous](#sonde-libsmb2-et-décision)) ; mesure hôte du pic mémoire, des allocations et de la taille liée par Retro68 ; puis mesure sur cible après M1/M2 | Budget résident fixé avant M4 et respecté sur la plus petite cible |
+| P1 | Portabilité et coût de libsmb2 | Sonde de compilation faite ([sonde de libsmb2](2026-10-16-libsmb2-probe.md)) ; mesure hôte du pic mémoire, des allocations et de la taille liée par Retro68 ; puis mesure sur cible après M1/M2 | Budget résident fixé avant M4 et respecté sur la plus petite cible |
 | P1 | Sécurité des serveurs | Relever dialecte, authentification, signature et chiffrement réellement requis. Microsoft a annoncé le 30 janvier 2026 la désactivation par défaut du NTLM réseau dans la prochaine version majeure de Windows Server et des clients associés, avec IAKerb et Local KDC ; Kerberos est lourd sur 68000 | Succès avec la politique conservée ou limite explicitement documentée ; macOS et Samba prioritaires, Windows sans garantie à terme |
 | P1 | Forks et noms distants | Fichiers témoins, MacRoman, collisions, noms longs, forks et dates sur chaque serveur. Noms : 31 caractères avec suffixe stable, `:` ↔ U+F022 (convention SFM, à vérifier), formes NFC et NFD vers MacRoman. Métadonnées : flux `AFP_AfpInfo` et `AFP_Resource` comme le client macOS, AppleDouble en repli | Lecture fiable en M5 ; aller-retour complet avant validation M6 |
 | P2 | Sécurité au démarrage | Désactivation de Mamba par une touche au démarrage, MacsBug dans les images de banc, dès M1 | Un démarrage sans Mamba reste possible après une installation défaillante |
@@ -147,80 +149,9 @@ Revue des pistes du 16 octobre 2026.
 - **Références à lire.** executor (licence MIT) et supermario (code Apple sans licence, lecture seule autorisée par l'utilisateur le 16 octobre 2026, sans reprise de code) ; la copie d'Okapia est dans `../mac68k-rpi-circle/reference/supermario`.
 - **SMB.** Dialectes 2.0.2 et 2.1 avec signature HMAC-SHA256 d'abord, puis 3.0.2 et 3.1.1 ; chiffrement seulement après mesure, sur SE/30. Pas d'oplocks ni de leases au départ, pour n'avoir aucune demande du serveur à traiter au repos. Reconnexion à la demande plutôt que maintien périodique de la session.
 - **À écarter.** Passerelle AFP ↔ SMB, SMB1, Kerberos sur 68000 pour l'instant, découverte DNS-SD multicast avant la saisie manuelle. TailTalk, WebOne, WRP, MacIPRpi et Netatalk Client restent hors du chemin critique.
-- **Bancs.** Snow est le banc principal ([M0](#m0--infrastructure-et-faisabilité)). Mini vMac reste un secours sans réseau, QEMU `q800` sert à System 7, et BlueSCSI ou ZuluSCSI en mode DaynaPORT Wi-Fi au Plus réel.
+- **Bancs.** Snow est le banc principal ([M0](2026-10-16-snow-bench-and-diagnostic.md)). Mini vMac reste un secours sans réseau, QEMU `q800` sert à System 7, et BlueSCSI ou ZuluSCSI en mode DaynaPORT Wi-Fi au Plus réel.
 
-### Sonde libsmb2 et décision
-
-Compilation d'essai du 16 octobre 2026, hors dépôt et **sans exécution** : libsmb2 `4cce7691d2281dc9ecf0e5fa4d8d2f4860031df2`, GCC 12 de Retro68, `-m68000 -Os -ffunction-sections -fdata-sections`, sources amont inchangées.
-
-| Mesure | Résultat | Statut |
-| --- | --- | --- |
-| Compilation des 53 `lib/*.c` | 49/53 sans complément ; 53/53 avec un en-tête de déclarations d'environ 110 lignes. Échecs initiaux : `socket.c`, `sync.c`, `libsmb2.c` (sockets et `poll` absents du SDK), `aes.c` (`aes.h` n'inclut pas `<stdint.h>`) | Constaté |
-| Taille totale | Code 127 104 o, données constantes 38 377 o, noms MacsBug 14 240 o, `.data` 208 o, `.bss` 24 o | Constaté, avec le script de liens m68k générique et non celui de Retro68 |
-| Client lecture seule | 120,7 Ko sans modification ; 96,4 Ko en neutralisant serveur et commandes d'écriture par `--wrap` ; 74 Ko sans la table d'erreurs NT | Constaté sur des binaires de mesure non exécutables |
-| Objets et pile | `struct smb2_context` 4 060 o ; `struct smb2_pdu` 6 368 o par requête en vol ; jusqu'à 2 164 o de pile dans `smb2_read_data` | Constaté statiquement |
-| Symboles à fournir | 15 fonctions réseau/POSIX absentes ; 10 suffisent en lecture seule : `socket`, `connect`, `getsockopt`, `setsockopt`, `fcntl`, `close`, `readv`, `writev`, `getaddrinfo`, `freeaddrinfo`. Les helpers libgcc 64 bits sont présents | Constaté |
-| Allocations | Environ 265 sites (`malloc` 71, `calloc` 120, `strdup` 30, `realloc` 1, `smb2_alloc_*` 42), tous via la libc et donc substituables à l'édition de liens | Constaté ; substitution non essayée |
-| Alignement | Aucune structure `packed` ; 13 lectures UTF-16 par `uint16_t *` calculé depuis le tampon reçu, dont 9 côté client. Un décalage impair envoyé par le serveur provoquerait une erreur d'adresse sur 68000 ; trois fonctions à corriger | Déduit du code, non exécuté |
-| Liaison Retro68 `--mac-flat`, API lecture seule | Ressource plate de 174 002 o ; 137 541 o avec le `printf` entier de newlib et sans noms MacsBug, sources inchangées. Objets libsmb2 : 82 308 o de code et 30 840 o de données constantes, dont 23 168 o pour la table d'erreurs NT | Constaté, ressource non exécutable ([détail](../experiments/libsmb2/README.md#résultats-du-16-octobre-2026)) |
-| Dépendances libc | `asprintf`, `sprintf`, `snprintf`, `vsnprintf` tirent le `printf` flottant de newlib (environ 26 Ko de code) ; `init.c` lit `NTLM_USER_FILE` par `fopen`/`fgets`, donc stdio, à neutraliser pour un hook File Manager | Constaté dans la carte d'édition de liens |
-| Sessions hôte, Samba 4.19.9 | Dialectes 2.02, 2.10, 3.02 et 3.1.1, avec et sans signature : lecture exacte de 64 Ko, aucune fuite. Pics transitoires dominés par les requêtes en cours (quatre pendant un `stat`) ; `smb2_opendir` charge tout le dossier (202 entrées : 73,6 Ko sur l'hôte, plus un bloc contigu de 22,5 Ko) ; Finder Info lu par `AFP_AfpInfo` ; allocation refusée gérée proprement | Constaté sur l'hôte 64 bits ([détail](../experiments/libsmb2/README.md#sessions-hôte-contre-le-samba-témoin--constaté)) |
-
-**Décision : libsmb2 adaptée est la voie principale.** Sources amont intactes en sous-module, adaptateur MacTCP pour les dix fonctions de transport sur le modèle `smb2_net_*` déjà employé par libsmb2 pour Wii/GameCube/NDS, allocateur sur un bloc fixe substitué à l'édition de liens, correctifs d'alignement et d'élagage minimes dans `patches/libsmb2/`. Motifs : la valeur de libsmb2 tient dans ses encodeurs et décodeurs, NTLMSSP, signature, crédits et requêtes composées, éprouvés contre des serveurs réels ; le brief exclut une réimplémentation prématurée du protocole ; la taille relevée paraît compatible avec un Mac Plus de 4 Mo.
-
-**Repli : fork réduit.** Reprendre les primitives autonomes (MD4, MD5, HMAC, SHA, AES, ASN.1, UTF-16, horodatages, environ 15,5 Ko) et le codage des commandes utiles avec un modèle mémoire propre, seulement si la mesure sur cible dépasse le budget résident ou si l'adaptateur exige de réécrire au-delà du rôle de `socket.c`. La sonde, qui recommandait ce fork en voie principale, estimait un client minimal à 22–32 Ko de code ; cette estimation n'est pas une mesure.
-
-**Estimation à confirmer, sans engagement :** 110–160 Ko de code et données constantes, 20–30 Ko de contexte et requêtes, 8–16 Ko de tampon de flux MacTCP, soit 150–250 Ko résidents hors caches. Un Mac Plus de 1 ou 2,5 Mo ne serait alors pas une cible.
-
-Contraintes valables quelle que soit l'implémentation : le client SMB ne s'exécute qu'au niveau tâche ; un hook File Manager tourne sur la pile de l'application appelante, d'où une pile privée probable ; aucun appel au Memory Manager pendant un appel File Manager, une application pouvant passer un handle déréférencé comme tampon.
-
-La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. Conséquences pour l'adaptation : ramener `SMB2_MAX_VECTORS` à une valeur basse, énumérer les dossiers en flux par l'API bas niveau plutôt que par `smb2_opendir`, appeler `smb2_set_sign()` pour signer (annoncer `SIGNING_REQUIRED` ne suffit pas). Restent les sessions contre macOS et un NAS, puis la mesure des correctifs. Procédure et résultats : [experiments/libsmb2](../experiments/libsmb2/README.md).
-
-## 6. Jalons : constats par jalon
-
-Depuis le 18 octobre 2026, les cases à cocher et les critères d'acceptation figurent dans la [roadmap](fr/roadmap.md) ([English](en/roadmap.md)), qui fait seule référence pour l'avancement. Cette section conserve les constats rédigés au fil des jalons, jusqu'à leur répartition en notes datées.
-
-### M0 — Infrastructure et faisabilité
-
-**Banc retenu : Snow v1.5.0**, piloté sans fenêtre par [snow-runner](../tools/snow-runner/README.md), un exécutant fondé sur `snow_core`. Raisons : Plus, SE et SE/30 émulés au niveau matériel, erreurs d'adresse du 68000 émulées (absentes, d'après ses sources, de Mini vMac), carte DaynaPORT en NAT avec capture pcap, port série lisible par l'hôte, historique des traps, breakpoints et sauvegardes d'état. Constaté le 16 octobre 2026 : ROM Plus v3 et System 6.0.8 démarrent jusqu'au Finder sans intervention, environ 9 fois plus vite qu'un Plus réel. Restent à établir : System 6.0.7, SE/30, RAM émulée, sortie de l'application de test par le port série, MacTCP sur DaynaPORT et transfert vers le matériel. Mini vMac reste un secours sans réseau ; QEMU `q800` est réservé aux essais System 7.
-
-**Diagnostic MambaTest, constaté le 16 octobre 2026 sous Snow.** Le squelette CMake (`CMakeLists.txt`, presets partagés, preset local non suivi) produit `MambaTest` ; [scripts/snow-bench.sh](../scripts/snow-bench.sh) l'installe comme Finder d'une copie de l'image de base, démarre le Mac sans fenêtre et lit son rapport sur le port modem. Un essai complet prend environ 1,2 s. Sur Plus et SE avec `boot608.hda` : `SysEnvirons` annonce le système `$0607` bien que le volume se nomme « System 6.0.8 » ; RAM de 4 Mo ; `BufPtr` abaissé à `$3F7E82`, soit environ 33 Ko réservés en haut de mémoire au démarrage ; **`ToExtFS` déjà non nul (`$3F8482`), dans cette zone réservée**, avec `.AFPTranslator` parmi les drivers, ce qui désigne AppleShare sans le prouver ; system heap libre de 16 à 19 Ko seulement ; `FSFCBLen` = 94. Conséquences : Mamba devra se chaîner à un `ToExtFS` existant, et son code résident ne tiendra pas dans le system heap sans l'agrandir ; la réservation en haut de mémoire est une piste à évaluer. Le rapport s'écrit sur le port série plutôt que dans une fenêtre, écart assumé par rapport à la case « fenêtre minimale », qui reste ouverte avec la validation 6.0.7.
-
-### M1 — VirtualFS sans réseau
-
-**Exécuté en émulation le 16 octobre 2026** (Snow, Plus, image « 6.0.8 » annoncée `$0607`) : montage du volume « Mamba » sur un drive à `dQFSID` non nul, énumération, ouverture, lecture, EOF, fermeture, refus d'écriture et démontage, 15 contrôles de MambaTest, puis volume affiché et ouvert par le vrai Finder et « Lisez-moi » lu par TeachText 1.2 ([détail](notes/interface-externe-system6.md#finder-réel)). Ensuite : uninstall refusé tant que le volume est monté, uninstall avec unhook en tête de chaîne ou sans unhook sous un autre hook, requête étrangère transmise, avec et sans AppleShare, 21 contrôles ([détail](notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)). Restent montage répété, mémoire insuffisante, un volume AFP monté en même temps et le matériel. Le 16 octobre 2026, la même série passe sur Plus et SE/30 sous 6.0.8, 6.0.7 et 7.0.1, 36 contrôles ([détail](notes/interface-externe-system6.md#autres-systèmes-et-se30)).
-
-### M2 — Contrat File Manager et stabilité
-
-Exécuté en émulation le 16 octobre 2026 : arborescence témoin à deux niveaux, WDCB, chemins, noms MacRoman, fichier de 8 Mo, 33 contrôles et navigation dans le Finder ([détail](notes/interface-externe-system6.md#arborescence-et-noms)). Les cases restent ouvertes : applications choisies, recherche, fichiers ouverts depuis un sous-dossier par une application tierce. Écriture étudiée sur le volume en mémoire le même jour : contrat des opérations de modification, 51 contrôles, copie, lancement et enregistrement par le vrai Finder et TeachText ([détail](notes/interface-externe-system6.md#écriture-sur-le-volume-en-mémoire)) ; la validation SMB de l'écriture reste en M6.
-
-Exécuté en émulation le 16 octobre 2026 : un `Read` asynchrone terminé 31 ticks plus tard par un CmdDone différé, completion routine appelée une fois ([détail](notes/interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)). Depuis, l'attente sort le parameter block de la FSQueue et libère `FSBusy`, comme AppleShare : les volumes locaux sont servis pendant l'attente (2 à 3 ticks) ; au réveil, le parameter block revient en tête ou en queue de FSQueue ; 36 contrôles. La case reste ouverte : autres appels et annulation.
-
-### M3 — Transport MacTCP
-
-Exécuté en émulation le 17 octobre 2026 (Snow, Plus, 6.0.8, DaynaPORT SCSI/Link 1.2.2, MacTCP 2.0.6) : cycle création, ouverture, envoi, réception, fermeture et libération par un en-tête MacTCP propre à Mamba ; écho comparé à l'octet près ; SMB2 NEGOTIATE accepté par le Samba témoin ([détail](notes/mactcp-snow.md)). Ensuite, transport asynchrone avec délais, abandon, lectures partielles, coupure et refus, sur Plus et SE/30, 58 contrôles. Les cases restent ouvertes jusqu'à la validation sur matériel ; la réactivité pendant une opération n'est mesurée que dans l'application de test.
-
-### M4 — Portage minimal de libsmb2
-
-Exécuté en émulation le 17 octobre 2026 : sous-module épinglé, adaptateur sockets sur MacTCP asynchrone, correctif gros-boutiste ; session SMB 2.1 complète (NTLMSSP, énumération, lecture de 64 Ko vérifiée) depuis MambaTest, sur Plus et SE/30 ([détail](notes/libsmb2-mactcp.md)). Restent : code résident, mémoire bornée, 3.x et signature, matériel.
-
-### M5 — Volume SMB en lecture seule
-
-État au 17 octobre 2026, **exécuté en émulation** sous 6.0.8 contre Samba 4.19 ([E3](notes/m5-conception.md#expériences)) :
-- volume SMB en lecture seule monté, énumération et lecture vérifiées par MambaTest ;
-- `Lisez-moi.txt` ouvert par TeachText depuis le vrai Finder.
-
-Ensuite, toujours sous 6.0.8 : sous-dossiers par WDCB ; Finder Info et resource forks lus dans les flux `AFP_AfpInfo` et `AFP_Resource` de Samba `vfs_fruit` ; ressource lue par le Resource Manager.
-
-Depuis : éviction des nœuds, déconnexion au démontage et perte réseau (E6, E7).
-
-Puis mémoire mesurée sur un Plus de 4 Mo et profil de production (E8, E9).
-
-### M7 — Chooser et découverte
-
-**Découverte par NBNS, proposé.** Balayage du sous-réseau sans multicast, à la manière de `nbtscan` : une requête *node status* en unicast UDP 137 vers chaque adresse, soit 254 paquets au plus, avec des délais bornés et une annulation possible. Retenir les machines qui annoncent le suffixe `<20>` (service de partage de fichiers), puis lister leurs partages par `srvsvc`. NBNS ne dépend pas de SMB1, contrairement au browser NetBIOS abandonné avec lui ; WS-Discovery et SSDP/UPnP exigent multicast, XML et n'annoncent pas directement SMB. À vérifier : réponse NBNS par défaut de Windows, de macOS (`netbiosd`) et du Samba témoin ; portée limitée au sous-réseau, rien au-delà d'une passerelle MacIP.
-
-## 7. Matrice de validation à constituer
+## Matrice de validation à constituer
 
 Toutes les lignes d'exécution ci-dessous sont **non exécutées pour Mamba** au 16 octobre 2026.
 
@@ -236,9 +167,9 @@ Toutes les lignes d'exécution ci-dessous sont **non exécutées pour Mamba** au
 
 Pour chaque résultat : date, commit et diff éventuel, commande exacte, options de build, produit utilisé, configuration de la cible, scénario, résultat attendu/observé et limitation. Les captures et images restent hors Git si elles contiennent ROM, système Apple, données privées ou secrets.
 
-## 8. Prochaine séquence concrète
+## Séquence de travail prévue
 
-L'état courant et l'étape suivante détaillée sont tenus à jour dans [REPRISE.md](REPRISE.md) ; l'avancement par jalon, dans la [roadmap](fr/roadmap.md). La séquence ci-dessous est celle du 16 octobre 2026, conservée pour l'historique.
+L'état courant et l'étape suivante détaillée sont tenus à jour dans [REPRISE.md](../../REPRISE.md) ; l'avancement par jalon, dans la [roadmap](../roadmap.md). La séquence ci-dessous est celle du 16 octobre 2026, conservée pour l'historique.
 
 1. Créer le squelette de diagnostic et ses presets, sans installer de hook.
 2. Exécuter configuration, compilation et vérification des produits ; noter les éventuels blocages de toolchain réels.
@@ -248,10 +179,10 @@ L'état courant et l'étape suivante détaillée sont tenus à jour dans [REPRIS
 
 Les noms exacts des cibles CMake et des scripts Mamba restent à définir dans cette séquence. Les commandes Shufflepuck ne sont pas présentées comme déjà disponibles dans Mamba.
 
-## 9. Limites de cette étude et traçabilité
+## Limites de cette étude et traçabilité
 
 Les outils locaux ont été interrogés sans configuration ni build applicatif. Les sources Shufflepuck, Retro68 et la note de mac68k-rpi-circle ont été lues sans modification. Aucune ROM, image système, dépendance tierce ou configuration de serveur n'a été installée.
 
 La consultation Web initiale a fourni les passages techniques indiqués. Certains liens avaient échoué : PDF historique intégral, PDF IV trop volumineux, miroir HTML MacTCP et quelques accès directs à des fichiers amont. Le volume IV a ensuite été obtenu dans la bibliothèque locale de l'utilisateur et ses passages pertinents consultés ; la limite d'accès à ce volume est levée. Pour les autres sources concernées, les conclusions restent limitées aux extraits explicitement indiqués. Une tentative `rtk proxy curl -fsSL https://vintageapple.org/inside_o/` a retourné le code 6 (résolution DNS indisponible depuis le shell) ; les consultations Web utiles ont utilisé l'outil dédié.
 
-La preuve décisive, **un volume Mamba natif, monté et lu sous System 6**, est apportée en émulation (base 6.0.8, puis matrice 6.0.7 et 7.0.1 ; voir M1 et M5). Il manque la validation sur matériel. Ce document organise les expériences qui doivent l'apporter ; il ne la présuppose pas.
+La preuve décisive, **un volume Mamba natif, monté et lu sous System 6**, est apportée en émulation (base 6.0.8, puis matrice 6.0.7 et 7.0.1 ; voir M1 et M5 dans la [roadmap](../roadmap.md)). Il manque la validation sur matériel. Ce document organise les expériences qui doivent l'apporter ; il ne la présuppose pas.

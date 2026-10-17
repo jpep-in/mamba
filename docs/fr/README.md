@@ -8,7 +8,7 @@ Elle est rédigée en français et en anglais. Les arborescences `docs/fr/` et `
 
 L'avancement du projet, jalon par jalon, est suivi séparément dans la [roadmap](roadmap.md).
 
-> **Réorganisation en cours.** Seuls cet index et la roadmap ont été rédigés. Les pages signalées *à venir* n'existent pas encore ; leur contenu figure dans les documents de travail recensés en fin de page.
+> **Réorganisation en cours.** Cet index, la roadmap et les notes datées sont rédigés. Les pages signalées *à venir* n'existent pas encore ; leur contenu figure dans les notes datées et dans les documents de travail recensés en fin de page.
 
 ## Utilisation *(à venir)*
 
@@ -35,15 +35,15 @@ Chaque page traite un composant de Mamba. Elle présente d'abord les mécanismes
 
 Construction (toolchain Retro68, cibles, sous-module libsmb2 et patches), banc d'essai sous Snow (snow-runner, banc réseau, matrice des systèmes), tests sur l'hôte, conventions de code et de documentation.
 
-## Notes datées *(à venir)*
+## [Notes datées](notes/README.md)
 
-Comptes rendus d'expériences et de mesures, classés par date. Une note n'est pas modifiée après sa rédaction ; un résultat qui la contredit fait l'objet d'une note ultérieure qui y renvoie.
+Comptes rendus d'études, d'expériences et de mesures, classés par date. Une note n'est pas modifiée après sa rédaction ; un résultat qui la contredit fait l'objet d'une note ultérieure qui y renvoie.
 
 ## Organisation des informations
 
 Les informations sont réparties selon leur nature, et une même information n'est rédigée qu'à un seul endroit.
 
-Une mesure ou l'observation d'un comportement est consignée dans une note datée. La note indique la commande exacte, la révision, la machine émulée ou réelle, le système, la mémoire, le résultat attendu et le résultat observé.
+Une mesure ou l'observation d'un comportement est consignée dans une [note datée](notes/README.md). La note indique la commande exacte, la révision, la machine émulée ou réelle, le système, la mémoire, le résultat attendu et le résultat observé.
 
 Un choix de conception figure dans la page de fonctionnement du composant concerné, sous l'intitulé « Choix ». Il y est énoncé avec sa justification, la note qui contient la mesure, sa conséquence et les éléments qui conduiraient à le réexaminer.
 
@@ -62,10 +62,5 @@ Ces documents restent la référence jusqu'à leur répartition dans la nouvelle
 | Document | Contenu | Destination |
 | --- | --- | --- |
 | [REPRISE.md](../REPRISE.md) | État, boucle de test, prérequis du poste, pièges | Contribution, limites des pages de fonctionnement |
-| [ROADMAP.md](../ROADMAP.md) | Étude initiale des pistes, sources, hypothèses, constats par jalon | Notes datées, choix des pages de fonctionnement |
-| [Interface externe System 6](../notes/interface-externe-system6.md) | Expériences M0 à M2 | Notes datées ; installation, volume, appels asynchrones, Finder |
-| [MacTCP sous Snow](../notes/mactcp-snow.md) | Installation réseau du banc, transport | Notes datées ; transport, contribution |
-| [libsmb2 sur MacTCP](../notes/libsmb2-mactcp.md) | Première session SMB | Notes datées ; transport, volume SMB |
-| [Conception M5](../notes/m5-conception.md) | Client résident, expériences E1 à E9 | Notes datées ; volume SMB, mémoire |
 | [Manuels de référence](../references/manuals/README.md) | Index des manuels Apple | Références des pages de fonctionnement |
 | [Brief initial](../../Mamba_Codex_Brief.md) | Demande d'origine | Conservé tel quel |

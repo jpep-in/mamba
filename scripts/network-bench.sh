@@ -11,7 +11,7 @@
 # MAMBA_NO_SAMBA=1 to leave Samba stopped, MAMBA_FINDER=1 for a test in the
 # real Finder, MAMBA_INIT=build/retro68/Mamba.bin for the production profile
 # (MambaTrace.bin, the diagnostic profile, by default).
-# Prerequisites outside Git (docs/notes/mactcp-snow.md): build/snow/reseau/system608-reseau.hda,
+# Prerequisites outside Git (docs/en/notes/2026-10-17-mactcp-under-snow.md): build/snow/reseau/system608-reseau.hda,
 # build/snow/reseau/pram-reseau.bin, and for the SE/30 build/snow/systemes/se30-video.rom.
 set -euo pipefail
 

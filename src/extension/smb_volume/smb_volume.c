@@ -12,7 +12,7 @@
  * to open without any network traffic, and 8 to 15 s with fInited and a
  * grid. So Mamba gives fInited and a grid from the rank, plus an icon view
  * (frView $0100) and a window rectangle
- * (docs/notes/interface-externe-system6.md, Finder Info observed under Snow).
+ * (docs/en/notes/2026-10-16-tree-and-names.md, Finder Info observed under Snow).
  */
 #include <Files.h>
 
