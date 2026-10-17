@@ -28,8 +28,12 @@ int mamba_smb_mounted(void);
 void mamba_smb_uninstall(void);
 
 /* Appelé par le hook : 1 si la requête concerne le volume SMB (ou son
- * MountVol), *result reçoit alors la réponse. */
-int mamba_smb_handles(long d0, char *pb, long d1, short *result);
+ * MountVol), *result reçoit alors la réponse. a3 : WDCB éventuel de
+ * GetVolInfo. */
+int mamba_smb_handles(long d0, char *pb, long d1, char *a3, short *result);
+
+/* SetupWDCB ($D de _HFSDispatch), dans MambaTrace.c. */
+short mamba_setup_wdcb(short vref, long proc_id, long dir_id, short *wd);
 
 /* Statistiques (Status kMambaCsSmbStats) ; le haut de pile est mesuré par
  * l'appel, en cherchant le motif posé à l'initialisation. */

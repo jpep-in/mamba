@@ -114,5 +114,36 @@ La connexion au partage est d'abord demandée par une application : un `Control`
   - **Pic de l'arène.** Juste après la connexion, qui comprend le listage de la racine au montage, il est déjà de 64 580 octets. Le flux MacTCP (tampon de 32 Ko) et les tampons de la socket en font l'essentiel. Le listage de `Dossier-200` n'ajoute plus qu'environ 8 Ko : un dossier plus grand est désormais borné par la table de 512 nœuds, et non plus par l'arène.
   - **Plus longue requête.** Elle reste le listage de `Dossier-200`, qui demande désormais deux réponses QUERY_DIRECTORY au lieu d'une ; les durées de Snow ne valent que pour comparer.
   - MambaTest passe toujours 74 contrôles sur 74, sur Plus et SE/30. Dans le vrai Finder, `Dossier-200` s'ouvre avec ses 200 éléments (double-clic en 120,128).
+- **E4, sous-dossiers et métadonnées Macintosh.** Même jour, même banc ; 80 contrôles sur 80, sur Plus et sur SE/30.
+  - **WDCB** :
+    - `OpenWD` hors de la racine passe par `SetupWDCB` (`_HFSDispatch` $0D), comme sur le volume en mémoire ;
+    - `CloseWD` efface le WDCB reçu dans D1 ;
+    - `GetVolInfo` rend la valence du dossier du WDCB reçu dans A3, désormais transmis à MambaSMB ;
+    - le dossier de départ d'une requête vient du WD refnum ou du WDCB par défaut.
+    - Vérifié par MambaTest sur `Dossier-200` : recyclage du WDCB, `GetWDInfo`, valence 200, `GetFInfo` relatif au WD, `CloseWD`.
+  - **Finder Info et resource fork**, d'après la représentation de Samba `vfs_fruit` et du client SMB de macOS :
+    - flux `AFP_AfpInfo` : 60 octets, « AFP\0 », version `$00000100`, écrite en big-endian, puis le Finder Info à l'offset 16 ;
+    - flux `AFP_Resource` : la resource fork, dont la taille vient de la réponse au CREATE.
+    - Chaque fichier coûte deux requêtes composées (CREATE, READ, CLOSE et CREATE, CLOSE), faites au premier besoin.
+    - Des `fdFlags`, seuls l'invisibilité, le bundle et le nom verrouillé sont gardés : `fInited` et la position viennent d'un autre Finder.
+    - Le témoin `Avec-ressources`, sans extension, ressort en `TEXT`/`ttxt`. Sa resource fork de 333 octets est lue par `OpenRF`, et **la ressource `'STR '` 128 est lue par le Resource Manager** (`OpenRFPerm`, `Get1Resource`).
+    - Dans le vrai Finder, il a l'icône de document TeachText.
+    - Le Samba témoin reçoit `fruit:resource = stream` et ce fichier ([entrypoint.sh](../../experiments/libsmb2/samba/entrypoint.sh)).
+  - **Piège constaté** : dans une requête composée, libsmb2 ne lit pas forcément les données d'un READ dans le buffer fourni ; `rep->data` les désigne toujours.
+  - **Lots** :
+    - le Finder qui ouvre un dossier interroge chaque fichier ;
+    - les métadonnées sont donc lues par lots de 8 fichiers du même dossier, toutes les requêtes en vol ensemble.
+    - Deux obstacles sont apparus, mesurés puis corrigés :
+      - **`SMB2_MAX_VECTORS`** : chaque `smb2_pdu` porte deux tableaux de 256 iovecs, environ 6 Ko sur 68000. Un lot épuisait l'arène, 127 Ko sur 128. Le correctif [0002](../../patches/libsmb2/0002-max-vectors-reglable.patch) le rend réglable, et CMake le fixe à 32. Une chaîne de Mamba en emploie une dizaine ; la boucle d'écriture de `socket.c` ne vérifie pas cette borne pour une requête composée.
+        - Pic après connexion : 65 → 51 Ko.
+        - Pile privée utilisée : 5,3 → 2,3 Ko.
+      - **Un `TCPSend` à la fois** : MacTCP envoie depuis le buffer de l'appelant et n'achève `TCPSend` qu'à l'acquittement. L'adaptateur n'acceptait donc qu'une requête par aller-retour. Il a maintenant un second tampon de 8 Ko, qui accumule pendant l'envoi en cours ([MambaSocket.c](../../src/mactcp/MambaSocket.c)).
+    - La capture `--pcap` montre ensuite chaque lot parti en une seule rafale d'environ 5 Ko.
+  - **Coût** :
+    - sous Snow, environ 0,75 s réelle par lot, imputable au NAT : `Dossier-200` s'ouvre entre 300 et 418 s émulées, contre moins de 25 s sans métadonnées ;
+    - pic d'arène : 98 Ko sur 128 (connexion, deux tampons d'envoi, un lot).
+    - **À faire** : l'extension AAPL `readdirattr` de macOS et `vfs_fruit` rendrait le Finder Info dans la réponse à QUERY_DIRECTORY, en une requête par dossier. libsmb2 ne la demande pas. Un serveur sans AAPL garderait les lots.
+  - **Échecs passagers constatés** : une connexion libsmb2 de MambaTest refusée par le relais (ECONNREFUSED) juste après la fermeture de la précédente, une fois sur SE/30 ; et le contrôle de la remise en FSQueue, déjà noté. Les deux ont réussi au passage suivant.
+  - Délai dépassé pendant un lot : le lot est abandonné, et aucun autre ne part tant que ses réponses ne sont pas arrivées. Les fichiers concernés gardent le type d'après l'extension.
 
 **Critères pour passer à B** : si une requête synchrone tient le File Manager trop longtemps (attente de plusieurs secondes visible dans le Finder), ou si les appels asynchrones des applications choisies l'exigent.

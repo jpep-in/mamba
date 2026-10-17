@@ -17,6 +17,7 @@
 #include <Memory.h>
 #include <Multiverse.h>
 #include <OSUtils.h>
+#include <Resources.h>
 
 #include "MambaTrace.h"
 #include "MambaNet.h"
@@ -1714,6 +1715,98 @@ static void smb_volume_probes(void)
     check(err == noErr && (cpb.dirInfo.ioFlAttrib & 0x10) && cpb.dirInfo.ioDrNmFls == 200,
           "volume smb : dossier de 200 entrees", err);
 
+    /* Working directory sur Dossier-200, recyclé pour le même procID. */
+    {
+        WDPBRec wpb;
+        ParamBlockRec fpb;
+        long dir = cpb.dirInfo.ioDrDirID;
+        short wd, wd2;
+        OSErr err2;
+
+        memset(&wpb, 0, sizeof(wpb));
+        pstr(name, "Dossier-200");
+        wpb.ioNamePtr = name;
+        wpb.ioVRefNum = vref;
+        wpb.ioWDProcID = 'MMBT';
+        wpb.ioWDDirID = 2;
+        err = PBOpenWDSync(&wpb);
+        wd = wpb.ioVRefNum;
+        memset(&wpb, 0, sizeof(wpb));
+        wpb.ioVRefNum = vref;
+        wpb.ioWDProcID = 'MMBT';
+        wpb.ioWDDirID = dir;
+        err2 = PBOpenWDSync(&wpb);
+        wd2 = wpb.ioVRefNum;
+        memset(&wpb, 0, sizeof(wpb));
+        wpb.ioVRefNum = wd;
+        err2 = err2 ? err2 : PBGetWDInfoSync(&wpb);
+        line("volume smb : OpenWD err=%d wd=%d recycle=%d GetWDInfo err=%d vref=%d dir=%ld", err,
+             wd, wd2, err2, wpb.ioWDVRefNum, wpb.ioWDDirID);
+        check(err == noErr && err2 == noErr && wd <= -4096 && wd2 == wd &&
+                  wpb.ioWDVRefNum == vref && wpb.ioWDDirID == dir,
+              "volume smb : OpenWD, recyclage, GetWDInfo", err);
+
+        memset(&hpb, 0, sizeof(hpb));
+        hpb.volumeParam.ioVRefNum = wd;
+        err = PBHGetVInfoSync(&hpb);
+        err2 = finfo(wd, "Fichier-150.txt", &fpb);
+        line("volume smb : HGetVInfo WD err=%d fichiers=%d, GetFInfo par le WD err=%d taille=%ld",
+             err, hpb.volumeParam.ioVNmFls, err2, fpb.fileParam.ioFlLgLen);
+        check(err == noErr && hpb.volumeParam.ioVNmFls == 200 && err2 == noErr &&
+                  fpb.fileParam.ioFlLgLen == 12,
+              "volume smb : valence et nom relatifs au WD", err2);
+
+        memset(&wpb, 0, sizeof(wpb));
+        wpb.ioVRefNum = wd;
+        err = PBCloseWDSync(&wpb);
+        memset(&wpb, 0, sizeof(wpb));
+        wpb.ioVRefNum = wd;
+        err2 = PBGetWDInfoSync(&wpb);
+        check(err == noErr && err2 != noErr, "volume smb : CloseWD libere le WDCB", err);
+    }
+
+    /* Finder Info du flux AFP_AfpInfo et resource fork du flux AFP_Resource,
+     * sur un fichier sans extension. */
+    {
+        static unsigned char rbuf[400];
+        long n2 = sizeof(rbuf);
+        short rref = 0, res;
+        Handle h;
+        OSErr err2;
+
+        err = cat_by_name(vref, 0, "temoin:Avec-ressources", &cpb);
+        line("volume smb : Avec-ressources err=%d type %.4s createur %.4s ressources %ld octets",
+             err, (char *)&cpb.hFileInfo.ioFlFndrInfo.fdType,
+             (char *)&cpb.hFileInfo.ioFlFndrInfo.fdCreator, cpb.hFileInfo.ioFlRLgLen);
+        check(err == noErr && cpb.hFileInfo.ioFlFndrInfo.fdType == 'TEXT' &&
+                  cpb.hFileInfo.ioFlFndrInfo.fdCreator == 'ttxt',
+              "volume smb : Finder Info lu dans AFP_AfpInfo", err);
+        err = open_path(vref, "temoin:Avec-ressources", 1, fsRdPerm, &rref);
+        if (err == noErr) {
+            err = FSRead(rref, &n2, rbuf);
+            FSClose(rref);
+        }
+        check((err == noErr || err == eofErr) && cpb.hFileInfo.ioFlRLgLen == 333 && n2 == 333 &&
+                  rbuf[3] == 0 && rbuf[2] == 1 && memcmp(rbuf + 261, "Ressource temoin Mamba", 22) == 0,
+              "volume smb : resource fork lue dans AFP_Resource", err);
+
+        pstr(name, "Avec-ressources");
+        res = OpenRFPerm(name, vref, fsRdPerm);
+        err = ResError();
+        h = res != -1 ? Get1Resource('STR ', 128) : NULL;
+        err2 = ResError();
+        if (h != NULL)
+            p2c((char *)rbuf, (unsigned char *)*h, sizeof(rbuf));
+        else
+            rbuf[0] = 0;
+        line("volume smb : Resource Manager OpenRFPerm err=%d STR 128 err=%d : %s", err, err2,
+             (char *)rbuf);
+        check(res != -1 && h != NULL && strcmp((char *)rbuf, "Ressource temoin Mamba") == 0,
+              "volume smb : ressource lue par le Resource Manager", err2);
+        if (res != -1)
+            CloseResFile(res);
+    }
+
     t0 = TickCount();
     err = open_path(vref, "temoin:temoin-64k.txt", 0, fsRdPerm, &ref);
     while (err == noErr) {
@@ -1748,6 +1841,8 @@ static void smb_volume_probes(void)
                  (unsigned long)st->stack_size, (unsigned long)st->arena_peak,
                  (unsigned long)st->arena_size, (unsigned long)st->skipped,
                  (unsigned long)st->overflows);
+        if (st != NULL)
+            line("volume smb : Finder Info retenus %lu", (unsigned long)st->finder_infos);
         check(st != NULL && st->stack_used < st->stack_size, "volume smb : pile privee suffisante",
               noErr);
     }

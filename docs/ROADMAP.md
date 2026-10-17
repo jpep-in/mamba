@@ -262,7 +262,9 @@ Exécuté en émulation le 17 octobre 2026 : sous-module épinglé, adaptateur s
 - volume SMB en lecture seule monté, énumération et lecture vérifiées par MambaTest ;
 - `Lisez-moi.txt` ouvert par TeachText depuis le vrai Finder.
 
-Aucune case n'est cochée : il manque encore les sous-dossiers par WDCB, les forks et Finder Info, la perte réseau, et l'essai sous 6.0.7.
+Ensuite, toujours sous 6.0.8 : sous-dossiers par WDCB ; Finder Info et resource forks lus dans les flux `AFP_AfpInfo` et `AFP_Resource` de Samba `vfs_fruit` ; ressource lue par le Resource Manager.
+
+Aucune case n'est cochée : il manque la perte réseau, d'autres serveurs que Samba et l'essai sous 6.0.7.
 
 ### M6 — Écriture et métadonnées
 

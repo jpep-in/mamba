@@ -22,18 +22,27 @@ add_library(smb2mac STATIC ${SMB2_SOURCES})
 # Correctifs de patches/libsmb2 appliqués à des copies dans le dossier de
 # construction, placées avant les en-têtes du sous-module, qui reste intact.
 set(SMB2_PATCHED ${CMAKE_CURRENT_BINARY_DIR}/smb2-patched)
-set(SMB2_PATCH ${CMAKE_CURRENT_SOURCE_DIR}/patches/libsmb2/0001-portable-endian-gros-boutiste.patch)
 file(MAKE_DIRECTORY ${SMB2_PATCHED})
-execute_process(
-    COMMAND patch -s -o ${SMB2_PATCHED}/portable-endian.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/external/libsmb2/include/portable-endian.h ${SMB2_PATCH}
-    RESULT_VARIABLE SMB2_PATCH_RESULT)
-if(NOT SMB2_PATCH_RESULT EQUAL 0)
-    message(FATAL_ERROR "Correctif libsmb2 non applicable : ${SMB2_PATCH}")
-endif()
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SMB2_PATCH})
+foreach(SMB2_PAIR
+        "0001-portable-endian-gros-boutiste.patch:portable-endian.h"
+        "0002-max-vectors-reglable.patch:libsmb2-private.h")
+    string(REPLACE ":" ";" SMB2_PAIR "${SMB2_PAIR}")
+    list(GET SMB2_PAIR 0 SMB2_PATCH_NAME)
+    list(GET SMB2_PAIR 1 SMB2_HEADER)
+    set(SMB2_PATCH ${CMAKE_CURRENT_SOURCE_DIR}/patches/libsmb2/${SMB2_PATCH_NAME})
+    execute_process(
+        COMMAND patch -s -o ${SMB2_PATCHED}/${SMB2_HEADER}
+                ${CMAKE_CURRENT_SOURCE_DIR}/external/libsmb2/include/${SMB2_HEADER} ${SMB2_PATCH}
+        RESULT_VARIABLE SMB2_PATCH_RESULT)
+    if(NOT SMB2_PATCH_RESULT EQUAL 0)
+        message(FATAL_ERROR "Correctif libsmb2 non applicable : ${SMB2_PATCH}")
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SMB2_PATCH})
+endforeach()
 target_include_directories(smb2mac BEFORE PRIVATE ${SMB2_PATCHED})
-target_compile_definitions(smb2mac PRIVATE HAVE_CONFIG_H _FILE_OFFSET_BITS=64
+# SMB2_MAX_VECTORS : 32 au lieu de 256 (correctif 0002) ; une requête composée
+# de Mamba (CREATE, READ, CLOSE) en emploie une dizaine.
+target_compile_definitions(smb2mac PRIVATE HAVE_CONFIG_H _FILE_OFFSET_BITS=64 SMB2_MAX_VECTORS=32
     "_U_=__attribute__((unused))" asprintf=asiprintf vasprintf=vasiprintf
     snprintf=sniprintf vsnprintf=vsniprintf sprintf=siprintf)
 target_compile_options(smb2mac PRIVATE -Os -w -ffunction-sections -fdata-sections

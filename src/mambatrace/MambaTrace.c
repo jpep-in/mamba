@@ -1570,6 +1570,21 @@ static short open_wd(char *pb)
     return err;
 }
 
+/* SetupWDCB pour le volume SMB (MambaSMB.c), même convention qu'open_wd. */
+short mamba_setup_wdcb(short vref, long proc_id, long dir_id, short *wd)
+{
+    short err;
+
+    memset(&gWDPB, 0, sizeof(gWDPB));
+    gWDPB.ioVRefNum = vref;
+    gWDPB.ioWDProcID = proc_id;
+    gWDPB.ioWDDirID = dir_id;
+    err = hfs_dispatch((char *)&gWDPB, 0x0D);
+    if (err == noErr)
+        *wd = gWDPB.ioVRefNum;
+    return err;
+}
+
 /* CloseWD : le File Manager passe le WDCB dans D1 sans le libérer (TFSVOL.a,
  * CloseWDTrap, « WITHOUT clearing WDCB ») ; D1 nul pour un vRefNum. */
 static short close_wd(char *wdcb)
@@ -1705,7 +1720,7 @@ int mamba_hook_c(long d0, char *pb, long d1, long ret, long *result, char *a3)
         short r;
 
         /* Volume servi par SMB (MambaSMB.c), ou MountVol sur son drive. */
-        if (mamba_smb_handles(d0, pb, d1, &r)) {
+        if (mamba_smb_handles(d0, pb, d1, a3, &r)) {
             record(d0, pb, ret, r);
             *result = r;
             return 1;

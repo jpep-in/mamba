@@ -202,6 +202,9 @@ typedef struct SmbNode {
     char *uname;                       /* nom UTF-8 côté serveur s'il diffère,
                                           dans l'arène ; NULL sinon */
     uint32_t size, mtime;
+    uint8_t meta;                      /* Finder Info et resource fork lus */
+    uint8_t finfo[10];                 /* type, créateur, fdFlags (AFP_AfpInfo) */
+    uint32_t rsize;                    /* taille du flux AFP_Resource */
 } SmbNode;
 
 static SmbNode gNodes[kSmbMaxNodes];
@@ -491,12 +494,13 @@ static int list_dir(SmbNode *d)
     return 0;
 }
 
-static int child_count(int32_t dir)
+static int child_count(int32_t dir, int files_only)
 {
     int i, n = 0;
 
     for (i = 0; i < kSmbMaxNodes; i++)
-        if (gNodes[i].id != 0 && gNodes[i].id != kSmbRootID && gNodes[i].parent == dir)
+        if (gNodes[i].id != 0 && gNodes[i].id != kSmbRootID && gNodes[i].parent == dir &&
+            !(files_only && gNodes[i].dir))
             n++;
     return n;
 }
@@ -531,12 +535,34 @@ static SmbNode *child_by_name(int32_t dir, const unsigned char *s, int len)
     return NULL;
 }
 
-/* Dossier de départ : ioDirID d'un appel HFS, sinon la racine (pas encore de
- * WDCB sur ce volume). */
+enum { kWDCBsPtr = 0x372, kWDRfnMin = -32767, kWDRfnMax = -4096 };
+
+/* Dossier d'un WDCB de ce volume (offset dans le tableau des WDCB), ou 0. */
+static int32_t wdcb_dir(int32_t off)
+{
+    char *base = *(char **)kWDCBsPtr;
+
+    if (off < 2 || off >= rd16(base) || (off - 2) % 16 != 0)
+        return 0;
+    if (rd32(base + off) != (int32_t)&gSmbVCB)
+        return 0;
+    return rd32(base + off + 4);                            /* WDDirID */
+}
+
+/* Dossier de départ (IM IV-99, TFSVOL.a DtrmV1), comme sur le volume en
+ * mémoire : ioDirID d'un appel HFS s'il est non nul, sinon le WDCB du WD
+ * refnum ou le WDCB par défaut, sinon la racine. */
 static int32_t base_dir(const char *pb, int hfs)
 {
+    int16_t vref = rd16(pb + 22);
     int32_t dir = hfs ? rd32(pb + 48) : 0;
 
+    if (dir != 0)
+        return dir;
+    if (vref == 0)
+        dir = wdcb_dir(2);
+    else if (vref <= kWDRfnMax)
+        dir = wdcb_dir((int32_t)vref - kWDRfnMin);
     return dir != 0 ? dir : kSmbRootID;
 }
 
@@ -602,12 +628,202 @@ static void put_name(char *pb, const unsigned char *pname)
         memcpy(out, pname, (size_t)pname[0] + 1);
 }
 
-/* Type et créateur d'après l'extension, en attendant AFP_AfpInfo. */
-static void finder_type(const SmbNode *n, char *finfo)
+/*
+ * Métadonnées Macintosh d'un fichier, comme le client SMB de macOS et Samba
+ * vfs_fruit : flux AFP_AfpInfo (60 octets : « AFP\0 », version $00000100,
+ * puis les 32 octets de Finder Info à l'offset 16) et flux AFP_Resource (la
+ * resource fork). Lues une fois, au premier besoin, par deux requêtes
+ * composées : CREATE, READ, CLOSE pour AFP_AfpInfo ; CREATE, CLOSE pour
+ * AFP_Resource, dont la taille vient de la réponse au CREATE. Un flux absent
+ * laisse le type d'après l'extension et une resource fork vide.
+ *
+ * Le Finder qui ouvre un dossier demande chaque fichier : les métadonnées
+ * sont donc lues par lots, pour le fichier demandé et les suivants du même
+ * dossier, toutes les requêtes du lot en vol ensemble (un aller-retour au
+ * lieu de kMetaBatch). Contexte statique : une réponse tardive après un
+ * délai dépassé ne vise jamais une pile libérée, et aucun lot ne part tant
+ * que le précédent n'est pas fini.
+ */
+enum { kAfpInfoSize = 60, kMetaBatch = 8 };
+
+typedef struct MetaSlot {
+    SmbNode *n;
+    int afp_ok, rsrc_ok;
+    uint32_t afp_len, rsize;
+    unsigned char afp[kAfpInfoSize];
+} MetaSlot;
+
+static struct {
+    SmbWait w;
+    int pending;                       /* chaînes encore sans réponse au CLOSE */
+    MetaSlot slot[kMetaBatch];
+} gMeta;
+
+static void meta_afp_create_cb(struct smb2_context *smb2, int status, void *data, void *cb_data)
+{
+    (void)smb2; (void)data;
+    ((MetaSlot *)cb_data)->afp_ok = status == 0;
+}
+
+static void meta_afp_read_cb(struct smb2_context *smb2, int status, void *data, void *cb_data)
+{
+    MetaSlot *m = (MetaSlot *)cb_data;
+    struct smb2_read_reply *rep = (struct smb2_read_reply *)data;
+
+    (void)smb2;
+    if (status != 0 || rep == NULL || rep->data == NULL)
+        return;
+    /* Dans une requête composée, libsmb2 ne lit pas forcément dans le
+     * buffer fourni : rep->data désigne toujours les données. */
+    m->afp_len = rep->data_length < kAfpInfoSize ? rep->data_length : kAfpInfoSize;
+    memmove(m->afp, rep->data, m->afp_len);
+}
+
+static void meta_rsrc_create_cb(struct smb2_context *smb2, int status, void *data, void *cb_data)
+{
+    MetaSlot *m = (MetaSlot *)cb_data;
+
+    (void)smb2;
+    if (status == 0 && data != NULL) {
+        uint64_t eof = ((struct smb2_create_reply *)data)->end_of_file;
+
+        m->rsrc_ok = 1;
+        m->rsize = eof > 0x7FFFFFFFUL ? 0x7FFFFFFFUL : (uint32_t)eof;
+    }
+}
+
+static void meta_close_cb(struct smb2_context *smb2, int status, void *data, void *cb_data)
+{
+    (void)smb2; (void)status; (void)data; (void)cb_data;
+    if (--gMeta.pending <= 0)
+        gMeta.w.done = 1;
+}
+
+/* CREATE en lecture d'un flux nommé du fichier. */
+static struct smb2_pdu *meta_create(const char *path, smb2_command_cb cb, MetaSlot *m)
+{
+    struct smb2_create_request cr;
+
+    memset(&cr, 0, sizeof(cr));
+    cr.requested_oplock_level = SMB2_OPLOCK_LEVEL_NONE;
+    cr.impersonation_level = SMB2_IMPERSONATION_IMPERSONATION;
+    cr.desired_access = SMB2_FILE_READ_DATA | SMB2_FILE_READ_ATTRIBUTES;
+    cr.share_access = SMB2_FILE_SHARE_READ | SMB2_FILE_SHARE_WRITE;
+    cr.create_disposition = SMB2_FILE_OPEN;
+    cr.create_options = SMB2_FILE_NON_DIRECTORY_FILE;
+    cr.name = path;
+    return smb2_cmd_create_async(gSmb, &cr, cb, m);
+}
+
+/* Ajoute la requête suivante à la chaîne ; libère la chaîne en cas d'échec. */
+static int meta_chain(struct smb2_pdu *pdu, struct smb2_pdu *next)
+{
+    if (next == NULL) {
+        smb2_free_pdu(gSmb, pdu);
+        return 0;
+    }
+    smb2_add_compound_pdu(gSmb, pdu, next);
+    return 1;
+}
+
+static struct smb2_pdu *meta_close(void)
+{
+    struct smb2_close_request cl;
+
+    memset(&cl, 0, sizeof(cl));
+    memcpy(cl.file_id, compound_file_id, SMB2_FD_SIZE);
+    return smb2_cmd_close_async(gSmb, &cl, meta_close_cb, NULL);
+}
+
+/* Prépare les deux chaînes d'un fichier et les met en file ; 0 en cas
+ * d'échec, sans rien laisser en file. */
+static int meta_queue(MetaSlot *m)
+{
+    char path[256 + 16];
+    struct smb2_pdu *afp, *rsrc;
+    struct smb2_read_request rd;
+    size_t l;
+
+    path_of(m->n, path, 256);
+    l = strlen(path);
+    strcpy(path + l, ":AFP_AfpInfo");
+    if ((afp = meta_create(path, meta_afp_create_cb, m)) == NULL)
+        return 0;
+    memset(&rd, 0, sizeof(rd));
+    rd.length = kAfpInfoSize;
+    rd.buf = m->afp;
+    memcpy(rd.file_id, compound_file_id, SMB2_FD_SIZE);
+    if (!meta_chain(afp, smb2_cmd_read_async(gSmb, &rd, meta_afp_read_cb, m)) ||
+        !meta_chain(afp, meta_close()))
+        return 0;
+    strcpy(path + l, ":AFP_Resource");
+    if ((rsrc = meta_create(path, meta_rsrc_create_cb, m)) == NULL ||
+        !meta_chain(rsrc, meta_close())) {
+        smb2_free_pdu(gSmb, afp);
+        return 0;
+    }
+    smb2_queue_pdu(gSmb, afp);
+    smb2_queue_pdu(gSmb, rsrc);
+    gMeta.pending += 2;
+    gStats.requests += 2;
+    return 1;
+}
+
+static int meta_wanted(const SmbNode *n, int32_t parent)
+{
+    return n->id != 0 && !n->meta && !n->dir && n->id != kSmbDesktopID && n->parent == parent;
+}
+
+static void fetch_meta(SmbNode *n)
+{
+    int i, k, count = 0, start = (int)(n - gNodes);
+
+    if (!meta_wanted(n, n->parent) || gMeta.pending > 0)
+        return;
+    memset(&gMeta, 0, sizeof(gMeta));
+    /* Le fichier demandé, puis les suivants du même dossier. */
+    for (k = 0; k < kSmbMaxNodes && count < kMetaBatch; k++) {
+        SmbNode *c = &gNodes[(start + k) % kSmbMaxNodes];
+
+        if (!meta_wanted(c, n->parent))
+            continue;
+        c->meta = 1;                                        /* une seule tentative */
+        gMeta.slot[count].n = c;
+        if (meta_queue(&gMeta.slot[count]))
+            count++;
+        else
+            gMeta.slot[count].n = NULL;
+    }
+    if (count == 0 || (smb_pump(&gMeta.w, 30 * 60L) != 0 && !gMeta.w.done))
+        return;                                             /* délai dépassé */
+    for (i = 0; i < count; i++) {
+        MetaSlot *m = &gMeta.slot[i];
+
+        if (m->afp_ok && m->afp_len >= 16 + 10 && memcmp(m->afp, "AFP\0\0\0\001\0", 8) == 0) {
+            memcpy(m->n->finfo, m->afp + 16, 10);
+            /* fdFlags : invisible, bundle, nom verrouillé seulement. fInited
+             * et fdLocation viennent d'un autre Finder : le nôtre place les
+             * icônes. */
+            m->n->finfo[8] &= 0x70;
+            m->n->finfo[9] = 0;
+            gStats.finder_infos++;
+        }
+        if (m->rsrc_ok)
+            m->n->rsize = m->rsize;
+    }
+}
+
+/* Type et créateur : AFP_AfpInfo s'il existe, sinon d'après l'extension. */
+static void finder_type(SmbNode *n, char *finfo)
 {
     const char *u = node_uname(n);
     size_t l = strlen(u);
 
+    fetch_meta(n);
+    if (n->finfo[0] != 0) {
+        memcpy(finfo, n->finfo, 8);
+        return;
+    }
     if (n->id == kSmbDesktopID)
         memcpy(finfo, "FNDRERIK", 8);
     else if (l > 4 && (strcmp(u + l - 4, ".txt") == 0 || strcmp(u + l - 4, ".TXT") == 0))
@@ -627,12 +843,15 @@ static int16_t open_refnum(int32_t id)
     return 0;
 }
 
-static int32_t rsrc_size(const SmbNode *n)
+static int32_t rsrc_size(SmbNode *n)
 {
-    return n->id == kSmbDesktopID ? kMambaDesktopRsrcSize : 0;
+    if (n->id == kSmbDesktopID)
+        return kMambaDesktopRsrcSize;
+    fetch_meta(n);
+    return (int32_t)n->rsize;
 }
 
-static void fill_file(char *pb, const SmbNode *n, int catalog)
+static void fill_file(char *pb, SmbNode *n, int catalog)
 {
     int16_t refnum = open_refnum(n->id);
 
@@ -643,6 +862,8 @@ static void fill_file(char *pb, const SmbNode *n, int catalog)
     finder_type(n, pb + 32);
     if (n->id == kSmbDesktopID)
         wr16(pb + 40, 0x4000);                              /* invisible */
+    else
+        wr16(pb + 40, (int16_t)(n->finfo[8] << 8));         /* fdFlags retenus */
     wr32(pb + 48, n->id);
     wr16(pb + 52, 0);
     wr32(pb + 54, (int32_t)n->size);
@@ -667,7 +888,7 @@ static void fill_dir(char *pb, SmbNode *n)
     pb[31] = 0;
     memset(pb + 32, 0, 16);
     wr32(pb + 48, n->id);
-    wr16(pb + 52, (int16_t)child_count(n->id));
+    wr16(pb + 52, (int16_t)child_count(n->id, 0));
     memset(pb + 54, 0, 18);
     wr32(pb + 72, (int32_t)n->mtime);
     wr32(pb + 76, (int32_t)n->mtime);
@@ -740,8 +961,9 @@ static int open_slot(int16_t refnum)
     return -1;
 }
 
-/* Open, OpenRF : lecture seule ; le data fork est ouvert sur le serveur, la
- * resource fork est vide (sauf celle du Desktop, en mémoire). */
+/* Open, OpenRF : lecture seule. Le data fork est ouvert sur le serveur, la
+ * resource fork par son flux AFP_Resource s'il n'est pas vide ; celle du
+ * Desktop est en mémoire. */
 static short open_file(char *pb, int rsrc, char *f)
 {
     int16_t step = rd16((char *)kFSFCBLen);
@@ -764,14 +986,16 @@ static short open_file(char *pb, int rsrc, char *f)
         return permErr;
     }
     size = rsrc ? rsrc_size(n) : (int32_t)n->size;
-    if (!rsrc && n->id != kSmbDesktopID) {
-        char path[256];
+    if (n->id != kSmbDesktopID && (!rsrc || size > 0)) {
+        char path[256 + 16];
         SmbWait w;
         int st;
 
         if ((slot = open_slot(0)) < 0)
             return tmfoErr;
-        path_of(n, path, sizeof(path));
+        path_of(n, path, 256);
+        if (rsrc)
+            strcat(path, ":AFP_Resource");
         memset(&w, 0, sizeof(w));
         st = smb2_open_async(gSmb, path, O_RDONLY, smb_cb, &w);
         if (st == 0)
@@ -852,11 +1076,11 @@ static short read_file(char *pb, char *f, int16_t refnum)
     if (pos < 0)
         return posErr;
     n = pos >= eof ? 0 : (req < eof - pos ? req : eof - pos);
-    if (f[4] & 0x02) {                                      /* resource fork en mémoire */
-        if (n > 0)
+    if (slot < 0) {                                         /* resource fork en mémoire */
+        if (n > 0 && rd32(f) == kSmbDesktopID && (f[4] & 0x02))
             memcpy(buf, mamba_desktop_rsrc() + pos, (size_t)n);
         done = n;
-    } else if (slot >= 0) {
+    } else {
         if (gCache.buf == NULL)
             gCache.buf = malloc(kCacheSize);                /* NULL : sans anticipation */
         while (done < n) {
@@ -1003,9 +1227,32 @@ typedef struct ServeArgs {
     long d0;
     char *pb;
     long d1;
+    char *a3;
     short mount;
     short result;
 } ServeArgs;
+
+/* OpenWD (TFSVOL.a, OpenWDTrap) : la racine rend le vRefNum du volume, un
+ * autre dossier reçoit un WDCB par SetupWDCB, recyclé pour le même dossier
+ * et le même ioWDProcID. */
+static short open_wd(char *pb)
+{
+    SmbNode *n;
+    short err, wd;
+
+    if ((err = resolve(pb, 1, &n)) != noErr)
+        return err;
+    if (!n->dir)
+        return dirNFErr;
+    if (n->id == kSmbRootID) {
+        wr16(pb + 22, kSmbVRefNum);
+        return noErr;
+    }
+    err = mamba_setup_wdcb(kSmbVRefNum, rd32(pb + 28), n->id, &wd);
+    if (err == noErr)
+        wr16(pb + 22, wd);
+    return err;
+}
 
 static long serve_body(void *arg)
 {
@@ -1042,7 +1289,18 @@ static long serve_body(void *arg)
         return pos == position(pb, f) ? noErr : eofErr;
     }
     case 0x0C: return get_file_info(pb);                    /* GetFileInfo */
-    case 0x07: case 0x13: case 0x45: return noErr;          /* GetVolInfo, FlushVol, FlushFile */
+    case 0x07:                                              /* GetVolInfo, A3 = WDCB */
+        if (a->a3 != NULL && rd32(a->a3) == (int32_t)&gSmbVCB && rd32(a->a3 + 4) != kSmbRootID) {
+            SmbNode *d = node_by_id(rd32(a->a3 + 4));
+
+            if (d == NULL)
+                return nsvErr;
+            if (list_dir(d) != 0)
+                return ioErr;
+            wr16(pb + 40, (int16_t)child_count(d->id, 1));  /* ioVNmFls */
+        }
+        return noErr;
+    case 0x13: case 0x45: return noErr;                     /* FlushVol, FlushFile */
     case 0x0E:                                              /* UnmountVol */
         if (open_refnum(0) != 0 || (gSmbVCB.vcbAtrb & kBusyBit))
             return fBsyErr;
@@ -1055,13 +1313,14 @@ static long serve_body(void *arg)
     case 0x60:
         switch (a->d0) {
         case 9: return get_cat_info(pb);                    /* GetCatInfo */
-        case 1:                                             /* OpenWD : racine seulement */
-            if (rd32(pb + 48) > kSmbRootID)
-                return dirNFErr;
-            wr16(pb + 22, kSmbVRefNum);
+        case 1: return open_wd(pb);                         /* OpenWD */
+        case 2:                                             /* CloseWD, D1 = WDCB */
+            if (a->d1 != 0 && rd32((char *)a->d1) == (int32_t)&gSmbVCB)
+                wr32((char *)a->d1, 0);                     /* WDVCBPtr */
             return noErr;
-        case 2: return noErr;                               /* CloseWD */
         case 7:                                             /* GetWDInfo */
+            if (a->d1 != 0)
+                return noErr;                               /* WD refnum : déjà copié */
             wr16(pb + 32, kSmbVRefNum);
             wr32(pb + 48, kSmbRootID);
             wr32(pb + 28, 0);
@@ -1075,7 +1334,7 @@ static long serve_body(void *arg)
     return paramErr;
 }
 
-int mamba_smb_handles(long d0, char *pb, long d1, short *result)
+int mamba_smb_handles(long d0, char *pb, long d1, char *a3, short *result)
 {
     ServeArgs a;
     int low = rd16(pb + 6) & 0xFF;
@@ -1085,6 +1344,7 @@ int mamba_smb_handles(long d0, char *pb, long d1, short *result)
     a.d0 = d0;
     a.pb = pb;
     a.d1 = d1;
+    a.a3 = a3;
     if (d0 == -58 && low == 0x0F && rd16(pb + 22) == gSmbDrive.q.dQDrive && gSmbDrive.q.dQDrive)
         a.mount = 1;                                        /* MountVol sur notre drive */
     else if (!gSmbMounted || *(volatile long *)kReqstVol != (long)&gSmbVCB)

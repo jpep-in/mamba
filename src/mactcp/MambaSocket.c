@@ -7,7 +7,8 @@
  *
  * Par socket : un flux MacTCP, une réception toujours en cours dans un
  * tampon (readv y puise, EAGAIN sinon), un envoi asynchrone à la fois depuis
- * une copie des données (writev rend EAGAIN tant qu'il n'est pas fini), une
+ * une copie des données, et un second tampon qui accumule ce que writev
+ * reçoit pendant cet envoi (EAGAIN seulement quand il est plein), une
  * ouverture asynchrone (connect rend EINPROGRESS, poll signale POLLOUT puis
  * getsockopt(SO_ERROR) donne le résultat). Aucune attente ici : poll ne fait
  * que constater l'état des opérations, l'appelant borne ses attentes.
@@ -54,7 +55,13 @@ typedef struct MambaSock {
         struct { uint16_t len; Ptr ptr; uint16_t end; } wds;
     } snd;
     int snd_pending;
-    unsigned char sbuf[kSendBuf];
+    /* Deux tampons d'envoi. MacTCP envoie depuis le tampon de l'appelant et
+     * n'achève TCPSend qu'à l'acquittement : sans le second tampon, chaque
+     * requête de libsmb2 attendrait l'acquittement de la précédente, et des
+     * requêtes mises en file ensemble partiraient une par aller-retour. */
+    int fill;                       /* tampon qui accumule */
+    unsigned short acc;             /* octets accumulés dans sbuf[fill] */
+    unsigned char sbuf[2][kSendBuf];
 } MambaSock;
 
 static MambaSock *gSocks[kMaxSock];
@@ -74,8 +81,31 @@ static int fail(int e)
     return -1;
 }
 
-/* Fait progresser l'état d'après les fins d'opérations, et relance une
- * réception quand le tampon est vide. */
+/* Envoie le tampon accumulé si aucun envoi n'est en cours. */
+static void kick(MambaSock *s)
+{
+    unsigned char *pb;
+
+    if (s->snd_pending || s->acc == 0 || s->state != kConnected || s->err != noErr)
+        return;
+    pb = mnet_prepare(&s->snd.op, s->stream);
+    s->snd.wds.len = s->acc;
+    s->snd.wds.ptr = (Ptr)s->sbuf[s->fill];
+    s->snd.wds.end = 0;
+    pb[35] = 1;                                             /* pushFlag */
+    tcp_w32(pb, 38, (uint32_t)&s->snd.wds);                 /* wdsPtr */
+    if (mnet_start(&s->snd.op, TCPSend) != noErr) {
+        s->err = ioErr;
+        return;
+    }
+    s->snd_pending = 1;
+    s->fill ^= 1;
+    s->acc = 0;
+}
+
+/* Fait progresser l'état d'après les fins d'opérations, relance une
+ * réception quand le tampon est vide et un envoi quand des données
+ * attendent. */
 static void update(MambaSock *s)
 {
     if (s->state == kConnecting && s->open.done) {
@@ -89,6 +119,7 @@ static void update(MambaSock *s)
         if (e != noErr && s->err == noErr)
             s->err = e;
     }
+    kick(s);
     if (s->rcv_pending && s->rcv.done) {
         unsigned char *pb = (unsigned char *)s->rcv.pb;
         OSErr e = (OSErr)tcp_r16(pb, 16);
@@ -129,7 +160,7 @@ short mamba_socket_events(int fd, short events)
         return (short)(POLLERR | (events & POLLOUT));
     if (s->state != kConnected)
         return 0;
-    if ((events & POLLOUT) && !s->snd_pending)
+    if ((events & POLLOUT) && s->acc < kSendBuf)
         r |= POLLOUT;
     if (s->rpos < s->rlen || s->eof)
         r |= POLLIN;
@@ -256,7 +287,6 @@ ssize_t mamba_readv(int fd, const struct iovec *iov, int count)
 ssize_t mamba_writev(int fd, const struct iovec *iov, int count)
 {
     MambaSock *s = sock_of(fd);
-    unsigned char *pb;
     size_t n = 0;
     int i;
 
@@ -267,27 +297,18 @@ ssize_t mamba_writev(int fd, const struct iovec *iov, int count)
         return fail(EPIPE);
     if (s->err != noErr)
         return fail(EIO);
-    if (s->snd_pending)
+    if (s->acc >= kSendBuf)
         return fail(EAGAIN);
-    for (i = 0; i < count && n < kSendBuf; i++) {
+    for (i = 0; i < count && s->acc + n < kSendBuf; i++) {
         size_t chunk = iov[i].iov_len;
 
-        if (chunk > kSendBuf - n)
-            chunk = kSendBuf - n;
-        memcpy(s->sbuf + n, iov[i].iov_base, chunk);
+        if (chunk > kSendBuf - s->acc - n)
+            chunk = kSendBuf - s->acc - n;
+        memcpy(s->sbuf[s->fill] + s->acc + n, iov[i].iov_base, chunk);
         n += chunk;
     }
-    if (n == 0)
-        return 0;
-    pb = mnet_prepare(&s->snd.op, s->stream);
-    s->snd.wds.len = (uint16_t)n;
-    s->snd.wds.ptr = (Ptr)s->sbuf;
-    s->snd.wds.end = 0;
-    pb[35] = 1;                                             /* pushFlag */
-    tcp_w32(pb, 38, (uint32_t)&s->snd.wds);                 /* wdsPtr */
-    if (mnet_start(&s->snd.op, TCPSend) != noErr)
-        return fail(EIO);
-    s->snd_pending = 1;
+    s->acc = (unsigned short)(s->acc + n);
+    kick(s);
     return (ssize_t)n;
 }
 

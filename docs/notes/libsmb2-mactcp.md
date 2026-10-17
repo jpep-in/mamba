@@ -11,6 +11,7 @@
   - famille `printf` redirigée vers les versions entières de newlib, comme la variante allégée de la sonde ;
   - avertissements de libsmb2 masqués (`-w`).
 - **Portage sans toucher aux sources** ([src/smb2port](../../src/smb2port)) : `config.h` repris de la sonde, et `mamba_socket.h`, inclus d'office, qui déclare les types réseau absents du SDK et renomme `socket`, `connect`, `readv`, `writev`, `poll`, `close`, `fcntl`, `getaddrinfo`… vers leur version Mamba.
+- **Correctif** [patches/libsmb2/0002-max-vectors-reglable.patch](../../patches/libsmb2/0002-max-vectors-reglable.patch) : `SMB2_MAX_VECTORS` réglable, fixé à 32 par CMake au lieu de 256. Mesure et raison : [M5, E4](m5-conception.md#expériences).
 - **Correctif** [patches/libsmb2/0001-portable-endian-gros-boutiste.patch](../../patches/libsmb2/0001-portable-endian-gros-boutiste.patch), appliqué par CMake à une copie de `portable-endian.h` dans le dossier de construction, placée avant les en-têtes du sous-module.
   - Sans plateforme reconnue, ce fichier tombe sur une branche « GCC » qui suppose un processeur petit-boutiste : sur 68000, tous les champs SMB partaient à l'envers, et Samba fermait la connexion sans répondre à la NEGOTIATE.
   - Le correctif ajoute une branche GCC gros-boutiste choisie par `__BYTE_ORDER__`. Il est proposable à l'amont.
@@ -20,7 +21,7 @@
 Il s'appuie sur le transport asynchrone [MambaNet](../../src/mactcp/MambaNet.c). Chaque socket correspond à un flux MacTCP :
 - `connect` lance `TCPActiveOpen` en asynchrone et rend `EINPROGRESS` ; le résultat passe par `poll` (`POLLOUT`) puis `getsockopt(SO_ERROR)`, comme l'attend `smb2_service` ;
 - une réception `TCPRcv` reste toujours en cours dans un tampon de 4 Ko : `readv` y puise, ou rend `EAGAIN` ;
-- `writev` copie les données (8 Ko au plus) et lance un `TCPSend` asynchrone ; `EAGAIN` tant qu'il n'est pas fini ;
+- `writev` copie les données (8 Ko au plus) et lance un `TCPSend` asynchrone. Pendant cet envoi, que MacTCP n'achève qu'à l'acquittement, un second tampon de 8 Ko accumule les écritures suivantes, envoyées ensemble ensuite ; `EAGAIN` seulement quand il est plein ;
 - `close` abandonne le flux s'il reste des appels en cours, attend leur fin, puis libère ;
 - `getaddrinfo` ne lit que des adresses IPv4 numériques ; pas de DNS.
 

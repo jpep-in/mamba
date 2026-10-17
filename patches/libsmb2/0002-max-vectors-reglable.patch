@@ -1,0 +1,17 @@
+SMB2_MAX_VECTORS réglable à la compilation. Chaque smb2_pdu porte deux
+tableaux de SMB2_MAX_VECTORS iovecs (environ 6 Ko à 256 sur 68000), et socket.c
+en met deux autres sur la pile : Mamba le fixe à 32 (CMakeLists.txt).
+Constaté le 17 octobre 2026 : lots de métadonnées AFP qui épuisaient l'arène.
+
+--- a/include/libsmb2-private.h
++++ b/include/libsmb2-private.h
+@@ -56,7 +56,9 @@
+ #define SMB2_SIGNATURE_SIZE 16
+ #define SMB2_KEY_SIZE 16
+ 
++#ifndef SMB2_MAX_VECTORS
+ #define SMB2_MAX_VECTORS 256
++#endif
+ 
+ struct smb2_io_vectors {
+         size_t num_done;
