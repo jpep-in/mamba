@@ -1638,6 +1638,36 @@ fin:
     }
 }
 
+/* Connexion du client SMB résident (MambaTrace) par Control kMambaCsConnect
+ * du driver .Mamba : libsmb2 tourne dans l'extension, sur sa pile privée. */
+static void smb_resident(uint32_t host, uint16_t port)
+{
+    static MambaConnect c;
+    CntrlParam cp;
+    short ref;
+    OSErr err;
+    MambaConnect *pc = &c;
+
+    memset(&c, 0, sizeof(c));
+    if (!read_account(c.user, sizeof(c.user), c.password, sizeof(c.password)))
+        return;
+    sprintf(c.server, "%lu.%lu.%lu.%lu:%u", (unsigned long)(host >> 24),
+            (unsigned long)(host >> 16 & 255), (unsigned long)(host >> 8 & 255),
+            (unsigned long)(host & 255), port);
+    strcpy(c.share, "temoin");
+    if (OpenDriver("\p.Mamba", &ref) != noErr)
+        return;
+    memset(&cp, 0, sizeof(cp));
+    cp.ioCRefNum = ref;
+    cp.csCode = kMambaCsConnect;
+    memcpy(&cp.csParam[0], &pc, sizeof(pc));
+    err = PBControlSync((ParmBlkPtr)&cp);
+    line("resident : connexion err=%d resultat=%ld en %ld ticks, mot de passe efface=%d", err,
+         (long)c.result, (long)c.ticks, c.password[0] == 0);
+    check(err == noErr && c.result == 0 && c.password[0] == 0,
+          "resident : libsmb2 dans l'extension, connexion au partage", err);
+}
+
 /* Transport MacTCP asynchrone (MambaNet) contre les serveurs de
  * scripts/serveur-essais.py : écho et non-blocage, lectures partielles,
  * hôte muet (délai puis abandon), coupure, refus ; puis SMB2 NEGOTIATE. */
@@ -1817,6 +1847,8 @@ static void tcp_probes(void)
     DisposePtr(rcvbuf);
     if (smb_port != 0)
         smb_session(host, smb_port);
+    if (smb_port != 0)
+        smb_resident(host, smb_port);
 }
 
 int main(void)

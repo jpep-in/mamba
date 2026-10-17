@@ -152,22 +152,23 @@ int mamba_socket(int domain, int type, int protocol)
         ;
     if (i == kMaxSock)
         return fail(EMFILE);
-    if (gSocks[i] == NULL && (gSocks[i] = (MambaSock *)NewPtrClear(sizeof(MambaSock))) == NULL)
+    /* malloc : l'arène de Mamba, sans Memory Manager pendant une requête. */
+    if (gSocks[i] == NULL && (gSocks[i] = (MambaSock *)calloc(1, sizeof(MambaSock))) == NULL)
         return fail(ENOMEM);
     s = gSocks[i];
     memset(s, 0, sizeof(*s));
     s->open.done = s->rcv.done = s->snd.op.done = 1;        /* rien en cours */
-    if ((s->streambuf = NewPtr(kStreamBuf)) == NULL)
+    if ((s->streambuf = (Ptr)malloc(kStreamBuf)) == NULL)
         return fail(ENOMEM);
     if (mnet_open() != noErr) {
-        DisposePtr(s->streambuf);
+        free(s->streambuf);
         return fail(ENETDOWN);
     }
     pb = mnet_prepare(&op, 0);
     tcp_w32(pb, 32, (uint32_t)s->streambuf);               /* rcvBuff */
     tcp_w32(pb, 36, kStreamBuf);                            /* rcvBuffLen */
     if (mnet_call(&op, TCPCreate, 600) != noErr) {
-        DisposePtr(s->streambuf);
+        free(s->streambuf);
         return fail(ENOBUFS);
     }
     s->stream = tcp_r32(pb, 28);
@@ -309,7 +310,7 @@ int mamba_close(int fd)
         mnet_prepare(&op, s->stream);
         mnet_call(&op, TCPRelease, 600);
     }
-    DisposePtr(s->streambuf);
+    free(s->streambuf);
     s->state = kFree;
     return 0;
 }

@@ -58,8 +58,13 @@ target_link_options(MambaTest PRIVATE -Wl,--gc-sections)
 # Extension d'observation : plus petit external file system. Ressource
 # de code plate (--mac-flat), assemblée en INIT par Rez (méthode de l'exemple
 # SystemExtension de Retro68).
-add_executable(MambaTrace src/mambatrace/MambaTrace.c src/mambatrace/MambaTrace.h)
-set_target_properties(MambaTrace PROPERTIES OUTPUT_NAME MambaTrace.flt LINK_FLAGS -Wl,--mac-flat)
+add_executable(MambaTrace src/mambatrace/MambaTrace.c src/mambatrace/MambaTrace.h
+    src/mambatrace/MambaSMB.c src/mactcp/MambaNet.c src/mactcp/MambaSocket.c
+    src/mactcp/MambaArena.c src/mactcp/MambaMalloc.c)
+target_include_directories(MambaTrace PRIVATE src/mactcp src/smb2port)
+target_link_libraries(MambaTrace smb2mac)
+set_target_properties(MambaTrace PROPERTIES OUTPUT_NAME MambaTrace.flt
+    LINK_FLAGS "-Wl,--mac-flat -Wl,--gc-sections")
 add_custom_command(
     OUTPUT MambaTrace.bin
     COMMAND ${REZ} -I${REZ_INCLUDE_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/src/mambatrace/MambaTrace.r

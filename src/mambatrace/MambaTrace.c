@@ -27,6 +27,7 @@
 #include "Retro68Runtime.h"
 #include "MambaTrace.h"
 #include "MambaIcon.h"
+#include "MambaSMB.h"
 
 enum {
     kToExtFS = 0x3F2,
@@ -1837,6 +1838,8 @@ int mamba_drvr_control(char *pb)
     switch (rd16(pb + 26)) {                                /* csCode */
     case kMambaCsUninstall:
         return uninstall(pb);
+    case kMambaCsConnect:                                   /* csParam : MambaConnect * */
+        return mamba_smb_connect((MambaConnect *)rd32(pb + 28));
     case 21:                                                /* icône du support */
     case 22:                                                /* icône du drive */
         wr32(pb + 28, (int32_t)&gMediaIcon);                /* csParam */
@@ -1910,6 +1913,8 @@ void _start(void)
         return;
     arena_init();
     nodes_init();
+    /* Client SMB : arène de libsmb2 (128 Ko) et pile privée (32 Ko). */
+    gLog.smb_ready = (int16_t)mamba_smb_init(128 * 1024L, 32 * 1024L);
     gLog.arena = (int32_t)gArena;
     gLog.nodes = (int32_t)gNodes;
     gLog.next = (int32_t)gNext;

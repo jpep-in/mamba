@@ -23,6 +23,20 @@
  * dans la chaîne et transmet toute requête. Le code reste résident dans les deux cas. */
 #define kMambaCsUninstall 128
 
+/* Control du driver .Mamba : connexion au partage SMB. csParam reçoit
+ * l'adresse d'un MambaConnect ; le résultat (0 ou -errno de libsmb2) est
+ * rendu dans result. Le mot de passe est effacé de la structure. */
+#define kMambaCsConnect 129
+
+typedef struct MambaConnect {
+    char server[32];   /* « a.b.c.d:port » */
+    char share[32];
+    char user[32];
+    char password[64];
+    int32_t result;
+    int32_t ticks;     /* durée de la connexion */
+} MambaConnect;
+
 /* Status du driver .Mamba : csParam reçoit l'adresse du journal. */
 #define kMambaCsTraceLog 128
 
@@ -54,6 +68,7 @@ typedef struct MambaTraceLog {
     int32_t arena;    /* adresses pour l'hôte : arène des forks, */
     int32_t nodes;    /* table des nœuds (MambaNode), */
     int32_t next;     /* chaînage des blocs (int16_t par bloc) */
+    int16_t smb_ready; /* arène et pile privée du client SMB réservées */
     MambaTraceEntry entries[kMambaTraceMax];
 } MambaTraceLog;
 
