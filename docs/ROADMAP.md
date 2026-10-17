@@ -190,7 +190,7 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 - [ ] Documenter le banc : ROM et système détenus localement, modèle émulé, RAM, version d'émulateur et transfert matériel.
 - [ ] Établir une note d'interface externe System 6 sourcée, y compris ABI, montage et chaînage ; lister ce qui exige encore le prototype M1. [Note ouverte](notes/interface-externe-system6.md) ; le chemin des volumes à `vcbFSID` non nul reste à observer.
 
-**Acceptation :** configuration/build reproductibles avec commandes et sorties conservées, diagnostic démarré sous 6.0.7, méthode de déploiement décrite, hypothèse de montage suffisamment précise pour coder M1. Un lancement uniquement sous 6.0.8 laisse la validation 6.0.7 ouverte.
+**Acceptation :** configuration/build reproductibles avec commandes et sorties conservées, diagnostic démarré sous System 6 (base 6.0.8), méthode de déploiement décrite, hypothèse de montage suffisamment précise pour coder M1.
 
 **Banc retenu : Snow v1.5.0**, piloté sans fenêtre par [snow-runner](../tools/snow-runner/README.md), un exécutant fondé sur `snow_core`. Raisons : Plus, SE et SE/30 émulés au niveau matériel, erreurs d'adresse du 68000 émulées (absentes, d'après ses sources, de Mini vMac), carte DaynaPORT en NAT avec capture pcap, port série lisible par l'hôte, historique des traps, breakpoints et sauvegardes d'état. Constaté le 16 octobre 2026 : ROM Plus v3 et System 6.0.8 démarrent jusqu'au Finder sans intervention, environ 9 fois plus vite qu'un Plus réel. Restent à établir : System 6.0.7, SE/30, RAM émulée, sortie de l'application de test par le port série, MacTCP sur DaynaPORT et transfert vers le matériel. Mini vMac reste un secours sans réseau ; QEMU `q800` est réservé aux essais System 7.
 
@@ -206,7 +206,7 @@ La taille liée par Retro68 et les sessions hôte contre Samba sont mesurées. C
 
 **Exécuté en émulation le 16 octobre 2026** (Snow, Plus, image « 6.0.8 » annoncée `$0607`) : montage du volume « Mamba » sur un drive à `dQFSID` non nul, énumération, ouverture, lecture, EOF, fermeture, refus d'écriture et démontage, 15 contrôles de MambaTest, puis volume affiché et ouvert par le vrai Finder et « Lisez-moi » lu par TeachText 1.2 ([détail](notes/interface-externe-system6.md#finder-réel)). Ensuite : uninstall refusé tant que le volume est monté, uninstall avec unhook en tête de chaîne ou sans unhook sous un autre hook, requête étrangère transmise, avec et sans AppleShare, 21 contrôles ([détail](notes/interface-externe-system6.md#uninstall-et-coexistence-avec-appleshare)). Restent montage répété, mémoire insuffisante, un volume AFP monté en même temps et le matériel. Le 16 octobre 2026, la même série passe sur Plus et SE/30 sous 6.0.8, 6.0.7 et 7.0.1, 36 contrôles ([détail](notes/interface-externe-system6.md#autres-systèmes-et-se30)).
 
-**Acceptation :** volume réellement visible et lisible sous **System 6.0.7**, appels tracés et cycle de vie compris. Volumes locaux intacts après les scénarios. C'est le premier verrou de faisabilité ; aucune intégration libsmb2 avant son franchissement.
+**Acceptation :** volume réellement visible et lisible sous **System 6** (base 6.0.8, voir [critère de système](#critère-de-système)), appels tracés et cycle de vie compris. Volumes locaux intacts après les scénarios. C'est le premier verrou de faisabilité ; aucune intégration libsmb2 avant son franchissement.
 
 ### M2 — Contrat File Manager et stabilité
 
@@ -256,7 +256,13 @@ Exécuté en émulation le 17 octobre 2026 : sous-module épinglé, adaptateur s
 - [ ] Gérer perte réseau, démontage et références invalidées sans relancer silencieusement une opération ambiguë.
 - [ ] Vérifier absence d'écriture distante et ouvrir plusieurs types de documents depuis le Finder.
 
-**Acceptation :** ouverture réelle d'un document situé sur le partage SMB, sous 6.0.7, depuis une application tierce. Documenter les limites de métadonnées et les serveurs testés ; ne pas généraliser à tous les NAS.
+**Acceptation :** ouverture réelle d'un document situé sur le partage SMB, sous System 6 (base 6.0.8, voir [critère de système](#critère-de-système)), depuis une application autre que Mamba, sur Plus et SE/30. Documenter les limites de métadonnées et les serveurs testés ; ne pas généraliser à tous les NAS.
+
+<a id="critère-de-système"></a>**Critère de système, révisé le 17 octobre 2026.** La base est 6.0.8, conformément à [AGENTS.md](../AGENTS.md).
+- 6.0.7 n'est plus une condition d'acceptation distincte. Constaté : sur l'image « 6.0.8 », `SysEnvirons` annonce `$0607`. 6.0.8 ne changerait que l'impression ; c'est une hypothèse, non vérifiée dans les sources Apple. Les essais M1 donnent les mêmes résultats sous 6.0.7 et 6.0.8.
+- 6.0.7 et 7.0.1 restent des contrôles réguliers de non-régression (`scripts/matrice-snow.sh`).
+- L'image réseau 6.0.7 n'est plus un prérequis de M5.
+- La validation sur matériel reste distincte de l'émulation.
 
 État au 17 octobre 2026, **exécuté en émulation** sous 6.0.8 contre Samba 4.19 ([E3](notes/m5-conception.md#expériences)) :
 - volume SMB en lecture seule monté, énumération et lecture vérifiées par MambaTest ;
@@ -264,7 +270,9 @@ Exécuté en émulation le 17 octobre 2026 : sous-module épinglé, adaptateur s
 
 Ensuite, toujours sous 6.0.8 : sous-dossiers par WDCB ; Finder Info et resource forks lus dans les flux `AFP_AfpInfo` et `AFP_Resource` de Samba `vfs_fruit` ; ressource lue par le Resource Manager.
 
-Aucune case n'est cochée : il manque la perte réseau, d'autres serveurs que Samba et l'essai sous 6.0.7.
+Depuis : éviction des nœuds, déconnexion au démontage et perte réseau (E6, E7).
+
+Aucune case n'est cochée : il manque d'autres serveurs que Samba (et le repli AppleDouble), le traitement des noms, et la mesure du system heap sur un Plus de 4 Mo.
 
 ### M6 — Écriture et métadonnées
 
@@ -302,7 +310,7 @@ Toutes les lignes d'exécution ci-dessous sont **non exécutées pour Mamba** au
 | Axe | Cas prioritaires | Preuve attendue |
 | --- | --- | --- |
 | Hôte | Builds propres, transformations de noms, conversions, parseurs de métadonnées et limites de tailles | Commande, assertions pertinentes, code de sortie ; ne valide pas Toolbox |
-| Émulation | Mac Plus/6.0.7, mémoire déclarée, puis profil SE/30 ou équivalent documenté | Capture, scénario et version précise ; tracer les opérations File Manager utiles |
+| Émulation | Mac Plus et SE/30 sous 6.0.8 (base), 6.0.7 et 7.0.1 en contrôle, mémoire déclarée | Capture, scénario et version précise ; tracer les opérations File Manager utiles |
 | Matériel | Plus et SE/30, RAM et réseau inventoriés | Lecture réelle, latence et mémoire ; identifier les cas non disponibles |
 | Coexistence | Disque local, AppleShare, Mamba ; montages/démontages et ordre d'installation | Même contenu local et AFP avant/après, erreurs et références cohérentes |
 | Serveurs | macOS, Windows, Samba/NAS, versions et politiques enregistrées | Dialecte/authentification/signature/chiffrement négociés, résultat par serveur |
@@ -329,4 +337,4 @@ Les outils locaux ont été interrogés sans configuration ni build applicatif. 
 
 La consultation Web initiale a fourni les passages techniques indiqués. Certains liens avaient échoué : PDF historique intégral, PDF IV trop volumineux, miroir HTML MacTCP et quelques accès directs à des fichiers amont. Le volume IV a ensuite été obtenu dans la bibliothèque locale de l'utilisateur et ses passages pertinents consultés ; la limite d'accès à ce volume est levée. Pour les autres sources concernées, les conclusions restent limitées aux extraits explicitement indiqués. Une tentative `rtk proxy curl -fsSL https://vintageapple.org/inside_o/` a retourné le code 6 (résolution DNS indisponible depuis le shell) ; les consultations Web utiles ont utilisé l'outil dédié.
 
-La preuve décisive manque encore : **un volume Mamba natif, monté et lu sous System 6.0.7**. Ce document organise les expériences qui doivent l'apporter ; il ne la présuppose pas.
+La preuve décisive, **un volume Mamba natif, monté et lu sous System 6**, est apportée en émulation (base 6.0.8, puis matrice 6.0.7 et 7.0.1 ; voir M1 et M5). Il manque la validation sur matériel. Ce document organise les expériences qui doivent l'apporter ; il ne la présuppose pas.
