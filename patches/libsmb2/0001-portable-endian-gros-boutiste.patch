@@ -1,0 +1,33 @@
+Branche gros-boutiste pour GCC : sans elle, Retro68 (68000) tombe sur la
+branche GCC générique, qui suppose un processeur petit-boutiste.
+Constaté le 17 octobre 2026 : Samba fermait la connexion à la NEGOTIATE de libsmb2.
+
+--- a/include/portable-endian.h
++++ b/include/portable-endian.h
+@@ -348,7 +348,26 @@
+ #define le64toh(x) __bswap64(x)
+ 
+ #endif
++
++#elif (defined(__GNUC__) || defined(__clang__)) && defined(__BYTE_ORDER__) && \
++      __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+ 
++/* Big-endian GCC targets without a dedicated branch (Retro68, 68000). */
++#define htobe16(x) (x)
++#define htole16(x) __builtin_bswap16(x)
++#define be16toh(x) (x)
++#define le16toh(x) __builtin_bswap16(x)
++
++#define htobe32(x) (x)
++#define htole32(x) __builtin_bswap32(x)
++#define be32toh(x) (x)
++#define le32toh(x) __builtin_bswap32(x)
++
++#define htobe64(x) (x)
++#define htole64(x) __builtin_bswap64(x)
++#define be64toh(x) (x)
++#define le64toh(x) __builtin_bswap64(x)
++
+ #elif defined(__GNUC__) || defined(__clang__)
+ 
+ #ifdef __vita__

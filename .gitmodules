@@ -1,0 +1,3 @@
+[submodule "external/libsmb2"]
+	path = external/libsmb2
+	url = https://github.com/sahlberg/libsmb2.git

@@ -53,6 +53,14 @@ if [ "${MAMBA_MACHINE:-Plus}" = SE30 ]; then
     opts+=(--model SE30 --video-rom "${REPO_ROOT}/build/snow/systemes/se30-video.rom")
 fi
 status=0
+# Compte de test Samba (build/libsmb2/samba/test.env, jamais versionné) :
+# « utilisateur », puis « mot de passe », sur la copie jetable du disque.
+if [ -n "$smb" ]; then
+    . "${REPO_ROOT}/build/libsmb2/samba/test.env"
+    printf '%s\n%s\n' "$MAMBA_SMB_USER" "$MAMBA_SMB_PASSWORD" > "$ESSAI/compte.txt"
+    chmod 600 "$ESSAI/compte.txt"
+    export MAMBA_COMPTE="$ESSAI/compte.txt"
+fi
 MAMBA_HOTE="$HOTE $BASE$smb" MAMBA_SYSTEM="$IMAGE" \
     MAMBA_EXTENSIONS="${REPO_ROOT}/build/retro68/MambaTrace.bin" MAMBA_SECONDS="${MAMBA_SECONDS:-180}" \
     "${REPO_ROOT}/scripts/banc-snow.sh" "${REPO_ROOT}/build/retro68/MambaTest.bin" "${opts[@]}" "$@" || status=$?

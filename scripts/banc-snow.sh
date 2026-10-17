@@ -76,6 +76,11 @@ if [ -n "${MAMBA_HOTE:-}" ]; then
     printf '%s\n' "$MAMBA_HOTE" > "${SNOW}/banc/mamba-reseau.txt"
     hfs hcopy -t "${SNOW}/banc/mamba-reseau.txt" ":System Folder:Mamba Reseau" && echo "hôte : $MAMBA_HOTE"
 fi
+# MAMBA_COMPTE : fichier texte (utilisateur, mot de passe) déposé sous le nom
+# « Mamba Compte » dans le System Folder ; son contenu n'est jamais affiché.
+if [ -n "${MAMBA_COMPTE:-}" ]; then
+    hfs hcopy -t "$MAMBA_COMPTE" ":System Folder:Mamba Compte" && echo "compte de test déposé"
+fi
 # MAMBA_RETIRER : fichiers du System Folder à retirer de cette copie, séparés par « , ».
 IFS=',' read -r -a retirer <<< "${MAMBA_RETIRER:-}"
 for f in "${retirer[@]}"; do

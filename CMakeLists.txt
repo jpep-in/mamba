@@ -14,13 +14,44 @@ add_compile_options(-m68000 -Wall -Wextra)
 add_compile_options(--param=min-pagesize=0)
 add_link_options(-m68000)
 
-# Application de diagnostic M0 : résultats sur le port modem, aucun hook.
+# libsmb2 (sous-module external/libsmb2, LGPL 2.1 pour lib/ et include/),
+# compilée sans modifier ses sources : config.h et sockets MacTCP de
+# src/smb2port, famille printf entière de newlib (sonde experiments/libsmb2).
+file(GLOB SMB2_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/external/libsmb2/lib/*.c)
+add_library(smb2mac STATIC ${SMB2_SOURCES})
+# Correctifs de patches/libsmb2 appliqués à des copies dans le dossier de
+# construction, placées avant les en-têtes du sous-module, qui reste intact.
+set(SMB2_PATCHED ${CMAKE_CURRENT_BINARY_DIR}/smb2-patched)
+set(SMB2_PATCH ${CMAKE_CURRENT_SOURCE_DIR}/patches/libsmb2/0001-portable-endian-gros-boutiste.patch)
+file(MAKE_DIRECTORY ${SMB2_PATCHED})
+execute_process(
+    COMMAND patch -s -o ${SMB2_PATCHED}/portable-endian.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/external/libsmb2/include/portable-endian.h ${SMB2_PATCH}
+    RESULT_VARIABLE SMB2_PATCH_RESULT)
+if(NOT SMB2_PATCH_RESULT EQUAL 0)
+    message(FATAL_ERROR "Correctif libsmb2 non applicable : ${SMB2_PATCH}")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SMB2_PATCH})
+target_include_directories(smb2mac BEFORE PRIVATE ${SMB2_PATCHED})
+target_compile_definitions(smb2mac PRIVATE HAVE_CONFIG_H _FILE_OFFSET_BITS=64
+    "_U_=__attribute__((unused))" asprintf=asiprintf vasprintf=vasiprintf
+    snprintf=sniprintf vsnprintf=vsniprintf sprintf=siprintf)
+target_compile_options(smb2mac PRIVATE -Os -w -ffunction-sections -fdata-sections
+    -include ${CMAKE_CURRENT_SOURCE_DIR}/src/smb2port/mamba_socket.h)
+target_include_directories(smb2mac PRIVATE src/smb2port external/libsmb2/lib
+    external/libsmb2/include/smb2)
+target_include_directories(smb2mac PUBLIC external/libsmb2/include)
+
+# Application de diagnostic : résultats sur le port modem, aucun hook.
 add_application(MambaTest
     src/mambatest/MambaTest.c
     src/mactcp/MambaNet.c
+    src/mactcp/MambaSocket.c
     CREATOR "Mmba"
 )
-target_include_directories(MambaTest PRIVATE src/mambatrace src/mactcp)
+target_include_directories(MambaTest PRIVATE src/mambatrace src/mactcp src/smb2port)
+target_link_libraries(MambaTest smb2mac)
+target_link_options(MambaTest PRIVATE -Wl,--gc-sections)
 
 # Extension d'observation : plus petit external file system. Ressource
 # de code plate (--mac-flat), assemblée en INIT par Rez (méthode de l'exemple

@@ -244,6 +244,8 @@ Exécuté en émulation le 17 octobre 2026 (Snow, Plus, 6.0.8, DaynaPORT SCSI/Li
 - [ ] Tester signature et, selon le serveur, chiffrement ; mesurer taille, pic mémoire, pile, CPU et latence sur 68000/68030.
 - [ ] Ajouter l'énumération des partages après la lecture connue ; conserver la saisie manuelle comme chemin utilisable.
 
+Exécuté en émulation le 17 octobre 2026 : sous-module épinglé, adaptateur sockets sur MacTCP asynchrone, correctif gros-boutiste ; session SMB 2.1 complète (NTLMSSP, énumération, lecture de 64 Ko vérifiée) depuis MambaTest, sur Plus et SE/30 ([détail](notes/libsmb2-mactcp.md)). Restent : code résident, mémoire bornée, 3.x et signature, matériel.
+
 **Acceptation :** l'application de test lit exactement un fichier sur un serveur contemporain avec politique identifiée. Aucun succès annoncé sur la seule compilation. Si mémoire ou CPU sont prohibitifs, documenter les mesures avant de poursuivre.
 
 ### M5 — Volume SMB en lecture seule

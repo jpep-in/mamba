@@ -20,6 +20,11 @@
 
 #include "MambaTrace.h"
 #include "MambaNet.h"
+#include "mamba_socket.h"
+
+#include <fcntl.h>
+#include <smb2/smb2.h>
+#include <smb2/libsmb2.h>
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -1454,6 +1459,174 @@ static void print_ip(const char *what, uint32_t a, uint16_t port)
          port);
 }
 
+/* ---- Session libsmb2 sur MacTCP (src/mactcp/MambaSocket.c) ------------ */
+
+/* Compte de test : fichier « Mamba Compte » (utilisateur, puis mot de passe)
+ * déposé par scripts/banc-reseau.sh sur la copie jetable du disque. Le mot
+ * de passe n'est jamais affiché. */
+static int read_account(char *user, size_t ulen, char *pass, size_t plen)
+{
+    char text[160];
+    short ref;
+    long n = sizeof(text) - 1;
+    char *nl;
+
+    if (FSOpen("\pMamba Compte", 0, &ref) != noErr)
+        return 0;
+    FSRead(ref, &n, text);
+    FSClose(ref);
+    text[n] = 0;
+    /* hcopy -t convertit les fins de ligne en retours chariot (Mac). */
+    if ((nl = strpbrk(text, "\r\n")) == NULL)
+        return 0;
+    *nl++ = 0;
+    if (strlen(text) >= ulen || strlen(nl) >= plen)
+        return 0;
+    strcpy(user, text);
+    strcpy(pass, nl);
+    if ((nl = strpbrk(pass, "\r\n")) != NULL)
+        *nl = 0;
+    return user[0] != 0;
+}
+
+typedef struct SmbWait {
+    volatile int done;
+    int status;
+    void *data;
+} SmbWait;
+
+static void smb_cb(struct smb2_context *smb2, int status, void *command_data, void *cb_data)
+{
+    SmbWait *w = (SmbWait *)cb_data;
+
+    (void)smb2;
+    w->status = status;
+    w->data = command_data;
+    w->done = 1;
+}
+
+/* Fait tourner libsmb2 jusqu'au rappel ou au délai (ticks) : les événements
+ * prêts viennent de l'état des opérations MacTCP, sans poll bloquant. */
+static int smb_run(struct smb2_context *smb2, SmbWait *w, long ticks, long *services)
+{
+    unsigned long deadline = TickCount() + (unsigned long)ticks;
+
+    while (!w->done && TickCount() < deadline) {
+        short events = (short)smb2_which_events(smb2);
+        short ready = mamba_socket_events(smb2_get_fd(smb2), events);
+
+        if (ready != 0) {
+            (*services)++;
+            if (smb2_service(smb2, ready) < 0)
+                return -EIO;
+        }
+    }
+    return w->done ? w->status : -ETIMEDOUT;
+}
+
+/* Session SMB2 complète par libsmb2 : connexion au partage « temoin »
+ * (NEGOTIATE, SESSION_SETUP NTLMSSP, TREE_CONNECT), énumération de la
+ * racine, lecture de temoin-64k.txt contrôlée par cksum, fermeture,
+ * déconnexion. */
+static void smb_session(uint32_t host, uint16_t port)
+{
+    static char server[32], user[32], pass[96];
+    static uint8_t block[16384];
+    struct smb2_context *smb2;
+    struct smb2dir *dir;
+    struct smb2dirent *ent;
+    struct smb2fh *fh;
+    SmbWait w;
+    unsigned long crc = 0;
+    long services = 0, total = 0, t0, start = TickCount(), mem0 = FreeMem();
+    int st, entries = 0, found = 0;
+
+    if (!read_account(user, sizeof(user), pass, sizeof(pass))) {
+        line("smb2 : pas de fichier « Mamba Compte », session omise");
+        return;
+    }
+    sprintf(server, "%lu.%lu.%lu.%lu:%u", (unsigned long)(host >> 24),
+            (unsigned long)(host >> 16 & 255), (unsigned long)(host >> 8 & 255),
+            (unsigned long)(host & 255), port);
+    smb2 = smb2_init_context();
+    if (smb2 == NULL) {
+        check(0, "smb2 contexte libsmb2", memFullErr);
+        return;
+    }
+    smb2_set_user(smb2, user);
+    smb2_set_password(smb2, pass);
+    memset(pass, 0, sizeof(pass));
+    smb2_set_security_mode(smb2, SMB2_NEGOTIATE_SIGNING_ENABLED);
+    smb2_set_version(smb2, SMB2_VERSION_0210);
+
+    memset(&w, 0, sizeof(w));
+    t0 = TickCount();
+    st = smb2_connect_share_async(smb2, server, "temoin", user, smb_cb, &w);
+    if (st == 0)
+        st = smb_run(smb2, &w, 60 * 60L, &services);
+    line("smb2 : connexion au partage temoin %d en %ld ticks (%ld services) %s", st,
+         TickCount() - t0, services, st ? smb2_get_error(smb2) : "");
+    check(st == 0, "smb2 libsmb2 connexion au partage (NTLMSSP)", (OSErr)st);
+    if (st != 0)
+        goto fin;
+
+    memset(&w, 0, sizeof(w));
+    st = smb2_opendir_async(smb2, "", smb_cb, &w);
+    if (st == 0)
+        st = smb_run(smb2, &w, 30 * 60L, &services);
+    if (st == 0) {
+        dir = (struct smb2dir *)w.data;
+        while ((ent = smb2_readdir(smb2, dir)) != NULL) {
+            line("smb2 : entree %s (%lu octets)", ent->name, (unsigned long)ent->st.smb2_size);
+            entries++;
+            if (strcmp(ent->name, "temoin-64k.txt") == 0)
+                found = 1;
+        }
+        smb2_closedir(smb2, dir);
+    }
+    check(st == 0 && found, "smb2 enumeration de la racine du partage", (OSErr)st);
+
+    memset(&w, 0, sizeof(w));
+    t0 = TickCount();
+    st = smb2_open_async(smb2, "temoin-64k.txt", O_RDONLY, smb_cb, &w);
+    if (st == 0)
+        st = smb_run(smb2, &w, 30 * 60L, &services);
+    fh = (struct smb2fh *)w.data;
+    while (st == 0) {
+        memset(&w, 0, sizeof(w));
+        st = smb2_read_async(smb2, fh, block, sizeof(block), smb_cb, &w);
+        if (st == 0)
+            st = smb_run(smb2, &w, 30 * 60L, &services);
+        if (st <= 0)
+            break;
+        crc = cksum_update(crc, block, st);
+        total += st;
+        st = 0;
+    }
+    t0 = TickCount() - t0;
+    crc = cksum_final(crc, (unsigned long)total);
+    line("smb2 : lecture temoin-64k.txt %ld octets en %ld ticks, cksum %lu, fin %d", total, t0,
+         crc, st);
+    check(total == 65536 && crc == 1434117245UL, "smb2 lecture 64 Ko verifiee (cksum)",
+          (OSErr)st);
+    if (fh != NULL) {
+        memset(&w, 0, sizeof(w));
+        if (smb2_close_async(smb2, fh, smb_cb, &w) == 0)
+            smb_run(smb2, &w, 10 * 60L, &services);
+    }
+
+    memset(&w, 0, sizeof(w));
+    st = smb2_disconnect_share_async(smb2, smb_cb, &w);
+    if (st == 0)
+        st = smb_run(smb2, &w, 10 * 60L, &services);
+    line("smb2 : deconnexion %d", st);
+fin:
+    smb2_destroy_context(smb2);
+    line("smb2 : session %ld ticks, %ld services, memoire libre avant %ld apres %ld (plus grand "
+         "bloc %ld)",
+         TickCount() - start, services, mem0, FreeMem(), MaxBlock());
+}
+
 /* Transport MacTCP asynchrone (MambaNet) contre les serveurs de
  * scripts/serveur-essais.py : écho et non-blocage, lectures partielles,
  * hôte muet (délai puis abandon), coupure, refus ; puis SMB2 NEGOTIATE. */
@@ -1514,6 +1687,21 @@ static void tcp_probes(void)
         check(err == noErr && err2 == noErr && got == (long)sizeof(message) - 1 &&
                   memcmp(reply, message, (size_t)got) == 0 && spins > 0,
               "tcp echo asynchrone, application non bloquee", err);
+        {
+            int r;
+            long rtt[5];
+
+            for (r = 0; r < 5 && err == noErr; r++) {
+                long t1 = TickCount();
+
+                err = mnet_send(stream, message, sizeof(message) - 1, 15 * 60L);
+                if (err == noErr)
+                    err = recv_all(stream, reply, sizeof(message) - 1, &got, &calls);
+                rtt[r] = TickCount() - t1;
+            }
+            line("tcp : aller-retour echo (ticks) %ld %ld %ld %ld %ld err=%d", rtt[0], rtt[1],
+                 rtt[2], rtt[3], rtt[4], err);
+        }
         line("tcp : fermeture err=%d", mnet_close_release(stream));
     } else {
         check(0, "tcp connexion echo", err);
@@ -1574,13 +1762,59 @@ static void tcp_probes(void)
     line("tcp : refus err=%d apres %ld ticks flux=%08lX", err, t0, (unsigned long)stream);
     check(err == openFailed && stream == 0 && t0 < 20 * 60L, "tcp connexion refusee", err);
 
+    /* 6. Débit brut : 64 Ko envoyés d'un bloc par l'hôte, reçus jusqu'à la
+     * fermeture ; contenu vérifié octet par octet. */
+    {
+    static const long sizes[3] = { 8192, 32768, 65536 };
+    int k;
+
+    for (k = 0; k < 3; k++) {
+    Ptr big = NewPtr(sizes[k]);
+
+    if (big == NULL)
+        break;
+    err = mnet_connect(host, (uint16_t)(base + 5), big, sizes[k], &stream);
+    line("tcp : tampon de flux %ld octets", sizes[k]);
+    if (err == noErr) {
+        static unsigned char chunk[4096];
+        long ok = 1, n = 0, recvs = 0;
+
+        t0 = TickCount();
+        for (;;) {
+            unsigned short got16;
+
+            err = mnet_recv(stream, chunk, sizeof(chunk), 30, 40 * 60L, &got16);
+            if (err != noErr || got16 == 0)
+                break;
+            for (got = 0; got < got16; got++)
+                ok = ok && chunk[got] == (unsigned char)((n + got) * 7 + 3);
+            n += got16;
+            recvs++;
+        }
+        t0 = TickCount() - t0;
+        line("tcp : debit %ld octets en %ld ticks (%ld octets/s), %ld TCPRcv, fin %d", n, t0,
+             t0 > 0 ? n * 60 / t0 : 0, recvs, err);
+        check(n == 65536 && ok, "tcp debit brut 64 Ko", err);
+        mnet_close_release(stream);
+    }
+    DisposePtr(big);
+    }
+    }
+
     if (smb_port != 0)
         smb_negotiate(host, smb_port, rcvbuf);
     DisposePtr(rcvbuf);
+    if (smb_port != 0)
+        smb_session(host, smb_port);
 }
 
 int main(void)
 {
+    /* Pile de 48 Ko : libsmb2 a des cadres de plus de 2 Ko (sonde
+     * experiments/libsmb2), la pile par défaut d'une application en a 8. */
+    SetApplLimit((Ptr)(LM_LONG(0x130) - 40 * 1024L));    /* ApplLimit */
+    MaxApplZone();
+
     if (OpenDriver("\p.AOut", &gOut) != noErr)
         gOut = 0;
 

@@ -7,6 +7,7 @@ de BASE :
   BASE+2   muet : accepte, lit, ne répond jamais (délai et abandon côté Mac)
   BASE+3   coupure : accepte, lit une fois, ferme sans répondre
   BASE+4   rien n'écoute (connexion refusée)
+  BASE+5   débit : envoie 65 536 octets dès la connexion, puis ferme
 Chaque événement est journalisé sur la sortie standard.
 
 Usage : python3 -I scripts/serveur-essais.py [ADRESSE] [BASE]   (0.0.0.0 7777)
@@ -48,6 +49,13 @@ def cut(conn, name):
     log(f"  {name} {len(data)} octets reçus, fermeture")
 
 
+def flood(conn, name):
+    data = bytes(i * 7 + 3 & 0xFF for i in range(65536))
+    t0 = time.time()
+    conn.sendall(data)
+    log(f"  {name} 65536 octets envoyés en {time.time() - t0:.2f} s")
+
+
 def serve(port, handler, name):
     srv = socket.socket()
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -70,7 +78,7 @@ def serve(port, handler, name):
 
 
 for offset, handler, name in ((0, echo, "écho"), (1, fragments, "fragments"), (2, mute, "muet"),
-                              (3, cut, "coupure")):
+                              (3, cut, "coupure"), (5, flood, "débit")):
     threading.Thread(target=serve, args=(base + offset, handler, name), daemon=True).start()
 log(f"refus attendu sur le port {base + 4}")
 threading.Event().wait()
