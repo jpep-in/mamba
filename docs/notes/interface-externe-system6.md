@@ -4,12 +4,12 @@ Note d'interface M0, ouverte le 16 octobre 2026. Elle consigne ce qui est **cons
 
 ## Banc et méthode
 
-Snow v1.5.0 piloté par [snow-runner](../../tools/snow-runner/README.md), Mac Plus (ROM v3 `4D1F8172`) et SE, 4 Mo, image `boot608.hda` sans Responder ; `SysEnvirons` y annonce le système `$0607`. [MambaTest](../../src/mambatest/MambaTest.c) écrit son diagnostic sur le port modem ; [scripts/banc-snow.sh](../../scripts/banc-snow.sh) l'installe comme Finder et accepte `MAMBA_RETIRER` pour retirer des fichiers du System Folder. Les breakpoints traceurs (`--break`, `--watch`) relèvent registres, bloc pointé par A0 et sommet de pile, puis reprennent l'exécution ; `--dump` vide une zone mémoire, désassemblée avec `m68k-apple-macos-objdump -b binary -m m68k:68000`.
+Snow v1.5.0 piloté par [snow-runner](../../tools/snow-runner/README.md), Mac Plus (ROM v3 `4D1F8172`) et SE, 4 Mo, image `boot608.hda` sans Responder ; `SysEnvirons` y annonce le système `$0607`. [MambaTest](../../src/test_app) écrit son diagnostic sur le port modem ; [scripts/snow-bench.sh](../../scripts/snow-bench.sh) l'installe comme Finder et accepte `MAMBA_REMOVE` pour retirer des fichiers du System Folder. Les breakpoints traceurs (`--break`, `--watch`) relèvent registres, bloc pointé par A0 et sommet de pile, puis reprennent l'exécution ; `--dump` vide une zone mémoire, désassemblée avec `m68k-apple-macos-objdump -b binary -m m68k:68000`.
 
 Commande type de l'observation du hook :
 
 ```bash
-scripts/banc-snow.sh build/retro68/MambaTest.bin --floppy build/snow/banc/non-mac-800k.dsk --floppy-after attente-disquette --break 3F8482
+scripts/snow-bench.sh build/retro68/MambaTest.bin --floppy build/snow/banc/non-mac-800k.dsk --floppy-after attente-disquette --break 3F8482
 ```
 
 L'image de disquette est un fichier de 819 200 octets nuls (`head -c 819200 /dev/zero`).
@@ -33,10 +33,10 @@ L'image de disquette est un fichier de 819 200 octets nuls (`head -c 819200 /dev
 
 ## Volume externe réclamé : MambaTrace
 
-[MambaTrace](../../src/mambatrace/MambaTrace.c), extension de 5,1 Ko, se chaîne à `ToExtFS` au démarrage, note chaque appel et réclame la disquette dont le bloc 0 commence par `MAMBA-DISQUE`. Il lit ce bloc par le driver du drive, puis insère un VCB préparé d'avance : volume « Mamba », `vRefNum` -77, `vcbFSID` `'MM'`, verrouillé. Toute autre requête sur ce volume reçoit `extFSErr`. Le journal est publié dans `vcbFndrInfo` et relu par MambaTest.
+[MambaTrace](../../src/extension), extension de 5,1 Ko, se chaîne à `ToExtFS` au démarrage, note chaque appel et réclame la disquette dont le bloc 0 commence par `MAMBA-DISQUE`. Il lit ce bloc par le driver du drive, puis insère un VCB préparé d'avance : volume « Mamba », `vRefNum` -77, `vcbFSID` `'MM'`, verrouillé. Toute autre requête sur ce volume reçoit `extFSErr`. Le journal est publié dans `vcbFndrInfo` et relu par MambaTest.
 
 ```bash
-MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin scripts/banc-snow.sh build/retro68/MambaTest.bin --floppy build/snow/banc/disque-mamba-800k.dsk --floppy-after attente-disquette
+MAMBA_REMOVE=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin scripts/snow-bench.sh build/retro68/MambaTest.bin --floppy build/snow/banc/disque-mamba-800k.dsk --floppy-after attente-disquette
 ```
 
 La disquette est un fichier de 819 200 octets commençant par `MAMBA-DISQUE`, le reste à zéro. Constaté le 16 octobre 2026, sur Plus, sans AppleShare (ancien hook `$FFFFFFFF`) :
@@ -86,10 +86,10 @@ Lu dans `TFSVOL.a`, `TFSDIR1.a`, `TFSDIR3.a` et `TFSRFN2.a` (SuperMario, 1994) :
 Constaté le 16 octobre 2026 sous Snow, Mac Plus, image « 6.0.8 » (`SysEnvirons` : `$0607`), sans AppleShare :
 
 ```bash
-MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin scripts/banc-snow.sh
+MAMBA_REMOVE=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin scripts/snow-bench.sh
 ```
 
-[MambaTrace](../../src/mambatrace/MambaTrace.c) inscrit au démarrage le drive 9, sans driver, avec `dQFSID` = `'MM'`, et se chaîne à `ToExtFS`. `PBMountVol` sur ce drive monte le volume « Mamba » (`vRefNum` -77) sans aucune lecture. Les requêtes sont reconnues par `ReqstVol`, et `Open` remplit le FCB passé dans D1. Les 13 contrôles de MambaTest passent :
+[MambaTrace](../../src/extension) inscrit au démarrage le drive 9, sans driver, avec `dQFSID` = `'MM'`, et se chaîne à `ToExtFS`. `PBMountVol` sur ce drive monte le volume « Mamba » (`vRefNum` -77) sans aucune lecture. Les requêtes sont reconnues par `ReqstVol`, et `Open` remplit le FCB passé dans D1. Les 13 contrôles de MambaTest passent :
 
 | Contrôle | Résultat |
 | --- | --- |
@@ -123,11 +123,11 @@ Limites : mode « nouvelle ligne » de `Read` ignoré, aucun appel asynchrone es
 Le 16 octobre 2026, Plus, image « 6.0.8 », sans AppleShare, vrai Finder, journal lu depuis l'hôte :
 
 ```bash
-MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=30 scripts/banc-snow.sh --finder --dump-deref 3F2,-4,FD0
+MAMBA_REMOVE=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=30 scripts/snow-bench.sh --finder --dump-deref 3F2,-4,FD0
 ```
 
 ```bash
-python3 -I scripts/journal-mambatrace.py build/snow/banc/execution/memoire-deref-0003F2.bin
+python3 -I scripts/trace-log.py build/snow/banc/execution/memoire-deref-0003F2.bin
 ```
 
 MambaTrace monte le volume depuis son INIT au démarrage (`PBMountVol` hors du hook). Trois versions successives du volume :
@@ -151,7 +151,7 @@ Enseignements :
 snow-runner envoie désormais clics, doubles-clics et frappes à des instants de temps émulé (`--click`, `--double-click`, `--keys`, `--screenshot-at`). Constaté le 16 octobre 2026, même banc :
 
 ```bash
-MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=20 scripts/banc-snow.sh --finder --double-click 472,103,25000 --double-click 120,123,30000 --screenshot-at 29000 --screenshot-at 33000 --dump-deref 3F2,-4,FD0
+MAMBA_REMOVE=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=20 scripts/snow-bench.sh --finder --double-click 472,103,25000 --double-click 120,123,30000 --screenshot-at 29000 --screenshot-at 33000 --dump-deref 3F2,-4,FD0
 ```
 
 | Action | Écran | Requêtes reçues par MambaTrace |
@@ -171,7 +171,7 @@ Enseignements :
 TeachText 1.2 (30 avril 1988, `APPL`/`ttxt`), extrait de l'image MacPack de l'utilisateur (`MacPack-20240825-RC1/boot.dsk`, `:Utilities:Text/PDF:TeachText:`) vers `build/snow/applications/`, hors Git, et installé à la racine du disque de démarrage par `MAMBA_APPLICATIONS`. Constaté le 16 octobre 2026 :
 
 ```bash
-MAMBA_APPLICATIONS=build/snow/applications/TeachText-1.2.bin MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=25 scripts/banc-snow.sh --finder --double-click 472,103,25000 --double-click 120,123,30000 --click 113,167,38000 --click 149,219,44000 --screenshot-at 50000 --dump-deref 3F2,-4,FD0
+MAMBA_APPLICATIONS=build/snow/applications/TeachText-1.2.bin MAMBA_REMOVE=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=25 scripts/snow-bench.sh --finder --double-click 472,103,25000 --double-click 120,123,30000 --click 113,167,38000 --click 149,219,44000 --screenshot-at 50000 --dump-deref 3F2,-4,FD0
 ```
 
 | Étape | Requêtes au volume | Écran |
@@ -189,7 +189,7 @@ Le texte s'affiche correctement ; les fins de ligne LF du motif apparaissent com
 
 **Source** : Inside Macintosh V-470 (Disk Driver). Le Finder demande l'icône d'un volume au **driver de son drive** par `Control` : `csCode` 21 renvoie un pointeur sur l'icône et le masque du support suivis d'une chaîne Pascal affichée après « Where: », `csCode` 22 l'icône du drive. Sans driver, le Finder affiche une disquette ; c'était le cas du drive 9 tant que `dQRefNum` valait 0.
 
-**Mise en œuvre** : MambaTrace contient un driver `.Mamba` non relogeable, dans son code résident. L'en-tête (`drvrFlags` `$4C00` : `dNeedLock`, `dStatEnable`, `dCtlEnable`) et les retours suivent IM III-76 à 78 : `Open` et `Close` par `rts` ; `Prime`, `Control` et `Status` par `IODone` (`JIODone`, `$8FC`, A1 = DCE) sauf appel immédiat (`noQueueBit`, bit 9 de `ioTrap`). L'INIT crée le DCE en system heap, l'inscrit dans la première case libre de la unit table à partir de 12, ouvre le driver par son nom ; le drive 9 et le VCB pointent sur lui (référence -13 sur le banc). `Control` 21 et 22 rendent une icône originale de disque réseau, générée par [scripts/icone-mamba.py](../../scripts/icone-mamba.py), et la chaîne « Mamba ». `Prime` répond `readErr`, `Status` `statusErr`.
+**Mise en œuvre** : MambaTrace contient un driver `.Mamba` non relogeable, dans son code résident. L'en-tête (`drvrFlags` `$4C00` : `dNeedLock`, `dStatEnable`, `dCtlEnable`) et les retours suivent IM III-76 à 78 : `Open` et `Close` par `rts` ; `Prime`, `Control` et `Status` par `IODone` (`JIODone`, `$8FC`, A1 = DCE) sauf appel immédiat (`noQueueBit`, bit 9 de `ioTrap`). L'INIT crée le DCE en system heap, l'inscrit dans la première case libre de la unit table à partir de 12, ouvre le driver par son nom ; le drive 9 et le VCB pointent sur lui (référence -13 sur le banc). `Control` 21 et 22 rendent une icône originale de disque réseau, générée par [scripts/volume-icon.py](../../scripts/volume-icon.py), et la chaîne « Mamba ». `Prime` répond `readErr`, `Status` `statusErr`.
 
 **Mémoire** : avec le driver, l'INIT atteint 13 Ko de code et 4,6 Ko de BSS. Sans demande, l'allocation du BSS a échoué : la relocation de Retro68 l'a alors placé à l'adresse 0, les globales ont écrasé la low memory et le Mac s'est arrêté sur « coprocessor not installed ». Le fichier de l'INIT porte désormais une ressource **`sysz`** (identifiant 0, un long : 32 Ko), que le chargeur d'extensions honore depuis janvier 1987 (`OS/StartMgr/Boot3.a` de SuperMario) ; `_start` refuse aussi de s'installer si le BSS n'est pas alloué.
 
@@ -246,7 +246,7 @@ Limites :
 
 **Ordre d'installation constaté** : avec AppleShare présent dans le System Folder, `ToExtFS` vaut `$3F8482` avant MambaTrace (code d'AppleShare au-dessus de `BufPtr`). MambaTrace s'installe donc au-dessus d'AppleShare, et les contrôles M1 passent avec AppleShare dans la chaîne.
 
-**Mise en œuvre de l'uninstall** (proposé puis exécuté en émulation) : `Control` du driver `.Mamba` avec `csCode` 128 (`kMambaCsUninstall`, MambaTrace.h).
+**Mise en œuvre de l'uninstall** (proposé puis exécuté en émulation) : `Control` du driver `.Mamba` avec `csCode` 128 (`kMambaCsUninstall`, mamba_api.h).
 - Il est refusé avec `fBsyErr` si le volume est monté ou si un CmdDone est en attente.
 - Sinon, le drive est sorti de la drive queue (`Dequeue`) et la VBL task de la VBL queue (`VRemove`).
 - MambaTrace ne se unhook (ancienne valeur rendue à `ToExtFS`) que si `ToExtFS` le désigne encore. Sinon un autre hook a été chaîné au-dessus et garde notre adresse : MambaTrace reste dans la chaîne et transmet toute requête sans la servir ni la journaliser comme sienne.
@@ -297,10 +297,10 @@ Limites : arborescence fixe compilée dans l'INIT ; « Where: » affiche « Mamb
 ## Autres systèmes et SE/30
 
 **Banc** (16 octobre 2026) :
-- Images « System 6.0.7 HD » et « System 7.0.1 HD » du dépôt [Infinite Mac](https://github.com/mihaip/infinite-mac/tree/main/Images) (SHA-256 `4a0c33fc…` et `b0132804…`). Ce sont des volumes HFS nus, que [scripts/image-partitionnee.py](../../scripts/image-partitionnee.py) enveloppe dans la carte de partitions et le driver de `boot608.hda`, car Snow exige un disque SCSI partitionné.
+- Images « System 6.0.7 HD » et « System 7.0.1 HD » du dépôt [Infinite Mac](https://github.com/mihaip/infinite-mac/tree/main/Images) (SHA-256 `4a0c33fc…` et `b0132804…`). Ce sont des volumes HFS nus, que [scripts/partition-image.py](../../scripts/partition-image.py) enveloppe dans la carte de partitions et le driver de `boot608.hda`, car Snow exige un disque SCSI partitionné.
 - SE/30 : ROM `97221136`, option `--model SE30` et ROM vidéo `se30-video.rom` (32 Ko, même dépôt), que Snow exige pour ce modèle.
-- [scripts/matrice-snow.sh](../../scripts/matrice-snow.sh) joue MambaTest sur Plus et SE/30 × 6.0.8, 6.0.7 et 7.0.1, AppleShare présent.
-- Sous System 7, `banc-snow.sh` copie l'extension dans `System Folder:Extensions`.
+- [scripts/snow-matrix.sh](../../scripts/snow-matrix.sh) joue MambaTest sur Plus et SE/30 × 6.0.8, 6.0.7 et 7.0.1, AppleShare présent.
+- Sous System 7, `snow-bench.sh` copie l'extension dans `System Folder:Extensions`.
 
 **Constaté** :
 - **36 contrôles sur 36 dans les six cases.**
@@ -333,7 +333,7 @@ Limites : arborescence fixe compilée dans l'INIT ; « Where: » affiche « Mamb
 - Un `Write` async est différé comme un `Read`.
 
 **Défauts trouvés par le vrai Finder** :
-1. **Écriture qui réduisait le fork.** Le Finder fait un `Allocate` sur le Desktop (64 blocs pour 1 366 octets), puis le Resource Manager réécrit l'en-tête en début de fork. Le `Write` de MambaTrace ramenait alors l'allocation à l'EOF de cette écriture et libérait les blocs de la carte. Au redémarrage suivant, le Finder annonçait « The disk "Mamba" needs minor repairs ». Désormais, une écriture ne fait que grandir le fork. Le diagnostic a été fait en vidant les allocation blocks et la table des nœuds ([scripts/forks-mambatrace.py](../../scripts/forks-mambatrace.py), adresses publiées dans l'en-tête du journal).
+1. **Écriture qui réduisait le fork.** Le Finder fait un `Allocate` sur le Desktop (64 blocs pour 1 366 octets), puis le Resource Manager réécrit l'en-tête en début de fork. Le `Write` de MambaTrace ramenait alors l'allocation à l'EOF de cette écriture et libérait les blocs de la carte. Au redémarrage suivant, le Finder annonçait « The disk "Mamba" needs minor repairs ». Désormais, une écriture ne fait que grandir le fork. Le diagnostic a été fait en vidant les allocation blocks et la table des nœuds ([scripts/ram-volume-forks.py](../../scripts/ram-volume-forks.py), adresses publiées dans l'en-tête du journal).
 2. **`ioACUser`** non initialisé (voir plus haut).
 
 **Constaté le 16 octobre 2026** (Snow) :
@@ -366,7 +366,7 @@ Constaté sous Snow, le 17 octobre 2026 (Plus, System 6.0.8). Quand on glisse le
 
 Les deux volumes de Mamba rendaient `paramErr` à `Eject` : le Finder rouvrait le Desktop et gardait le volume. `Eject` et `Offline` réussissent maintenant sans rien changer. Il n'y a rien à éjecter, et le volume reste monté et en ligne jusqu'à `UnmountVol`.
 
-Commande : `MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=40 scripts/banc-snow.sh --finder --drag 470,100,470,305,26000 --dump-deref 3F2,-4,41D0`. Le journal montre `Eject` 0 puis `UnmountVol` 0, et « Mamba » disparaît du bureau. MambaTest contrôle que `Eject` réussit et laisse le volume monté.
+Commande : `MAMBA_REMOVE=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=40 scripts/snow-bench.sh --finder --drag 470,100,470,305,26000 --dump-deref 3F2,-4,41D0`. Le journal montre `Eject` 0 puis `UnmountVol` 0, et « Mamba » disparaît du bureau. MambaTest contrôle que `Eject` réussit et laisse le volume monté.
 
 Pour lire le journal décodé avec `grep`, poser `LC_ALL=C` : les noms MacRoman ne sont pas de l'UTF-8.
 

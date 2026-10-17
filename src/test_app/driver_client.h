@@ -1,0 +1,39 @@
+/*
+ * Copyright (C) 2026  Jonathan Pepin
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Client side of the .Mamba driver (mamba_api.h): trace log, SMB client
+ * statistics, uninstall and connection of the resident SMB client; plus the
+ * queues where Mamba shows up (drive queue, VCB queue).
+ */
+#ifndef MAMBA_DRIVER_CLIENT_H
+#define MAMBA_DRIVER_CLIENT_H
+
+#include <Files.h>
+#include <stdint.h>
+
+#include "mamba_api.h"
+
+/* NULL if the driver is missing or answers with an unknown log. */
+const MambaTraceLog *mamba_trace_log(void);
+const MambaSmbStats *mamba_smb_stats(void);
+
+/* Control kMambaCsUninstall; *unhooked receives csParam[0]. */
+OSErr mamba_uninstall(short *unhooked);
+
+/* Control kMambaCsConnect to host:port, share "temoin", with the bench test
+ * account. Returns the mount result, or kConnectFailed. */
+enum { kConnectFailed = 1 };
+OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *what);
+
+/* Calls logged, kept or overwritten (circular log). */
+short trace_logged_calls(const MambaTraceLog *log);
+/* Answer of the last call logged, always kept. */
+short trace_last_answer(const MambaTraceLog *log);
+void trace_dump(const MambaTraceLog *log);
+
+int mamba_drive_present(void);
+/* Volume of an external file system (non-zero vcbFSID), or NULL. */
+VCB *external_vcb(void);
+
+#endif

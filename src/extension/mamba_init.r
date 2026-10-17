@@ -1,0 +1,39 @@
+/* Copyright (C) 2026  Jonathan Pepin
+ * SPDX-License-Identifier: GPL-3.0-or-later */
+#include "Retro68.r"
+
+type 'INIT' {
+	RETRO68_CODE_TYPE
+};
+
+/* Loaded in the system heap and locked: the code stays in place after its
+ * relocation, and its BSS is allocated in the system heap. */
+#ifdef MAMBA_PRODUCTION
+resource 'INIT' (128, sysheap, locked) {
+	dontBreakAtEntry, $$read("Mamba.flt");
+};
+#else
+resource 'INIT' (128, sysheap, locked) {
+	dontBreakAtEntry, $$read("MambaTrace.flt");
+};
+#endif
+
+/* Free space to guarantee in the system heap before the INIT runs: one long,
+ * ID 0 (Boot3.a in SuperMario, mechanism of January 1987). The System 6
+ * system heap has only about 16 KB free without this request.
+ * Diagnostic profile: code and data with libsmb2 (184 KB), BSS (69 KB,
+ * mostly the SMB node table and the trace log), RAM volume allocation blocks
+ * (64 KB), libsmb2 block (128 KB), private stack (32 KB), DCE and margin:
+ * 512 KB. */
+#ifdef MAMBA_PRODUCTION
+/* Production profile: code and data 168 KB, BSS 48 KB (32-entry trace log,
+ * no RAM volume), libsmb2 block 112 KB, private stack 12 KB, DCE and margin:
+ * 360 KB. */
+data 'sysz' (0) {
+	$"0005A000"
+};
+#else
+data 'sysz' (0) {
+	$"00080000"
+};
+#endif

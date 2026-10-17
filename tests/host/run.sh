@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Copyright (C) 2026  Jonathan Pepin
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Pure tests on the host (portable C code of Mamba).
+set -euo pipefail
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+OUT="${REPO_ROOT}/build/host"
+CFLAGS=(-std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined)
+mkdir -p "$OUT"
+cc "${CFLAGS[@]}" -I "${REPO_ROOT}/src/memory" "${REPO_ROOT}/tests/host/test_block_allocator.c" \
+    "${REPO_ROOT}/src/memory/block_allocator.c" -o "$OUT/test_block_allocator"
+"$OUT/test_block_allocator"
+cc "${CFLAGS[@]}" -I "${REPO_ROOT}/src/extension" "${REPO_ROOT}/tests/host/test_file_types.c" \
+    "${REPO_ROOT}/src/extension/file_types.c" -o "$OUT/test_file_types"
+"$OUT/test_file_types"

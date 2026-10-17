@@ -5,7 +5,7 @@
 ## Mission et priorités
 
 - Client SMB2/3 natif pour Macintosh classique, en C avec Retro68/CMake. Le système Apple reste en place.
-- Cibles initiales : Mac Plus 68000 à 8 MHz et SE/30, sous **System 6.0.8**, système de base du banc ; 6.0.7 et 7.0.1 sont essayés régulièrement (`scripts/matrice-snow.sh`). System 7 viendra ensuite ; le LC475 n'est pas une cible System 6.
+- Cibles initiales : Mac Plus 68000 à 8 MHz et SE/30, sous **System 6.0.8**, système de base du banc ; 6.0.7 et 7.0.1 sont essayés régulièrement (`scripts/snow-matrix.sh`). System 7 viendra ensuite ; le LC475 n'est pas une cible System 6.
 - Priorités : intégrité des données et du système > compatibilité System 6 > réactivité et mémoire > fonctionnalités > style moderne.
 - Suivre [le brief](Mamba_Codex_Brief.md) et [la planification](docs/ROADMAP.md). Valider M0, puis le volume virtuel M1, avant le portage SMB.
 - Pour reprendre le travail : état, acquis, prochaine étape et prérequis du poste dans [docs/REPRISE.md](docs/REPRISE.md). Le mettre à jour à la fin de chaque étape significative.
@@ -17,7 +17,9 @@
 - Lire les documents directement pertinents ; éviter les lectures massives de notes et de fichiers générés. Préférer `rg` pour localiser les informations.
 - Pour une décision d'architecture, exposer le problème, les sources, les hypothèses et l'expérience permettant de trancher avant de développer une solution étendue.
 - Distinguer systématiquement : **constaté dans les sources**, **proposé**, **compilé**, **exécuté en émulation**, **validé sur matériel**. Une case de jalon n'est cochée qu'avec une preuve correspondant à son critère.
-- Documenter une décision ou un résultat nouveau dans le même changement que le code concerné. Conserver le français accentué dans la documentation ; code, identifiants et messages techniques suivent une convention cohérente.
+- Documenter une décision ou un résultat nouveau dans le même changement que le code concerné.
+- Langue : code, identifiants, commentaires, scripts et messages des programmes (rapport de MambaTest compris) en anglais. Documentation (`docs/`, ce fichier) en français accentué, termes Apple en anglais. Les noms des données de test (« Lisez-moi », « temoin », « Dossier-200 »…) restent tels quels : ce sont des fixtures.
+- Code propre : fichiers courts à responsabilité unique, fonctions dont le nom dit l'intention, pas d'abstraction anticipée (KISS, YAGNI).
 - Garder en anglais les termes techniques Apple et système, tels qu'Inside Macintosh les emploie : hook, CmdDone, completion routine, parameter block, drive queue, VCB queue, VBL task, driver, refnum, system heap, heap zone, nonrelocatable block, allocation block, Chooser… Pas de traduction maison (« crochet », « fin de commande »), ni de terme anglais étranger au vocabulaire d'Inside Macintosh (« arena ») : décrire plutôt l'objet avec les mots d'Apple.
 - Créer dossiers et abstractions à mesure des besoins. Pas de refonte générale, de dépendance importée ou de fichier décoratif pour anticiper des jalons lointains.
 

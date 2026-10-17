@@ -1,0 +1,161 @@
+/*
+ * Copyright (C) 2026  Jonathan Pepin
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * The .Mamba driver (see driver.h). Non-relocatable, resident in the INIT
+ * code. Header and returns follow the Device Manager (IM III-76 to 78): Open
+ * and Close return with rts; Prime, Control and Status go through IODone
+ * (JIODone, $8FC, A1 = DCE) unless the call is immediate (noQueueBit, bit 9
+ * of ioTrap).
+ */
+#include <Devices.h>
+#include <Memory.h>
+
+#include <string.h>
+
+#include "driver.h"
+#include "installation.h"
+#include "mac_lowmem.h"
+#include "mamba_api.h"
+#include "smb_volume/smb_volume.h"
+#include "trace_log.h"
+#include "volume_icon.h"
+
+enum {
+    kCsKill = 1, kCsEject = 7, kCsMediaIcon = 21, kCsDriveIcon = 22, kCsAccRun = 65,
+    kDCtlFlags = 0x4C00,               /* dNeedLock, dStatEnable, dCtlEnable */
+    kNeedTimeFlag = 0x2000,
+    kFirstFreeUnit = 12
+};
+
+__asm__(
+    "    .text\n"
+    "    .align 2\n"
+    "    .globl mamba_drvr\n"
+    "mamba_drvr:\n"
+    "    .word 0x4C00\n"                  /* dNeedLock, dStatEnable, dCtlEnable */
+    "    .word 0, 0, 0\n"                 /* delay, event mask, menu */
+    "    .word mamba_drvr_open - mamba_drvr\n"
+    "    .word mamba_drvr_prime - mamba_drvr\n"
+    "    .word mamba_drvr_ctl - mamba_drvr\n"
+    "    .word mamba_drvr_stat - mamba_drvr\n"
+    "    .word mamba_drvr_close - mamba_drvr\n"
+    "    .byte 6\n"
+    "    .ascii \".Mamba\"\n"
+    "    .align 2\n"
+    "mamba_drvr_open:\n"
+    "mamba_drvr_close:\n"
+    "    moveq #0,%d0\n"
+    "    rts\n"
+    "mamba_drvr_prime:\n"
+    "    moveq #-19,%d0\n"                /* readErr: no block to read */
+    "    bra.s mamba_drvr_done\n"
+    "mamba_drvr_stat:\n"
+    "    movem.l %d1-%d2/%a0-%a1,-(%sp)\n"
+    "    move.l %a0,-(%sp)\n"
+    "    jsr mamba_driver_status\n"
+    "    addq.l #4,%sp\n"
+    "    movem.l (%sp)+,%d1-%d2/%a0-%a1\n"
+    "    bra.s mamba_drvr_done\n"
+    "mamba_drvr_ctl:\n"
+    "    movem.l %d1-%d2/%a0-%a1,-(%sp)\n"
+    "    move.l %a0,-(%sp)\n"
+    "    jsr mamba_driver_control\n"
+    "    addq.l #4,%sp\n"
+    "    movem.l (%sp)+,%d1-%d2/%a0-%a1\n"
+    "mamba_drvr_done:\n"
+    "    btst #1,6(%a0)\n"                /* noQueueBit: immediate call */
+    "    bne.s 1f\n"
+    "    move.l 0x8FC,-(%sp)\n"           /* JIODone, with A1 = DCE and D0 */
+    "1:  rts\n");
+
+extern char mamba_drvr[];
+
+/* Media icon (image, mask) followed by the "Where:" string. */
+static struct {
+    unsigned char icon[256];
+    unsigned char where[32];
+} gMediaIcon;
+
+static DCtlHandle gDCE;
+
+int mamba_driver_status(char *pb)
+{
+    switch (read16(pb + 26)) {                              /* csCode */
+    case kMambaCsTraceLog:
+        write32(pb + 28, (int32_t)&gTraceLog);              /* csParam */
+        return noErr;
+    case kMambaCsSmbStats:
+        write32(pb + 28, (int32_t)smb_volume_stats());
+        return noErr;
+    }
+    return statusErr;
+}
+
+int mamba_driver_control(char *pb)
+{
+    switch (read16(pb + 26)) {                              /* csCode */
+    case kMambaCsUninstall: {
+        int unhooked;
+        short err = mamba_uninstall(&unhooked);
+
+        if (err == noErr)
+            write16(pb + 28, (int16_t)unhooked);            /* csParam[0] */
+        return err;
+    }
+    case kMambaCsConnect:                                   /* csParam: MambaConnect * */
+        return smb_volume_connect((MambaConnect *)read32(pb + 28));
+    case kCsMediaIcon:
+    case kCsDriveIcon:
+        write32(pb + 28, (int32_t)&gMediaIcon);             /* csParam */
+        return noErr;
+    case kCsKill:
+        return noErr;
+    case kCsEject:                                          /* IM II-215 */
+        return noErr;                                       /* nothing to eject: network volume */
+    case kCsAccRun:                                         /* from SystemTask */
+        if (!smb_volume_release_idle_memory())
+            driver_request_periodic_time(0);
+        return noErr;
+    }
+    return controlErr;
+}
+
+void driver_request_periodic_time(int on)
+{
+    if (gDCE == NULL)
+        return;
+    (*gDCE)->dCtlDelay = 0;
+    if (on)
+        (*gDCE)->dCtlFlags |= kNeedTimeFlag;
+    else
+        (*gDCE)->dCtlFlags &= ~kNeedTimeFlag;
+}
+
+short driver_install(void)
+{
+    DCtlHandle *table = *(DCtlHandle **)kUTableBase;
+    short count = *(short *)kUnitNtryCnt;
+    short unit, refnum = 0;
+    DCtlHandle h;
+
+    memcpy(gMediaIcon.icon, kMambaIcon, sizeof(gMediaIcon.icon));
+    memcpy(gMediaIcon.where, "\pMamba", 6);
+    for (unit = kFirstFreeUnit; unit < count && table[unit] != NULL; unit++)
+        ;
+    if (unit >= count)
+        return 0;
+    h = (DCtlHandle)NewHandleSysClear(sizeof(DCtlEntry));
+    if (h == NULL)
+        return 0;
+    HLock((Handle)h);
+    (*h)->dCtlDriver = (void *)mamba_drvr;                  /* pointer: dRAMBased clear */
+    (*h)->dCtlFlags = kDCtlFlags;
+    (*h)->dCtlRefNum = (short)-(unit + 1);
+    table[unit] = h;
+    gDCE = h;
+    if (OpenDriver("\p.Mamba", &refnum) != noErr)
+        return 0;
+    gTraceLog.driver = refnum;
+    return refnum;
+}

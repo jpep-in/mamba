@@ -1,0 +1,139 @@
+/*
+ * Copyright (C) 2026  Jonathan Pepin
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Public interface of the .Mamba driver, shared by the extension and
+ * MambaTest: Control and Status codes, the connection request, the SMB
+ * client statistics and the call trace log. The trace log address is
+ * returned by Status kMambaCsTraceLog (csParam, one long) and also stored in
+ * the long just before the hook entry (ToExtFS - 4) for the host.
+ * vcbFndrInfo belongs to the Finder, which writes it with SetVolInfo.
+ * Mamba drives are recognised by dQFSID = kMambaFSID.
+ */
+#ifndef MAMBA_API_H
+#define MAMBA_API_H
+
+#include <stdint.h>
+
+#define kMambaTraceMagic 0x4D425452L /* 'MBTR' */
+/* Trace log: 400 entries for diagnostics, 32 in the production profile
+ * (MAMBA_PRODUCTION); the actual capacity is in the header (capacity). */
+#ifdef MAMBA_PRODUCTION
+#define kMambaTraceMax 32
+#else
+#define kMambaTraceMax 400
+#endif
+#define kMambaFSID 0x4D4D /* 'MM', dQFSID and vcbFSID */
+
+/* Control: uninstall (volumes unmounted). On return csParam[0] is 1 if the
+ * hook was removed (old value restored in ToExtFS), 0 if another hook is
+ * chained above: Mamba then stays in the chain and passes every request on.
+ * The code stays resident in both cases. */
+#define kMambaCsUninstall 128
+
+/* Control: connect to an SMB share. csParam holds the address of a
+ * MambaConnect; the result (0 or a negative libsmb2 errno) is returned in
+ * result. The password is wiped from the structure. */
+#define kMambaCsConnect 129
+
+typedef struct MambaConnect {
+    char server[32];   /* "a.b.c.d:port" */
+    char share[32];
+    char user[32];
+    char password[64];
+    int32_t result;
+    int32_t ticks;     /* connection and mount duration */
+    int16_t mount;     /* result of the SMB volume MountVol */
+} MambaConnect;
+
+/* Status: csParam receives the trace log address. */
+#define kMambaCsTraceLog 128
+
+/* Status: csParam receives the address of the SMB client statistics,
+ * refreshed by the call (stack high-water mark, block usage). */
+#define kMambaCsSmbStats 129
+
+typedef struct MambaSmbStats {
+    uint32_t calls;       /* File Manager requests served */
+    uint32_t requests;    /* SMB requests */
+    uint32_t bytes;       /* bytes received from the server */
+    uint32_t cached;      /* bytes served by read-ahead */
+    uint32_t skipped;     /* names not representable in MacRoman */
+    uint32_t overflows;   /* directory listings refused, table full */
+    uint32_t finder_infos; /* Finder Info kept (AFP_AfpInfo or AAPL) */
+    int32_t aapl;         /* 1 AAPL readdirattr, -1 refused, 0 not tried */
+    uint32_t evictions;   /* node table evictions */
+    uint32_t evicted;     /* file nodes forgotten */
+    uint32_t id_collisions; /* derived IDs already taken */
+    uint32_t lazy_valences; /* subfolders enumerated without being listed */
+    uint32_t max_ticks;   /* longest request served in the hook */
+    uint32_t stack_used;  /* private stack bytes touched */
+    uint32_t stack_size;
+    uint32_t block_peak;  /* libsmb2 block */
+    uint32_t block_size;
+    uint32_t block_used;  /* in use at the time of the call */
+    uint32_t reserved;    /* block and private stack reserved, 0 once released */
+    int32_t connected;    /* SMB session alive */
+    uint32_t losses;      /* connections declared lost */
+    uint32_t releases;    /* block released to the system heap */
+} MambaSmbStats;
+
+typedef struct MambaTraceEntry {
+    uint16_t seq;
+    int16_t trap;     /* ioTrap of the parameter block */
+    int32_t d0;       /* D0 on hook entry */
+    int32_t ret;      /* return address in the File Manager */
+    int32_t pb;       /* parameter block address (A0) */
+    int16_t qtype;
+    int16_t ioresult;
+    int16_t vref;     /* ioVRefNum */
+    int16_t refnum;   /* ioRefNum (offset 24) */
+    int16_t answer;   /* answer: result, or 1 if passed on */
+    char name[16];    /* ioNamePtr, truncated */
+} MambaTraceEntry;
+
+typedef struct MambaTraceLog {
+    int32_t magic;
+    int32_t old_hook; /* ToExtFS found at boot */
+    int16_t count;
+    int16_t lost;     /* entries overwritten: the log is circular and keeps the
+                         kMambaTraceMax most recent, entry n at (n % max) */
+    int16_t drive;    /* RAM volume drive (dQFSID 'MM') */
+    int16_t boot_mount; /* result of the MountVol done at boot */
+    int16_t driver;   /* .Mamba driver refnum, 0 if missing */
+    int16_t deferred; /* deferred CmdDone (Async calls) */
+    int16_t released; /* waits with the parameter block taken off the queue */
+    int16_t queued;   /* wake-ups with a busy File Manager: PB put in FSQueue */
+    int32_t alloc_blocks; /* addresses for the host: allocation blocks of the forks, */
+    int32_t nodes;    /* node table (RamNode), */
+    int32_t next;     /* block chaining (one int16_t per block) */
+    int16_t smb_ready; /* SMB client block and private stack reserved */
+    int16_t capacity; /* trace entries (kMambaTraceMax of the extension) */
+    int16_t memory_volume; /* RAM volume present (diagnostic profile) */
+    MambaTraceEntry entries[kMambaTraceMax];
+} MambaTraceLog;
+
+/* Witness file served at the root of the RAM volume: same pattern as the
+ * witness of the Samba in experiments/libsmb2, deterministic content. */
+#define kMambaWitnessName "Lisez-moi"
+#define kMambaWitnessSize 2000L
+#define kMambaWitnessDate 3874996800UL /* 2026-10-16 12:00, seconds since 1904 */
+
+/* Tree: "Dossier" holds a 31-byte name, the HFS limit, and "Sous-dossier",
+ * which holds "Gros fichier" (8 MB, more than the memory of a Plus), whose
+ * content is computed from the position. */
+#define kMambaLongName "Nom long de trente-et-un octets"
+#define kMambaBigSize (8L * 1024 * 1024)
+
+static inline unsigned char mamba_big_byte(long i)
+{
+    return (unsigned char)(i ^ (i >> 8) ^ (i >> 16));
+}
+
+static inline unsigned char mamba_witness_byte(long i)
+{
+    static const char pattern[] = "Mamba temoin 0123456789abcdef\n";
+    return (unsigned char)pattern[i % (long)(sizeof(pattern) - 1)];
+}
+
+#endif

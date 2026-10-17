@@ -1,0 +1,32 @@
+/*
+ * Copyright (C) 2026  Jonathan Pepin
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Test groups run by main, in this order: network first, since the RAM
+ * volume tests end with the uninstall of MambaTrace.
+ */
+#ifndef MAMBA_TESTS_H
+#define MAMBA_TESTS_H
+
+#include <MacTypes.h>
+#include <stdint.h>
+
+/* MacTCP transport against scripts/test-servers.py, then the SMB tests if
+ * the bench gives an SMB port. */
+void test_network(void);
+
+/* SMB2 NEGOTIATE by hand, without libsmb2. */
+void test_smb_negotiate(uint32_t host, uint16_t port, Ptr receive_buffer);
+/* Full libsmb2 session inside the application. */
+void test_smb_session(uint32_t host, uint16_t port);
+/* Resident SMB client of the extension: connect, mount; with
+ * run_volume_tests, the volume tests then the resilience tests. */
+void test_resident_smb(uint32_t host, uint16_t port, int run_volume_tests);
+/* SMB volume (-78) through ordinary File Manager calls; ends unmounted. */
+void test_smb_volume(void);
+/* Release after disconnection, reconnection, network loss. */
+void test_smb_resilience(uint32_t host, uint16_t port);
+
+void test_ram_volume(void);
+
+#endif

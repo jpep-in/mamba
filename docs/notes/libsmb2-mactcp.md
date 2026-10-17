@@ -11,14 +11,14 @@
   - famille `printf` redirigée vers les versions entières de newlib, comme la variante allégée de la sonde ;
   - avertissements de libsmb2 masqués (`-w`).
 - **Portage sans toucher aux sources** ([src/smb2port](../../src/smb2port)) : `config.h` repris de la sonde, et `mamba_socket.h`, inclus d'office, qui déclare les types réseau absents du SDK et renomme `socket`, `connect`, `readv`, `writev`, `poll`, `close`, `fcntl`, `getaddrinfo`… vers leur version Mamba.
-- **Correctif** [patches/libsmb2/0002-max-vectors-reglable.patch](../../patches/libsmb2/0002-max-vectors-reglable.patch) : `SMB2_MAX_VECTORS` réglable, fixé à 32 par CMake au lieu de 256. Mesure et raison : [M5, E4](m5-conception.md#expériences).
-- **Correctif** [patches/libsmb2/0001-portable-endian-gros-boutiste.patch](../../patches/libsmb2/0001-portable-endian-gros-boutiste.patch), appliqué par CMake à une copie de `portable-endian.h` dans le dossier de construction, placée avant les en-têtes du sous-module.
+- **Correctif** [patches/libsmb2/0002-max-vectors-configurable.patch](../../patches/libsmb2/0002-max-vectors-configurable.patch) : `SMB2_MAX_VECTORS` réglable, fixé à 32 par CMake au lieu de 256. Mesure et raison : [M5, E4](m5-conception.md#expériences).
+- **Correctif** [patches/libsmb2/0001-portable-endian-big-endian.patch](../../patches/libsmb2/0001-portable-endian-big-endian.patch), appliqué par CMake à une copie de `portable-endian.h` dans le dossier de construction, placée avant les en-têtes du sous-module.
   - Sans plateforme reconnue, ce fichier tombe sur une branche « GCC » qui suppose un processeur petit-boutiste : sur 68000, tous les champs SMB partaient à l'envers, et Samba fermait la connexion sans répondre à la NEGOTIATE.
   - Le correctif ajoute une branche GCC gros-boutiste choisie par `__BYTE_ORDER__`. Il est proposable à l'amont.
 
-## Adaptateur sockets ([src/mactcp/MambaSocket.c](../../src/mactcp/MambaSocket.c))
+## Adaptateur sockets ([src/net/socket_shim.c](../../src/net/socket_shim.c))
 
-Il s'appuie sur le transport asynchrone [MambaNet](../../src/mactcp/MambaNet.c). Chaque socket correspond à un flux MacTCP :
+Il s'appuie sur le transport asynchrone [tcp_stream](../../src/net/tcp_stream.c). Chaque socket correspond à un flux MacTCP :
 - `connect` lance `TCPActiveOpen` en asynchrone et rend `EINPROGRESS` ; le résultat passe par `poll` (`POLLOUT`) puis `getsockopt(SO_ERROR)`, comme l'attend `smb2_service` ;
 - une réception `TCPRcv` reste toujours en cours dans un tampon de 4 Ko : `readv` y puise, ou rend `EAGAIN` ;
 - `writev` copie les données (8 Ko au plus) et lance un `TCPSend` asynchrone. Pendant cet envoi, que MacTCP n'achève qu'à l'acquittement, un second tampon de 8 Ko accumule les écritures suivantes, envoyées ensemble ensuite ; `EAGAIN` seulement quand il est plein ;
@@ -29,7 +29,7 @@ Il s'appuie sur le transport asynchrone [MambaNet](../../src/mactcp/MambaNet.c).
 
 ## Session constatée
 
-MambaTest, sous [scripts/banc-reseau.sh](../../scripts/banc-reseau.sh), contre le Samba témoin (Samba 4.19.9, compte `mamba` de test) :
+MambaTest, sous [scripts/network-bench.sh](../../scripts/network-bench.sh), contre le Samba témoin (Samba 4.19.9, compte `mamba` de test) :
 1. `smb2_connect_share_async` en dialecte 2.1 (NEGOTIATE, SESSION_SETUP NTLMSSP, TREE_CONNECT au partage `temoin`) : réussi ;
 2. `smb2_opendir_async` sur la racine : 5 entrées (`temoin-64k.txt`, `Lisez-moi.txt`, `Dossier-200`, `.`, `..`) ;
 3. `smb2_open_async`, puis `smb2_read_async` par blocs de 16 Ko : 65 536 octets, `cksum` **1434117245**, la valeur de référence ;
@@ -37,7 +37,7 @@ MambaTest, sous [scripts/banc-reseau.sh](../../scripts/banc-reseau.sh), contre l
 
 **Résultat : 64 contrôles sur 64, sur Plus comme sur SE/30.**
 
-Le compte de test est déposé par le banc dans le fichier « Mamba Compte » de la copie jetable du disque ; MambaTest ne l'affiche jamais.
+Le compte de test est déposé par le banc dans le fichier « Mamba Account » de la copie jetable du disque ; MambaTest ne l'affiche jamais.
 
 **Taille** : MambaTest, avec libsmb2 et l'adaptateur, fait 219 520 octets (fichier MacBinary).
 

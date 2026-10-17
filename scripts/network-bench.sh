@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Copyright (C) 2026  Jonathan Pepin
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Network bench: starts the test servers on the host (scripts/test-servers.py),
+# the witness Samba and a relay to it, runs MambaTest under Snow with the
+# DaynaPORT card, then stops servers and relay whatever happens.
+#
+# Usage: scripts/network-bench.sh [snow-runner options...]
+# Variables: MAMBA_MACHINE (Plus by default, or SE30), MAMBA_NETWORK_IMAGE,
+# MAMBA_NETWORK_PRAM, MAMBA_HOST_IP (host address as seen by Snow's NAT),
+# MAMBA_NO_SAMBA=1 to leave Samba stopped, MAMBA_FINDER=1 for a test in the
+# real Finder, MAMBA_INIT=build/retro68/Mamba.bin for the production profile
+# (MambaTrace.bin, the diagnostic profile, by default).
+# Prerequisites outside Git (docs/notes/mactcp-snow.md): build/snow/reseau/system608-reseau.hda,
+# build/snow/reseau/pram-reseau.bin, and for the SE/30 build/snow/systemes/se30-video.rom.
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+N="${REPO_ROOT}/build/snow/reseau"
+IMAGE="${MAMBA_NETWORK_IMAGE:-$N/system608-reseau.hda}"
+PRAM_TEMPLATE="${MAMBA_NETWORK_PRAM:-$N/pram-reseau.bin}"
+HOST="${MAMBA_HOST_IP:-$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1)}"
+BASE=7777
+RELAY=1446
+RUN="$N/run"
+ROMS="$HOME/Documents/MacEmulator/ROMs/Old_World_Mac_Roms"
+
+[ -f "$IMAGE" ] || { echo "Network image missing: $IMAGE" >&2; exit 1; }
+[ -f "$PRAM_TEMPLATE" ] || { echo "Network PRAM missing: $PRAM_TEMPLATE" >&2; exit 1; }
+mkdir -p "$RUN"
+pids=()
+stop_servers() {
+    for p in "${pids[@]+"${pids[@]}"}"; do kill "$p" 2>/dev/null || true; done
+}
+trap stop_servers EXIT
+
+python3 -I "${REPO_ROOT}/scripts/test-servers.py" 0.0.0.0 "$BASE" > "$RUN/servers.log" 2>&1 &
+pids+=($!)
+smb=""
+if [ "${MAMBA_NO_SAMBA:-0}" != 1 ]; then
+    podman info >/dev/null 2>&1 || podman machine start >/dev/null
+    podman ps --format '{{.Names}}' | grep -qx mamba-samba-temoin ||
+        "${REPO_ROOT}/experiments/libsmb2/run.sh" samba-start >/dev/null
+    # Relay limited to the test run: it makes Samba reachable from the local network.
+    python3 -I "${REPO_ROOT}/scripts/tcp-relay.py" "$HOST" "$RELAY" 127.0.0.1 1445 > "$RUN/relay.log" 2>&1 &
+    pids+=($!)
+    smb=" $RELAY"
+fi
+sleep 1
+
+cp "$PRAM_TEMPLATE" "$RUN/pram.bin"
+opts=(--ethernet 3 --pram "$RUN/pram.bin")
+if [ "${MAMBA_MACHINE:-Plus}" = SE30 ]; then
+    export MAMBA_ROM="$ROMS/256KB ROMs/1988-09 - 97221136 - Mac II FDHD & IIx & IIcx.ROM"
+    opts+=(--model SE30 --video-rom "${REPO_ROOT}/build/snow/systemes/se30-video.rom")
+fi
+status=0
+# Samba test account (build/libsmb2/samba/test.env, never committed): user,
+# then password, on the throwaway disk copy.
+if [ -n "$smb" ]; then
+    . "${REPO_ROOT}/build/libsmb2/samba/test.env"
+    printf '%s\n%s\n' "$MAMBA_SMB_USER" "$MAMBA_SMB_PASSWORD" > "$RUN/account.txt"
+    chmod 600 "$RUN/account.txt"
+    export MAMBA_ACCOUNT="$RUN/account.txt"
+fi
+# MAMBA_FINDER=1: real Finder, MambaTest at the root in connect mode ("Mamba
+# Connect" file); the clicks come from the options given to the bench.
+app="${REPO_ROOT}/build/retro68/MambaTest.bin"
+if [ "${MAMBA_FINDER:-0}" = 1 ]; then
+    export MAMBA_APPLICATIONS="$app${MAMBA_APPLICATIONS:+,$MAMBA_APPLICATIONS}" MAMBA_CONNECT=1
+    app=--finder
+fi
+MAMBA_HOST="$HOST $BASE$smb" MAMBA_SYSTEM="$IMAGE" \
+    MAMBA_EXTENSIONS="${MAMBA_INIT:-${REPO_ROOT}/build/retro68/MambaTrace.bin}" MAMBA_SECONDS="${MAMBA_SECONDS:-180}" \
+    "${REPO_ROOT}/scripts/snow-bench.sh" "$app" "${opts[@]}" "$@" || status=$?
+printf '\n--- host servers ---\n'
+cat "$RUN/servers.log"
+[ -f "$RUN/relay.log" ] && { printf -- '--- relay ---\n'; cat "$RUN/relay.log"; }
+exit "$status"

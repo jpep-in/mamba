@@ -5,27 +5,27 @@ cmake_minimum_required(VERSION 3.16)
 project(Mamba VERSION 0.1.0 LANGUAGES C)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Retro68")
-    message(FATAL_ERROR "Configurer avec la toolchain Retro68 (voir CMakeUserPresets.json)")
+    message(FATAL_ERROR "Configure with the Retro68 toolchain (see CMakeUserPresets.json)")
 endif()
 
 add_compile_options(-m68000 -Wall -Wextra)
-# Les globales système vivent à des adresses absolues basses : sans ce
-# paramètre, GCC 12 les signale à tort comme accès hors limites.
+# System globals live at low absolute addresses: without this parameter,
+# GCC 12 wrongly reports them as out-of-bounds accesses.
 add_compile_options(--param=min-pagesize=0)
 add_link_options(-m68000)
 
-# libsmb2 (sous-module external/libsmb2, LGPL 2.1 pour lib/ et include/),
-# compilée sans modifier ses sources : config.h et sockets MacTCP de
-# src/smb2port, famille printf entière de newlib (sonde experiments/libsmb2).
+# libsmb2 (submodule external/libsmb2, LGPL 2.1 for lib/ and include/),
+# built without modifying its sources: config.h and MacTCP sockets from
+# src/smb2port, newlib's integer printf family (experiments/libsmb2 probe).
 file(GLOB SMB2_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/external/libsmb2/lib/*.c)
 add_library(smb2mac STATIC ${SMB2_SOURCES})
-# Correctifs de patches/libsmb2 appliqués à des copies dans le dossier de
-# construction, placées avant les en-têtes du sous-module, qui reste intact.
+# Patches from patches/libsmb2 are applied to copies in the build directory,
+# placed before the submodule headers, which stay untouched.
 set(SMB2_PATCHED ${CMAKE_CURRENT_BINARY_DIR}/smb2-patched)
 file(MAKE_DIRECTORY ${SMB2_PATCHED})
 foreach(SMB2_PAIR
-        "0001-portable-endian-gros-boutiste.patch:portable-endian.h"
-        "0002-max-vectors-reglable.patch:libsmb2-private.h")
+        "0001-portable-endian-big-endian.patch:portable-endian.h"
+        "0002-max-vectors-configurable.patch:libsmb2-private.h")
     string(REPLACE ":" ";" SMB2_PAIR "${SMB2_PAIR}")
     list(GET SMB2_PAIR 0 SMB2_PATCH_NAME)
     list(GET SMB2_PAIR 1 SMB2_HEADER)
@@ -35,59 +35,60 @@ foreach(SMB2_PAIR
                 ${CMAKE_CURRENT_SOURCE_DIR}/external/libsmb2/include/${SMB2_HEADER} ${SMB2_PATCH}
         RESULT_VARIABLE SMB2_PATCH_RESULT)
     if(NOT SMB2_PATCH_RESULT EQUAL 0)
-        message(FATAL_ERROR "Correctif libsmb2 non applicable : ${SMB2_PATCH}")
+        message(FATAL_ERROR "libsmb2 patch does not apply: ${SMB2_PATCH}")
     endif()
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SMB2_PATCH})
 endforeach()
 target_include_directories(smb2mac BEFORE PRIVATE ${SMB2_PATCHED})
-# SMB2_MAX_VECTORS : 32 au lieu de 256 (correctif 0002) ; une requête composée
-# de Mamba (CREATE, READ, CLOSE) en emploie une dizaine.
+# SMB2_MAX_VECTORS: 32 instead of 256 (patch 0002); a Mamba compound request
+# (CREATE, READ, CLOSE) uses about ten.
 target_compile_definitions(smb2mac PRIVATE HAVE_CONFIG_H _FILE_OFFSET_BITS=64 SMB2_MAX_VECTORS=32
     "_U_=__attribute__((unused))" asprintf=asiprintf vasprintf=vasiprintf
     snprintf=sniprintf vsnprintf=vsniprintf sprintf=siprintf)
 target_compile_options(smb2mac PRIVATE -Os -w -ffunction-sections -fdata-sections
-    -include ${CMAKE_CURRENT_SOURCE_DIR}/src/smb2port/mamba_socket.h)
+    -include ${CMAKE_CURRENT_SOURCE_DIR}/src/smb2port/socket_shim.h)
 target_include_directories(smb2mac PRIVATE src/smb2port external/libsmb2/lib
     external/libsmb2/include/smb2)
 target_include_directories(smb2mac PUBLIC external/libsmb2/include)
 
-# Application de diagnostic : résultats sur le port modem, aucun hook.
-add_application(MambaTest
-    src/mambatest/MambaTest.c
-    src/mactcp/MambaNet.c
-    src/mactcp/MambaSocket.c
-    src/mactcp/MambaBlock.c
-    src/mactcp/MambaMalloc.c
-    CREATOR "Mmba"
-)
-target_include_directories(MambaTest PRIVATE src/mambatrace src/mactcp src/smb2port)
+# Transport and memory, shared by the extension and the test application.
+set(MAMBA_NET_SOURCES src/net/tcp_stream.c src/net/socket_shim.c)
+set(MAMBA_MEMORY_SOURCES src/memory/block_allocator.c src/memory/malloc_redirect.c)
+set(MAMBA_INCLUDES src/extension src/net src/memory src/smb2port)
+
+# Test application: results on the modem port, no hook.
+file(GLOB TEST_APP_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/test_app/*.c)
+add_application(MambaTest ${TEST_APP_SOURCES} ${MAMBA_NET_SOURCES} ${MAMBA_MEMORY_SOURCES}
+    CREATOR "Mmba")
+target_include_directories(MambaTest PRIVATE ${MAMBA_INCLUDES} src/test_app)
 target_link_libraries(MambaTest smb2mac)
 target_link_options(MambaTest PRIVATE -Wl,--gc-sections)
 
-# Extensions : ressource de code plate (--mac-flat), assemblée en INIT par
-# Rez (méthode de l'exemple SystemExtension de Retro68). MambaTrace est le
-# profil de diagnostic (volume en mémoire, journal de 400 entrées) ; Mamba,
-# le profil de production (MAMBA_PRODUCTION), sans volume en mémoire, avec
-# pile privée et arène réduites et son propre sysz.
+# Extensions: a flat code resource (--mac-flat) turned into an INIT by Rez
+# (as in Retro68's SystemExtension sample). MambaTrace is the diagnostic
+# profile (RAM volume, 400-entry trace log); Mamba is the production profile
+# (MAMBA_PRODUCTION): no RAM volume, smaller private stack and libsmb2 block,
+# its own sysz.
+file(GLOB EXTENSION_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/extension/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/extension/ram_volume/*.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/extension/smb_volume/*.c)
 function(mamba_init name)
-    add_executable(${name} src/mambatrace/MambaTrace.c src/mambatrace/MambaTrace.h
-        src/mambatrace/MambaSMB.c src/mambatrace/MambaExt.c src/mactcp/MambaNet.c
-        src/mactcp/MambaSocket.c src/mactcp/MambaBlock.c src/mactcp/MambaMalloc.c)
-    target_include_directories(${name} PRIVATE src/mactcp src/smb2port)
+    add_executable(${name} ${EXTENSION_SOURCES} ${MAMBA_NET_SOURCES} ${MAMBA_MEMORY_SOURCES})
+    target_include_directories(${name} PRIVATE ${MAMBA_INCLUDES})
     target_compile_definitions(${name} PRIVATE MAMBA_BLOCK_NO_LAZY ${ARGN})
     target_link_libraries(${name} smb2mac)
     set_target_properties(${name} PROPERTIES OUTPUT_NAME ${name}.flt
         LINK_FLAGS "-Wl,--mac-flat -Wl,--gc-sections")
-    set(rez_defs)
+    set(rez_defines)
     foreach(d ${ARGN})
-        list(APPEND rez_defs -D${d})
+        list(APPEND rez_defines -D${d})
     endforeach()
     add_custom_command(
         OUTPUT ${name}.bin
-        COMMAND ${REZ} -I${REZ_INCLUDE_PATH} ${rez_defs}
-                ${CMAKE_CURRENT_SOURCE_DIR}/src/mambatrace/MambaTrace.r
+        COMMAND ${REZ} -I${REZ_INCLUDE_PATH} ${rez_defines}
+                ${CMAKE_CURRENT_SOURCE_DIR}/src/extension/mamba_init.r
                 -o ${name}.bin -t INIT -c Mmba
-        DEPENDS ${name} src/mambatrace/MambaTrace.r)
+        DEPENDS ${name} src/extension/mamba_init.r)
     add_custom_target(${name}_INIT ALL DEPENDS ${name}.bin)
 endfunction()
 mamba_init(MambaTrace)

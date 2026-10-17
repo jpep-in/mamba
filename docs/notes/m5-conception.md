@@ -40,17 +40,17 @@ La connexion au partage est d'abord demandée par une application : un `Control`
 ## Expériences
 
 - **E1, bloc de libsmb2.** Allocateur à premier ajustement avec fusion des blocs libres, sur un bloc fixe. Tests purs sur l'hôte : motifs d'allocation, fusion, échec propre quand le bloc est plein. Puis la session MambaTest entièrement dans le bloc de libsmb2 : pic, fragmentation, nombre d'échecs.
-  - **Résultat, 17 octobre 2026.** Tests sur l'hôte réussis (`tests/hote/run.sh`, sous AddressSanitizer et UBSan). Dans MambaTest, `malloc`, `free`, `realloc`, `calloc` et les variantes `_r` de newlib sont détournés vers le bloc de libsmb2 ([MambaMalloc.c](../../src/mactcp/MambaMalloc.c)) ; la carte de liaison confirme que ce `malloc` est retenu.
+  - **Résultat, 17 octobre 2026.** Tests sur l'hôte réussis (`tests/host/run.sh`, sous AddressSanitizer et UBSan). Dans MambaTest, `malloc`, `free`, `realloc`, `calloc` et les variantes `_r` de newlib sont détournés vers le bloc de libsmb2 ([malloc_redirect.c](../../src/memory/malloc_redirect.c)) ; la carte de liaison confirme que ce `malloc` est retenu.
   - Session complète (NTLMSSP, énumération, lecture de 64 Ko) dans un bloc de 256 Ko : 136 allocations, 136 libérations, aucun échec, pic de **19 160 octets**, bloc cohérent et vide à la fin.
   - Les sockets (environ 13 Ko chacune) et le tampon de flux MacTCP (32 Ko) sont encore pris par `NewPtr` : à réserver au démarrage dans le code résident.
-- **E2, résident.** libsmb2, MambaNet, l'adaptateur et le bloc de libsmb2 liés dans MambaTrace. Mesurer la taille du code et du BSS, le `sysz` nécessaire, et le system heap restant sur un Plus de 4 Mo.
-  - **Résultat, 17 octobre 2026.** libsmb2, MambaNet, l'adaptateur et le bloc de libsmb2 sont liés dans MambaTrace ([MambaSMB.c](../../src/mambatrace/MambaSMB.c)).
+- **E2, résident.** libsmb2, tcp_stream, l'adaptateur et le bloc de libsmb2 liés dans MambaTrace. Mesurer la taille du code et du BSS, le `sysz` nécessaire, et le system heap restant sur un Plus de 4 Mo.
+  - **Résultat, 17 octobre 2026.** libsmb2, tcp_stream, l'adaptateur et le bloc de libsmb2 sont liés dans MambaTrace ([smb_volume](../../src/extension/smb_volume)).
     - L'extension passe à 124 Ko de code, 34 Ko de données et 23 Ko de BSS. Le `sysz` est porté à 448 Ko : allocation blocks du volume (64 Ko), bloc de libsmb2 (128 Ko), pile privée (32 Ko). Sur le Plus de 4 Mo, il reste 38 Ko libres dans le system heap.
     - Le `Control` 129 du driver `.Mamba`, appelé par MambaTest, connecte l'extension au partage témoin (NTLMSSP) en 840 ticks, sur la pile privée ; le mot de passe est effacé de la structure.
     - **Piège constaté** : sur la pile privée, logée dans le system heap, le « stack sniffer » de la VBL (`VerticalRetraceMgr.a`) arrête le Mac sur « stack collision with heap » (`dsStknHeap`), car la pile est sous `ApplZone->bkLim`. Comme le SCSI Manager 4.3 d'Apple, on garde `StkLowPt` et on le met à zéro le temps du travail sur la pile privée.
 - **E3, volume SMB.** Second volume, servi par SMB : énumération de la racine, `Open` et `Read` de `temoin-64k.txt` par MambaTest, puis affichage et ouverture par le Finder. Mesurer la plus longue attente dans le hook et la pile utilisée.
   - **Résultat, 17 octobre 2026**, en émulation (Snow, Plus et SE/30, System 6.0.8, révision de base 3d1196f plus ce changement). Rien n'a été exécuté sur matériel, ni sous 6.0.7 ou 7.0.1 : le banc réseau n'a qu'une image 6.0.8.
-  - **Volume** ([MambaSMB.c](../../src/mambatrace/MambaSMB.c)). Après la connexion (`Control` 129), MambaTrace monte un second volume sur son propre drive (dQFSID `'MM'`) :
+  - **Volume** ([smb_volume](../../src/extension/smb_volume)). Après la connexion (`Control` 129), MambaTrace monte un second volume sur son propre drive (dQFSID `'MM'`) :
     - `vRefNum` -78, signature `$4244`, verrouillé (`vcbAtrb` `$8080`), nommé d'après le partage ;
     - le hook lui passe `MountVol` sur ce drive et toute requête dont `ReqstVol` désigne son VCB ;
     - servis : `GetCatInfo`, `GetFileInfo`, `Open`, `OpenRF`, `Read`, `GetEOF`, `GetFPos`, `SetFPos`, `Close`, `GetVolInfo`, `UnmountVol`, `OpenWD` de la racine ;
@@ -62,21 +62,21 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - table ou bloc plein : la liste partielle est retirée et le dossier rend `memFullErr`, plutôt qu'une valence fausse ;
     - type et créateur d'après l'extension (`.txt` → `TEXT`/`ttxt`), en attendant `AFP_AfpInfo` ;
     - le fichier `Desktop` exigé par le Finder sur un volume verrouillé est synthétisé.
-  - **MambaTest** (`scripts/banc-reseau.sh`) : 74 contrôles sur 74, sur Plus comme sur SE/30. On y vérifie :
+  - **MambaTest** (`scripts/network-bench.sh`) : 74 contrôles sur 74, sur Plus comme sur SE/30. On y vérifie :
     - l'énumération de la racine, et la valence 200 de `Dossier-200` ;
     - la lecture de `temoin-64k.txt` par `FSRead` (blocs de 4 Ko), `cksum` 1434117245 ;
     - le refus d'écriture ;
     - le démontage, refusé tant qu'un fichier est ouvert ;
     - le refus de l'uninstall tant que le volume est monté.
   - **Les essais réseau passent désormais avant ceux du volume en mémoire**, qui finissent par l'uninstall. L'uninstall retire aussi le drive SMB.
-  - **Finder réel.** `MAMBA_FINDER=1 scripts/banc-reseau.sh` garde le vrai Finder et place MambaTest à la racine, en mode connexion seule (fichier « Mamba Connexion », à la manière du Chooser). Un double-clic sur MambaTest connecte et monte, puis rend la main au Finder ; l'icône « temoin » apparaît sur le bureau. On constate ensuite :
+  - **Finder réel.** `MAMBA_FINDER=1 scripts/network-bench.sh` garde le vrai Finder et place MambaTest à la racine, en mode connexion seule (fichier « Mamba Connect », à la manière du Chooser). Un double-clic sur MambaTest connecte et monte, puis rend la main au Finder ; l'icône « temoin » apparaît sur le bureau. On constate ensuite :
     - la fenêtre du volume : cadenas, 3 éléments, icônes TeachText ;
     - `Dossier-200` ouvert avec ses 200 éléments ;
     - `Lisez-moi.txt` ouvert par double-clic. Le Finder, puis TeachText 1.2, préviennent que le document est verrouillé, puis TeachText affiche « Fichier temoin Mamba. ».
 
-    Commande du dernier essai :
+    Commande du dernier essai (18 octobre 2026 ; avec sept éléments à la racine du partage, `Lisez-moi.txt` est en 346,105) :
     ```
-    MAMBA_APPLICATIONS=build/snow/applications/TeachText-1.2.bin MAMBA_FINDER=1 MAMBA_SECONDS=205 scripts/banc-reseau.sh --double-click 472,52,26000 --double-click 112,105,32000 --double-click 472,170,75000 --double-click 255,128,125000 --click 113,167,165000 --click 149,219,185000 --screenshot-at 203000
+    MAMBA_APPLICATIONS=build/snow/applications/TeachText-1.2.bin MAMBA_FINDER=1 MAMBA_SECONDS=205 scripts/network-bench.sh --double-click 472,52,26000 --double-click 112,105,32000 --double-click 472,170,75000 --double-click 346,105,125000 --click 113,167,165000 --click 149,219,185000 --screenshot-at 203000
     ```
   - **Mesures**, par le `Status` 129 du driver `.Mamba`, après les essais de MambaTest :
 
@@ -134,10 +134,10 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - le Finder qui ouvre un dossier interroge chaque fichier ;
     - les métadonnées sont donc lues par lots de 8 fichiers du même dossier, toutes les requêtes en vol ensemble.
     - Deux obstacles sont apparus, mesurés puis corrigés :
-      - **`SMB2_MAX_VECTORS`** : chaque `smb2_pdu` porte deux tableaux de 256 iovecs, environ 6 Ko sur 68000. Un lot épuisait le bloc de libsmb2, 127 Ko sur 128. Le correctif [0002](../../patches/libsmb2/0002-max-vectors-reglable.patch) le rend réglable, et CMake le fixe à 32. Une chaîne de Mamba en emploie une dizaine ; la boucle d'écriture de `socket.c` ne vérifie pas cette borne pour une requête composée.
+      - **`SMB2_MAX_VECTORS`** : chaque `smb2_pdu` porte deux tableaux de 256 iovecs, environ 6 Ko sur 68000. Un lot épuisait le bloc de libsmb2, 127 Ko sur 128. Le correctif [0002](../../patches/libsmb2/0002-max-vectors-configurable.patch) le rend réglable, et CMake le fixe à 32. Une chaîne de Mamba en emploie une dizaine ; la boucle d'écriture de `socket.c` ne vérifie pas cette borne pour une requête composée.
         - Pic après connexion : 65 → 51 Ko.
         - Pile privée utilisée : 5,3 → 2,3 Ko.
-      - **Un `TCPSend` à la fois** : MacTCP envoie depuis le buffer de l'appelant et n'achève `TCPSend` qu'à l'acquittement. L'adaptateur n'acceptait donc qu'une requête par aller-retour. Il a maintenant un second tampon de 8 Ko, qui accumule pendant l'envoi en cours ([MambaSocket.c](../../src/mactcp/MambaSocket.c)).
+      - **Un `TCPSend` à la fois** : MacTCP envoie depuis le buffer de l'appelant et n'achève `TCPSend` qu'à l'acquittement. L'adaptateur n'acceptait donc qu'une requête par aller-retour. Il a maintenant un second tampon de 8 Ko, qui accumule pendant l'envoi en cours ([socket_shim.c](../../src/net/socket_shim.c)).
     - La capture `--pcap` montre ensuite chaque lot parti en une seule rafale d'environ 5 Ko.
   - **Coût** :
     - sous Snow, environ 0,75 s réelle par lot, imputable au NAT : `Dossier-200` s'ouvre entre 300 et 418 s émulées, contre moins de 25 s sans métadonnées ;
@@ -146,14 +146,14 @@ La connexion au partage est d'abord demandée par une application : un `Control`
   - **Échecs passagers constatés** : une connexion libsmb2 de MambaTest refusée par le relais (ECONNREFUSED) juste après la fermeture de la précédente, une fois sur SE/30 ; et le contrôle de la remise en FSQueue, déjà noté. Les deux ont réussi au passage suivant.
   - Délai dépassé pendant un lot : le lot est abandonné, et aucun autre ne part tant que ses réponses ne sont pas arrivées. Les fichiers concernés gardent le type d'après l'extension.
 - **E4 bis, table d'extensions.** Un fichier venu d'un système moderne, ou d'un partage dont le serveur ne garde pas de métadonnées Mac, n'a pas de Finder Info.
-  - Mamba reprend donc la règle de Basilisk II sur un hôte macOS ([MambaExt.c](../../src/mambatrace/MambaExt.c)) :
+  - Mamba reprend donc la règle de Basilisk II sur un hôte macOS ([file_types.c](../../src/extension/file_types.c)) :
     1. Finder Info du serveur si type et créateur sont non nuls ;
     2. sinon, la table extension → type/créateur ;
     3. sinon, `????`.
   - La table est celle de Basilisk II, recopiée en entier : 57 entrées, même ordre, la première correspondance l'emporte. Source : tableau `e2t_translation` de [extfs_unix.cpp](https://github.com/cebix/macemu/blob/master/BasiliskII/src/Unix/extfs_unix.cpp), (C) 1997-2008 Christian Bauer, GPL-2.0-or-later. Dernier commit du fichier : `e1693eb92bcf13101f55da460b315fd48028c4ed`, 29 juillet 2016.
   - Seul écart : la comparaison ignore la casse ASCII, pour « .JPG » ou « .TXT », fréquents sur un partage. Basilisk utilise `strcmp`.
   - Vérifié :
-    - tests sur l'hôte (`tests/hote/test_ext.c`) ;
+    - tests sur l'hôte (`tests/host/test_file_types.c`) ;
     - MambaTest : `Archive.sit` → `SIT!`/`SITx`, `PHOTO.JPG` → `JPEG`/`ogle`, deux témoins sans Finder Info ajoutés au Samba ; 81 contrôles sur 81.
   - **Ajouts de Mamba**, consultés après la table de Basilisk II (38 entrées) :
     - formats texte courants aujourd'hui, ouverts par TeachText : `.md`, `.json`, `.xml`, `.csv`, `.log`, `.yml`, `.py`, `.sh`, `READ.ME`… ;
@@ -229,7 +229,7 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - pas de reconnexion automatique, puisque le mot de passe est effacé après la connexion : on démonte, puis on se reconnecte.
   - **Sûreté** : `smb2_destroy_context` appelle le rappel de chaque requête en attente (`SMB2_STATUS_SHUTDOWN`). Tous les contextes d'attente sont donc statiques, une seule requête du File Manager étant servie à la fois. Une requête n'est abandonnée qu'en déclarant la connexion perdue, de sorte qu'aucun rappel tardif ne vise une pile réutilisée.
   - **Délai par requête** : ramené de 30 à 15 s (`kRequestTicks`), le temps pendant lequel un Mac attend une requête synchrone sans réponse.
-  - **Banc** : `scripts/relais-tcp.py` écoute un port de contrôle (port SMB + 1). « c » coupe les connexions en cours (RST, serveur tombé) ; « m » les rend muettes (câble arraché).
+  - **Banc** : `scripts/tcp-relay.py` écoute un port de contrôle (port SMB + 1). « c » coupe les connexions en cours (RST, serveur tombé) ; « m » les rend muettes (câble arraché).
   - **Résultats MambaTest** : 91 contrôles sur 91 sur Plus. Sur SE/30, tous les contrôles d'E7 passent, mais un échec passager différent est apparu à chacun des deux passages.
     - Après le démontage, session fermée et bloc rendu (« reserve 0 ») ; une nouvelle connexion le réserve de nouveau.
 
@@ -240,7 +240,7 @@ La connexion au partage est d'abord demandée par une application : un `Control`
   - **Échec passager non expliqué** (deux fois sur SE/30, jamais sur Plus) : la connexion libsmb2 de MambaTest, ouverte juste après la NEGOTIATE faite à la main, échoue au bout d'environ 25 s (« Socket connect failed with 111 »), sans atteindre le relais. Une capture `--pcap` d'un passage réussi montre que MacTCP prend un nouveau port local à chaque connexion : l'hypothèse d'une réutilisation de port est écartée. Il reste un SYN sans réponse dans le NAT de Snow, non prouvé.
   - **Journal de MambaTrace** :
     - il devient circulaire et garde les 400 entrées les plus récentes, celles qui expliquent la fin d'un essai ;
-    - `scripts/journal-mambatrace.py` suit le nouvel en-tête (`smb_ready`) et l'ordre circulaire. Il ignorait `smb_ready` et décodait donc avec 2 octets de décalage.
+    - `scripts/trace-log.py` suit le nouvel en-tête (`smb_ready`) et l'ordre circulaire. Il ignorait `smb_ready` et décodait donc avec 2 octets de décalage.
   - **Essai MambaTest corrigé** : un tampon de flux de 1 Ko pour l'ordre au relais rendait `invalidLength` (-23006) ; MacTCP en veut au moins 4 Ko.
   - Le volume en mémoire « Mamba » refusait `Eject` de la même façon. C'est corrigé, et il se démonte aussi depuis le Finder ([détail](interface-externe-system6.md#démontage-depuis-le-finder--eject-avant-unmountvol)).
   - **Instabilité récurrente** : le contrôle « remise en FSQueue » du CmdDone différé échouait par intermittence. Il est maintenant déterministe : branche « File Manager libre » au repos, branche « occupé » avec `FSBusy` simulé ([détail](interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)).
@@ -274,7 +274,7 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - bloc de libsmb2 de 112 Ko ;
     - `sysz` de 360 Ko.
   - **Tailles** : code et données 172 Ko (contre 188), BSS 48 Ko (contre 69).
-  - **Banc** : `MAMBA_INIT=build/retro68/Mamba.bin scripts/banc-reseau.sh` donne 40 contrôles sur 40 sur Plus et sur SE/30 ; les essais du volume en mémoire sont sautés.
+  - **Banc** : `MAMBA_INIT=build/retro68/Mamba.bin scripts/network-bench.sh` donne 40 contrôles sur 40 sur Plus et sur SE/30 ; les essais du volume en mémoire sont sautés.
 
   | Plus 4 Mo, image réseau | System heap | Libre (plus grand bloc) | Libre pour les applications |
   | --- | ---: | ---: | ---: |
