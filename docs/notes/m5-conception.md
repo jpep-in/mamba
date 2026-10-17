@@ -242,6 +242,7 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - il devient circulaire et garde les 400 entrées les plus récentes, celles qui expliquent la fin d'un essai ;
     - `scripts/journal-mambatrace.py` suit le nouvel en-tête (`smb_ready`) et l'ordre circulaire. Il ignorait `smb_ready` et décodait donc avec 2 octets de décalage.
   - **Essai MambaTest corrigé** : un tampon de flux de 1 Ko pour l'ordre au relais rendait `invalidLength` (-23006) ; MacTCP en veut au moins 4 Ko.
-  - **Non traité** : le volume en mémoire « Mamba » refuse sans doute `Eject` de la même façon ; à vérifier.
+  - Le volume en mémoire « Mamba » refusait `Eject` de la même façon. C'est corrigé, et il se démonte aussi depuis le Finder ([détail](interface-externe-system6.md#démontage-depuis-le-finder--eject-avant-unmountvol)).
+  - **Instabilité récurrente** : le contrôle « remise en FSQueue » du CmdDone différé a échoué une fois de plus, sur Plus cette fois. Il dépend de l'instant du réveil de la VBL task et devrait être rendu déterministe.
 
 **Critères pour passer à B** : si une requête synchrone tient le File Manager trop longtemps (attente de plusieurs secondes visible dans le Finder), ou si les appels asynchrones des applications choisies l'exigent.

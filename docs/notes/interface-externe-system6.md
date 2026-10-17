@@ -348,6 +348,19 @@ Limites :
 - 64 Ko d'arène : le Finder en réserve à lui seul 32 Ko pour le Desktop ;
 - essais Finder sous 6.0.8 sur Plus seulement.
 
+## Démontage depuis le Finder : `Eject` avant `UnmountVol`
+
+Constaté sous Snow, le 17 octobre 2026 (Plus, System 6.0.8). Quand on glisse le volume à la corbeille, le Finder :
+1. ferme le Desktop ;
+2. appelle **`Eject`** (A017) ;
+3. démonte (`UnmountVol`), seulement si `Eject` a réussi.
+
+Les deux volumes de Mamba rendaient `paramErr` à `Eject` : le Finder rouvrait le Desktop et gardait le volume. `Eject` et `Offline` réussissent maintenant sans rien changer. Il n'y a rien à éjecter, et le volume reste monté et en ligne jusqu'à `UnmountVol`.
+
+Commande : `MAMBA_RETIRER=AppleShare MAMBA_EXTENSIONS=build/retro68/MambaTrace.bin MAMBA_SECONDS=40 scripts/banc-snow.sh --finder --drag 470,100,470,305,26000 --dump-deref 3F2,-4,41D0`. Le journal montre `Eject` 0 puis `UnmountVol` 0, et « Mamba » disparaît du bureau. MambaTest contrôle que `Eject` réussit et laisse le volume monté.
+
+Pour lire le journal décodé avec `grep`, poser `LC_ALL=C` : les noms MacRoman ne sont pas de l'UTF-8.
+
 ## Blocage du montage par `NoMacDskErr`
 
 Constaté le 16 octobre 2026 avec la version de MambaTrace qui sert le volume (M1, non validée) : `PBMountVol` sur la disquette marquée entre dans le hook, qui lit le bloc 0 par `_Read` puis insère son VCB et rend `noErr` ; ensuite le Mac boucle en ROM (`$403010`), sur une adresse de maillon aberrante (`$60C860C8`), sans nouveau trap. L'ancienne version d'observation se bloque aussi avec le MambaTest actuel : le défaut ne vient pas du service M1.

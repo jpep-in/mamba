@@ -1686,6 +1686,12 @@ static short serve(long d0, char *pb, long d1, char *a3)
     case 0x0C: return get_file_info(pb);                    /* GetFileInfo */
     case 0x07: return get_vol_info(pb, a3);                 /* GetVolInfo, A3 = WDCB */
     case 0x13: case 0x45: return noErr;                     /* FlushVol, FlushFile */
+    case 0x17: case 0x35:                                   /* Eject, Offline */
+        /* Glisser le volume à la corbeille : le Finder ferme le Desktop,
+         * appelle Eject, puis démonte (constaté sous Snow, comme sur le
+         * volume SMB). Rien à éjecter : le volume reste monté et en ligne
+         * jusqu'à UnmountVol. paramErr arrêtait le Finder avant. */
+        return noErr;
     case 0x0E: return unmount();                            /* UnmountVol */
     case 0x60:                                              /* _HFSDispatch, D0 = selector */
         switch (d0) {

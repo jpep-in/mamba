@@ -1199,6 +1199,13 @@ static void external_probes(void)
         check(err == fBsyErr && mamba_drive_present(), "uninstall refuse volume monte", err);
     }
 
+    /* Eject, que le Finder appelle avant UnmountVol quand on glisse le
+     * volume à la corbeille : réussi, le volume reste monté. */
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioVRefNum = vref;
+    err = PBEject((ParmBlkPtr)&hpb);
+    check(err == noErr && external_vcb() != NULL, "eject accepte, volume encore monte", err);
+
     memset(&hpb, 0, sizeof(hpb));
     hpb.ioParam.ioVRefNum = vref;
     err = PBUnmountVol((ParmBlkPtr)&hpb);
