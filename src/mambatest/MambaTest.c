@@ -19,6 +19,7 @@
 #include <OSUtils.h>
 
 #include "MambaTrace.h"
+#include "MambaTCP.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -121,6 +122,8 @@ static void report_drivers(void)
     short count = LM_WORD(kUnitNtryCnt);
     char name[64];
     short unit;
+
+    line("table des unites : %d entrees", count);
 
     line("unites=%d", count);
     for (unit = 0; unit < count; unit++) {
@@ -1297,6 +1300,273 @@ static void probes(void)
     }
 }
 
+/* Sonde réseau : driver Ethernet (IM V-199) et MacTCP (.IPP). EGetInfo
+ * (csCode 252) rend l'adresse Ethernet de la carte. */
+static void net_probes(void)
+{
+    static const char *const names[] = { ".ENET", ".ENET0" };
+    int k;
+
+    for (k = 0; k < 2; k++) {
+        unsigned char name[16];
+        short ref = 0;
+        OSErr err;
+
+        pstr(name, names[k]);
+        err = OpenDriver(name, &ref);
+        line("reseau : OpenDriver %s err=%d ref=%d", names[k], err, ref);
+        if (err == noErr) {
+            CntrlParam cp;
+            unsigned char info[78];
+
+            memset(&cp, 0, sizeof(cp));
+            memset(info, 0, sizeof(info));
+            cp.ioCRefNum = ref;
+            cp.csCode = 252;                                /* EGetInfo */
+            {
+                Ptr ep = (Ptr)info;
+
+                memcpy(&cp.csParam[0], &ep, sizeof(ep));    /* ePointer */
+            }
+            cp.csParam[2] = sizeof(info);                   /* eBuffSize */
+            err = PBControlSync((ParmBlkPtr)&cp);
+            line("reseau : EGetInfo err=%d adresse=%02X:%02X:%02X:%02X:%02X:%02X", err, info[0],
+                 info[1], info[2], info[3], info[4], info[5]);
+        }
+    }
+}
+
+/* Serveur de l'hôte : fichier texte « Mamba Reseau » du dossier système,
+ * « a.b.c.d port_echo [port_smb] », écrit par scripts/banc-snow.sh
+ * (MAMBA_HOTE). */
+static int read_host(uint32_t *host, uint16_t *echo_port, uint16_t *smb_port)
+{
+    char text[64];
+    short ref;
+    long n = sizeof(text) - 1;
+    unsigned long v[6] = { 0 };
+    int k = 0;
+    char *p;
+
+    if (FSOpen("\pMamba Reseau", 0, &ref) != noErr)
+        return 0;
+    FSRead(ref, &n, text);
+    FSClose(ref);
+    text[n] = 0;
+    for (p = text; *p && k < 6; p++) {
+        if (*p >= '0' && *p <= '9')
+            v[k] = v[k] * 10 + (unsigned long)(*p - '0');
+        else if (p > text && p[-1] >= '0' && p[-1] <= '9')
+            k++;
+    }
+    if (k < 4)
+        return 0;
+    *host = (uint32_t)(v[0] << 24 | v[1] << 16 | v[2] << 8 | v[3]);
+    *echo_port = (uint16_t)v[4];
+    *smb_port = (uint16_t)v[5];
+    return 1;
+}
+
+/* ---- MacTCP (MambaTCP.h), appels synchrones à délais bornés ---------- */
+
+static uint32_t gTCPPB[kTCPPBSize / 4];
+static short gIPP;
+
+static unsigned char *tcp_pb(uint32_t stream)
+{
+    unsigned char *pb = (unsigned char *)gTCPPB;
+
+    memset(pb, 0, kTCPPBSize);
+    tcp_w32(pb, 28, stream);
+    return pb;
+}
+
+static OSErr tcp_call(unsigned char *pb, short code)
+{
+    tcp_w16(pb, 24, (uint16_t)gIPP);                        /* ioCRefNum */
+    tcp_w16(pb, 26, (uint16_t)code);                        /* csCode */
+    return PBControlSync((ParmBlkPtr)pb);
+}
+
+/* Flux connecté à host:port ; *stream nul en cas d'échec (flux libéré). */
+static OSErr tcp_connect(uint32_t host, uint16_t port, Ptr rcvbuf, long rcvlen,
+                         uint32_t *stream)
+{
+    unsigned char *pb = tcp_pb(0);
+    OSErr err;
+
+    *stream = 0;
+    tcp_w32(pb, 32, (uint32_t)rcvbuf);                     /* rcvBuff */
+    tcp_w32(pb, 36, (uint32_t)rcvlen);                     /* rcvBuffLen */
+    if ((err = tcp_call(pb, TCPCreate)) != noErr)
+        return err;
+    *stream = tcp_r32(pb, 28);
+    pb = tcp_pb(*stream);
+    pb[32] = 15;                                            /* ulpTimeoutValue (s) */
+    pb[33] = 1;                                             /* ulpTimeoutAction : abandon */
+    pb[34] = kTCPTimeoutValueValid | kTCPTimeoutActionValid;
+    pb[35] = 15;                                            /* commandTimeoutValue (s) */
+    tcp_w32(pb, 36, host);                                  /* remoteHost */
+    tcp_w16(pb, 40, port);                                  /* remotePort */
+    err = tcp_call(pb, TCPActiveOpen);
+    if (err != noErr) {
+        tcp_call(tcp_pb(*stream), TCPRelease);
+        *stream = 0;
+    }
+    return err;
+}
+
+static OSErr tcp_send(uint32_t stream, const void *data, unsigned short len)
+{
+    struct { uint16_t len; Ptr ptr; uint16_t end; } wds;
+    unsigned char *pb = tcp_pb(stream);
+
+    wds.len = len;
+    wds.ptr = (Ptr)data;
+    wds.end = 0;
+    pb[35] = 1;                                             /* pushFlag */
+    tcp_w32(pb, 38, (uint32_t)&wds);                        /* wdsPtr */
+    return tcp_call(pb, TCPSend);
+}
+
+/* Reçoit exactement len octets (délai de 10 s par appel). */
+static OSErr tcp_recv(uint32_t stream, unsigned char *buf, long len, long *got)
+{
+    OSErr err = noErr;
+
+    *got = 0;
+    while (err == noErr && *got < len) {
+        unsigned char *pb = tcp_pb(stream);
+
+        pb[32] = 10;                                        /* commandTimeoutValue (s) */
+        tcp_w32(pb, 36, (uint32_t)(buf + *got));            /* rcvBuff */
+        tcp_w16(pb, 40, (uint16_t)(len - *got));            /* rcvBuffLen */
+        err = tcp_call(pb, TCPRcv);
+        *got += tcp_r16(pb, 40);
+    }
+    return err;
+}
+
+static void tcp_close_release(uint32_t stream)
+{
+    unsigned char *pb = tcp_pb(stream);
+    OSErr err;
+
+    pb[32] = 10;
+    pb[33] = 1;
+    pb[34] = kTCPTimeoutValueValid | kTCPTimeoutActionValid;
+    err = tcp_call(pb, TCPClose);
+    line("tcp : TCPClose err=%d, TCPRelease err=%d", err, tcp_call(tcp_pb(stream), TCPRelease));
+}
+
+static void le16(unsigned char *p, uint16_t v) { p[0] = (unsigned char)v; p[1] = (unsigned char)(v >> 8); }
+static uint16_t rle16(const unsigned char *p) { return (uint16_t)(p[0] | p[1] << 8); }
+static uint32_t rle32(const unsigned char *p) { return (uint32_t)rle16(p) | (uint32_t)rle16(p + 2) << 16; }
+
+/*
+ * SMB2 NEGOTIATE (MS-SMB2 2.2.3) vers le Samba témoin, sans libsmb2 :
+ * en-tête de transport direct (4 octets, longueur gros-boutiste), en-tête
+ * SMB2 de 64 octets, corps de 36 octets et deux dialectes, 2.0.2 et 2.1.
+ * Champs SMB en petit-boutiste, encodés un à un.
+ */
+static void smb_negotiate(uint32_t host, uint16_t port, Ptr rcvbuf)
+{
+    static unsigned char req[4 + 64 + 40], resp[512];
+    unsigned char *h = req + 4, *b = req + 68;
+    uint32_t stream;
+    long got, len;
+    OSErr err;
+
+    memset(req, 0, sizeof(req));
+    req[3] = 64 + 40;                                       /* longueur du message */
+    h[0] = 0xFE; h[1] = 'S'; h[2] = 'M'; h[3] = 'B';        /* ProtocolId */
+    le16(h + 4, 64);                                        /* StructureSize */
+    le16(h + 12, 0);                                        /* Command : NEGOTIATE */
+    le16(h + 14, 1);                                        /* CreditRequest */
+    le16(b + 0, 36);                                        /* StructureSize */
+    le16(b + 2, 2);                                         /* DialectCount */
+    le16(b + 4, 1);                                         /* SecurityMode : signature possible */
+    memcpy(b + 12, "MAMBA-SE-ou-PLUS", 16);                 /* ClientGuid */
+    le16(b + 36, 0x0202);                                   /* Dialects */
+    le16(b + 38, 0x0210);
+
+    err = tcp_connect(host, port, rcvbuf, 8192, &stream);
+    line("smb : connexion port %u err=%d", port, err);
+    if (err != noErr) {
+        check(0, "smb connexion au Samba temoin", err);
+        return;
+    }
+    err = tcp_send(stream, req, sizeof(req));
+    if (err == noErr)
+        err = tcp_recv(stream, resp, 4, &got);
+    len = (long)resp[1] << 16 | (long)resp[2] << 8 | resp[3];
+    if (err == noErr && len >= 64 + 8 && len + 4 <= (long)sizeof(resp))
+        err = tcp_recv(stream, resp + 4, len, &got);
+    line("smb : reponse err=%d longueur=%ld protocole=%02X%c%c%c commande=%u statut=%08lX "
+         "dialecte=%04X securite=%04X",
+         err, len, resp[4], resp[5], resp[6], resp[7], rle16(resp + 4 + 12),
+         (unsigned long)rle32(resp + 4 + 8), rle16(resp + 68 + 4), rle16(resp + 68 + 2));
+    check(err == noErr && resp[4] == 0xFE && memcmp(resp + 5, "SMB", 3) == 0 &&
+              rle16(resp + 16) == 0 && rle32(resp + 12) == 0 &&
+              (rle16(resp + 72) == 0x0202 || rle16(resp + 72) == 0x0210),
+          "smb NEGOTIATE accepte par le Samba temoin", err);
+    tcp_close_release(stream);
+}
+
+/* Premier échange TCP par MacTCP : adresse obtenue, écho d'une ligne par un
+ * serveur de l'hôte (NAT de Snow), puis SMB2 NEGOTIATE si un port SMB est
+ * donné. Délais bornés à chaque étape ; tout flux créé est libéré. */
+static void tcp_probes(void)
+{
+    static const char message[] = "MAMBA-ECHO 0123456789\r\n";
+    static unsigned char reply[64];
+    unsigned char *pb;
+    uint32_t host, stream, addr, mask;
+    uint16_t echo_port, smb_port;
+    Ptr rcvbuf;
+    long got = 0;
+    OSErr err;
+
+    if (!read_host(&host, &echo_port, &smb_port)) {
+        line("tcp : pas de fichier « Mamba Reseau » (MAMBA_HOTE du banc), essai omis");
+        return;
+    }
+    err = OpenDriver("\p.IPP", &gIPP);
+    line("tcp : OpenDriver .IPP err=%d ref=%d", err, gIPP);
+    if (err != noErr)
+        return;
+    pb = tcp_pb(0);
+    err = tcp_call(pb, ipctlGetAddr);
+    addr = tcp_r32(pb, 28);                                 /* ourAddress */
+    mask = tcp_r32(pb, 32);                                 /* ourNetMask */
+    line("tcp : adresse %lu.%lu.%lu.%lu masque %08lX err=%d", (unsigned long)(addr >> 24),
+         (unsigned long)(addr >> 16 & 255), (unsigned long)(addr >> 8 & 255),
+         (unsigned long)(addr & 255), (unsigned long)mask, err);
+    check(err == noErr && addr != 0, "tcp adresse IP", err);
+
+    rcvbuf = NewPtr(8192);
+    if (rcvbuf == NULL)
+        return;
+    err = tcp_connect(host, echo_port, rcvbuf, 8192, &stream);
+    line("tcp : connexion %lu.%lu.%lu.%lu:%u err=%d", (unsigned long)(host >> 24),
+         (unsigned long)(host >> 16 & 255), (unsigned long)(host >> 8 & 255),
+         (unsigned long)(host & 255), echo_port, err);
+    if (err == noErr) {
+        err = tcp_send(stream, message, sizeof(message) - 1);
+        if (err == noErr)
+            err = tcp_recv(stream, reply, sizeof(message) - 1, &got);
+        line("tcp : echo err=%d recus=%ld", err, got);
+        check(got == (long)sizeof(message) - 1 && memcmp(reply, message, (size_t)got) == 0,
+              "tcp echo recu de l'hote", err);
+        tcp_close_release(stream);
+    } else {
+        check(0, "tcp connexion a l'hote", err);
+    }
+    if (smb_port != 0)
+        smb_negotiate(host, smb_port, rcvbuf);
+    DisposePtr(rcvbuf);
+}
+
 int main(void)
 {
     if (OpenDriver("\p.AOut", &gOut) != noErr)
@@ -1308,6 +1578,9 @@ int main(void)
     report_drives();
     report_drivers();
     probes();
+    net_probes();
+    tcp_probes();
+    line("bilan total %d controles, %d echecs", gChecks, gFailures);
     line("MAMBA-FIN");
 
     ShutDwnPower();

@@ -70,6 +70,12 @@ IFS=',' read -r -a extensions <<< "${MAMBA_EXTENSIONS:-}"
 for f in "${extensions[@]}"; do
     [ -n "$f" ] && hfs hcopy -m "$f" "$ext_dir" && echo "extension : $(basename "$f") dans $ext_dir"
 done
+# MAMBA_HOTE : « adresse port » du serveur de l'hôte pour les essais réseau,
+# déposé dans le fichier texte « Mamba Reseau » du System Folder.
+if [ -n "${MAMBA_HOTE:-}" ]; then
+    printf '%s\n' "$MAMBA_HOTE" > "${SNOW}/banc/mamba-reseau.txt"
+    hfs hcopy -t "${SNOW}/banc/mamba-reseau.txt" ":System Folder:Mamba Reseau" && echo "hôte : $MAMBA_HOTE"
+fi
 # MAMBA_RETIRER : fichiers du System Folder à retirer de cette copie, séparés par « , ».
 IFS=',' read -r -a retirer <<< "${MAMBA_RETIRER:-}"
 for f in "${retirer[@]}"; do

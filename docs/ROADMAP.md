@@ -230,6 +230,8 @@ Exécuté en émulation le 16 octobre 2026 : un `Read` asynchrone terminé 31 ti
 - [ ] Mesurer la réactivité pendant une opération, puis sans trafic ; aucune attente active non bornée.
 - [ ] Exécuter sur SE/30 ; exécuter sur Plus avec le chemin MacIP si disponible, sinon marquer cette ligne non testée.
 
+Exécuté en émulation le 17 octobre 2026 (Snow, Plus, 6.0.8, DaynaPORT SCSI/Link 1.2.2, MacTCP 2.0.6) : cycle création, ouverture, envoi, réception, fermeture et libération par un en-tête MacTCP propre à Mamba ; écho comparé à l'octet près ; SMB2 NEGOTIATE accepté par le Samba témoin ([détail](notes/mactcp-snow.md)). Les cases restent ouvertes : appels synchrones seulement, ni annulation, ni SE/30.
+
 **Acceptation :** échange TCP reproductible et comparaison exacte des octets, délais et nettoyage vérifiés, transport utilisable indépendamment du File Manager.
 
 ### M4 — Portage minimal de libsmb2

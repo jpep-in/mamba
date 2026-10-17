@@ -31,6 +31,7 @@ build/snow-runner/release/snow-runner --rom ROM --hdd 0=image.img --work-dir bui
 | Option | Effet |
 | --- | --- |
 | `--rom`, `--model` | ROM ; le modèle est déduit de son empreinte, sinon imposé (`Plus`, `SE`, `SeFdhd`, `MacIIx`, `SE30`…) |
+| `--pram fichier` | PRAM conservée d'un essai à l'autre (AppleTalk actif, réglages réseau) ; créée vide si absente |
 | `--video-rom` | ROM vidéo de la SE/30, que Snow exige pour ce modèle en plus de la ROM `97221136` |
 | `--hdd ID=image` | Disque SCSI. L'image est **copiée** dans `--work-dir` (`scsiID.img`) avant d'être attachée : Snow y écrit par `mmap` |
 | `--ethernet ID`, `--pcap fichier` | Carte DaynaPORT en NAT, capture pcap de son trafic |

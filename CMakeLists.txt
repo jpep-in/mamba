@@ -19,7 +19,7 @@ add_application(MambaTest
     src/mambatest/MambaTest.c
     CREATOR "Mmba"
 )
-target_include_directories(MambaTest PRIVATE src/mambatrace)
+target_include_directories(MambaTest PRIVATE src/mambatrace src/mactcp)
 
 # Extension d'observation : plus petit external file system. Ressource
 # de code plate (--mac-flat), assemblée en INIT par Rez (méthode de l'exemple

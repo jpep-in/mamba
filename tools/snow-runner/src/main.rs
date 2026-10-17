@@ -36,6 +36,11 @@ struct Args {
     #[arg(long)]
     model: Option<MacModel>,
 
+    /// Fichier de PRAM conservé d'un essai à l'autre (créé s'il manque) :
+    /// AppleTalk actif, réglages du Chooser et des tableaux de bord
+    #[arg(long)]
+    pram: Option<PathBuf>,
+
     /// ROM vidéo de la SE/30, exigée par Snow pour ce modèle
     #[arg(long = "video-rom")]
     video_rom: Option<PathBuf>,
@@ -166,8 +171,10 @@ enum Outcome {
 }
 
 fn main() -> ExitCode {
-    env_logger::Builder::from_default_env()
+    // Warn par défaut ; RUST_LOG (par exemple snow_core::mac::scsi=debug) prime.
+    env_logger::Builder::new()
         .filter_level(log::LevelFilter::Warn)
+        .parse_default_env()
         .init();
     match run(Args::parse()) {
         Ok(Outcome::Marker | Outcome::Limit) => ExitCode::SUCCESS,
@@ -194,6 +201,9 @@ fn run(args: Args) -> Result<Outcome> {
     };
     let extra: Vec<ExtraROMs> = video_rom.iter().map(|v| ExtraROMs::SE30Video(v)).collect();
     let (mut emulator, frame_recv) = Emulator::new(&rom, &extra, model)?;
+    if let Some(p) = &args.pram {
+        emulator.persist_pram(p);
+    }
     let cmd = emulator.create_cmd_sender();
     let events = emulator.create_event_recv();
 
