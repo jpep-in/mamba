@@ -245,4 +245,25 @@ La connexion au partage est d'abord demandée par une application : un `Control`
   - Le volume en mémoire « Mamba » refusait `Eject` de la même façon. C'est corrigé, et il se démonte aussi depuis le Finder ([détail](interface-externe-system6.md#démontage-depuis-le-finder--eject-avant-unmountvol)).
   - **Instabilité récurrente** : le contrôle « remise en FSQueue » du CmdDone différé échouait par intermittence. Il est maintenant déterministe : branche « File Manager libre » au repos, branche « occupé » avec `FSBusy` simulé ([détail](interface-externe-system6.md#appel-asynchrone-et-cmddone-différé)).
 
+- **E8, mémoire sur un Plus de 4 Mo.** Constaté le 17 octobre 2026 sous Snow (Plus, 4 Mo, System 6.0.8), avec le `sysz` de 512 Ko. MambaTest mesure la taille du system heap, sa place libre (`FreeMem`) et son plus grand bloc libre (`MaxBlock`).
+
+  | Configuration | System heap | Libre (plus grand bloc) | Libre pour les applications |
+  | --- | ---: | ---: | ---: |
+  | Image réseau (MacTCP, DaynaPORT, AppleTalk), sans Mamba | 325 288 | 12 778 (11 824) | 3 477 506 |
+  | Image réseau, avec Mamba, au démarrage | 833 192 | 27 170 (26 216) | 2 969 602 |
+  | Même session, après démontage et libération de l'arène | 833 192 | 188 854 (163 848) | inchangé |
+  | Même session, après une nouvelle connexion | 833 192 | 24 998 (24 608) | inchangé |
+  | Image de base, sans Mamba | 165 794 | 15 974 (15 910) | — |
+  | Image de base, avec Mamba | 669 516 | 26 190 (25 910) | — |
+
+  - **Coût de Mamba** : le `sysz` agrandit le system heap d'environ 496 Ko, que **les applications perdent** (3,40 → 2,90 Mo libres). Le system heap garde ensuite environ 27 Ko libres d'un seul tenant, plus qu'avant Mamba : la marge du `sysz` couvre l'INIT et ses réservations.
+  - **Libération de l'arène** : elle rend environ 160 Ko au system heap, d'un seul tenant, mais **pas aux applications**. Sous System 6, le system heap ne rétrécit pas après le démarrage. Cette place ne sert qu'aux drivers, desk accessories et polices chargés ensuite, et à une nouvelle connexion de Mamba.
+  - **Après une nouvelle connexion**, il reste environ 2 Ko de moins qu'au démarrage : fragmentation, ou allocation de MacTCP pendant la session. Ce n'est pas expliqué, et à surveiller sur plusieurs cycles.
+  - **Répartition des 512 Ko** : code et données 186 Ko, BSS 70 Ko (dont la table des nœuds, environ 47 Ko), arène du volume en mémoire 64 Ko, arène libsmb2 128 Ko, pile privée 32 Ko.
+  - **Pistes pour un profil de production**, non faites :
+    - sans le volume en mémoire, qui ne sert qu'au diagnostic (environ 64 Ko d'arène, plus son code et sa table) ;
+    - une pile privée de 8 Ko (2,3 Ko utilisés) ;
+    - une arène ramenée près de son pic mesuré (73 Ko).
+    - Ordre de grandeur : un `sysz` d'environ 350 Ko, soit 150 Ko de plus pour les applications. À mesurer.
+
 **Critères pour passer à B** : si une requête synchrone tient le File Manager trop longtemps (attente de plusieurs secondes visible dans le Finder), ou si les appels asynchrones des applications choisies l'exigent.

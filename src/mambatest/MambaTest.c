@@ -82,6 +82,22 @@ static void p2c(char *dst, const unsigned char *src, int max)
     dst[n] = '\0';
 }
 
+/* System heap : taille, place libre totale et plus grand bloc libre (les
+ * blocs non relogeables d'un INIT ou d'un driver ne peuvent s'y loger que
+ * d'un seul tenant). */
+static void report_sysheap(const char *when)
+{
+    THz appl = GetZone(), sys = (THz)LM_LONG(kSysZone);
+    long size = (long)((char *)sys->bkLim - (char *)sys), free_bytes, max_block;
+
+    SetZone(sys);
+    free_bytes = (long)FreeMem();
+    max_block = (long)MaxBlock();
+    SetZone(appl);
+    line("system heap %s : taille %ld, libre %ld, plus grand bloc %ld", when, size, free_bytes,
+         max_block);
+}
+
 static void report_environment(void)
 {
     SysEnvRec env;
@@ -100,6 +116,7 @@ static void report_environment(void)
     line("memoire MemTop=%08lX BufPtr=%08lX libre_sys=%ld libre_appl=%ld",
          LM_LONG(kMemTop), LM_LONG(kBufPtr), sys_free, (long)FreeMem());
     line("zones sys=%08lX appl=%08lX", LM_LONG(kSysZone), LM_LONG(kApplZone));
+    report_sysheap("au demarrage");
     line("ToExtFS=%08lX FSFCBLen=%d", LM_LONG(kToExtFS), LM_WORD(kFSFCBLen));
 }
 
@@ -2114,6 +2131,7 @@ static void smb_loss_probes(uint32_t host, uint16_t port)
     if (st != NULL)
         line("deconnexion : connectee %ld, reserve %lu, liberations %lu", (long)st->connected,
              (unsigned long)st->reserved, (unsigned long)st->releases);
+    report_sysheap("apres liberation de l'arene");
     check(st != NULL && !st->connected && st->reserved == 0 && st->releases >= 1,
           "deconnexion au demontage, arene rendue au system heap", noErr);
 
@@ -2121,6 +2139,7 @@ static void smb_loss_probes(uint32_t host, uint16_t port)
     st = smb_stats();
     check(mount == noErr && st != NULL && st->reserved != 0 && st->connected,
           "reconnexion apres liberation", mount);
+    report_sysheap("apres nouvelle reservation");
     if (mount == noErr)
         loss_case(host, port, 'c', "coupure");
     mount = resident_connect(host, port, "reconnexion");
