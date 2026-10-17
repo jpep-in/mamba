@@ -54,11 +54,16 @@ typedef struct MambaSmbStats {
     uint32_t overflows;   /* listes de dossier refusées, table pleine */
     uint32_t finder_infos; /* Finder Info retenus (AFP_AfpInfo ou AAPL) */
     int32_t aapl;         /* 1 AAPL readdirattr, -1 refusé, 0 pas essayé */
+    uint32_t evictions;   /* évictions de la table des nœuds */
+    uint32_t evicted;     /* nœuds de fichiers oubliés */
+    uint32_t id_collisions; /* FileId dont l'ID dérivé était pris */
+    uint32_t lazy_valences; /* sous-dossiers énumérés sans être lus */
     uint32_t max_ticks;   /* plus longue requête servie dans le hook */
     uint32_t stack_used;  /* pile privée touchée, en octets */
     uint32_t stack_size;
     uint32_t arena_peak;  /* arène de libsmb2 */
     uint32_t arena_size;
+    uint32_t arena_used;  /* occupée au moment de l'appel */
 } MambaSmbStats;
 
 typedef struct MambaTraceEntry {

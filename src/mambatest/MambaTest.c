@@ -1691,7 +1691,7 @@ static void smb_volume_probes(void)
     line("volume smb : HGetVInfo err=%d nom=%s fichiers=%d dossiers=%ld sig=%04X atrb=%04X", err,
          buf, hpb.volumeParam.ioVNmFls, (long)hpb.volumeParam.ioVDirCnt,
          (unsigned)hpb.volumeParam.ioVSigWord, (unsigned)hpb.volumeParam.ioVAtrb);
-    for (i = 1; i <= 8; i++) {
+    for (i = 1; i <= 16; i++) {
         memset(&cpb, 0, sizeof(cpb));
         name[0] = 0;
         cpb.hFileInfo.ioNamePtr = name;
@@ -1864,6 +1864,43 @@ static void smb_volume_probes(void)
               noErr);
     }
 
+    /* Éviction : la racine, Dossier-200 et Dossier-400 dépassent les 512
+     * nœuds. Un fichier ouvert de Dossier-200 reste lisible, et ses
+     * fichiers gardent leur ID quand le dossier est relu. */
+    {
+        static unsigned char text[16];
+        long id_before, id_after, n2 = 12;
+        short fref = 0;
+        const MambaSmbStats *st;
+        OSErr e1, e2, e3;
+
+        e1 = cat_by_name(vref, 0, "temoin:Dossier-200:Fichier-150.txt", &cpb);
+        id_before = cpb.hFileInfo.ioDirID;
+        e2 = open_path(vref, "temoin:Dossier-200:Fichier-1.txt", 0, fsRdPerm, &fref);
+        e3 = cat_by_name(vref, 0, "temoin:Dossier-400", &cpb);
+        line("volume smb : Dossier-400 err=%d valence=%d", e3, cpb.dirInfo.ioDrNmFls);
+        st = smb_stats();
+        check(e1 == noErr && e2 == noErr && e3 == noErr && cpb.dirInfo.ioDrNmFls == 400 &&
+                  st != NULL && st->evictions > 0,
+              "volume smb : 609 entrees pour 512 noeuds, eviction", e3);
+        err = e2 == noErr ? FSRead(fref, &n2, text) : e2;
+        check(err == noErr && n2 == 12 && memcmp(text, "Fichier 001\r", 12) == 0,
+              "volume smb : fichier ouvert garde pendant l'eviction", err);
+        if (e2 == noErr)
+            FSClose(fref);
+        e3 = cat_by_name(vref, 0, "temoin:Dossier-200", &cpb);
+        e1 = cat_by_name(vref, 0, "temoin:Dossier-200:Fichier-150.txt", &cpb);
+        id_after = cpb.hFileInfo.ioDirID;
+        st = smb_stats();
+        if (st != NULL)
+            line("volume smb : Fichier-150 id %ld puis %ld, evictions %lu, noeuds oublies %lu, "
+                 "collisions %lu, valences differees %lu", id_before, id_after,
+                 (unsigned long)st->evictions, (unsigned long)st->evicted,
+                 (unsigned long)st->id_collisions, (unsigned long)st->lazy_valences);
+        check(e1 == noErr && e3 == noErr && id_after == id_before,
+              "volume smb : ID stable apres eviction et relecture", e1);
+    }
+
     /* Démontage : refusé fichier ouvert, puis accepté ; le volume sort de la
      * VCB queue, et l'uninstall des essais M1 peut ensuite retirer le drive. */
     err = open_path(vref, "temoin:Lisez-moi.txt", 0, fsRdPerm, &ref);
@@ -1873,12 +1910,22 @@ static void smb_volume_probes(void)
     check(err == noErr && n == fBsyErr, "volume smb : demontage refuse fichier ouvert", (OSErr)n);
     if (err == noErr)
         FSClose(ref);
-    memset(&hpb, 0, sizeof(hpb));
-    hpb.ioParam.ioVRefNum = vref;
-    err = PBUnmountVol((ParmBlkPtr)&hpb);
-    memset(&hpb, 0, sizeof(hpb));
-    hpb.volumeParam.ioVRefNum = vref;
-    check(err == noErr && PBHGetVInfoSync(&hpb) == nsvErr, "volume smb : demontage", err);
+    {
+        const MambaSmbStats *st = smb_stats();
+        unsigned long before = st != NULL ? st->arena_used : 0;
+
+        memset(&hpb, 0, sizeof(hpb));
+        hpb.ioParam.ioVRefNum = vref;
+        err = PBUnmountVol((ParmBlkPtr)&hpb);
+        memset(&hpb, 0, sizeof(hpb));
+        hpb.volumeParam.ioVRefNum = vref;
+        check(err == noErr && PBHGetVInfoSync(&hpb) == nsvErr, "volume smb : demontage", err);
+        st = smb_stats();
+        if (st != NULL)
+            line("volume smb : arene occupee %lu avant demontage, %lu apres", before,
+                 (unsigned long)st->arena_used);
+        check(st != NULL && st->arena_used < before, "volume smb : demontage rend l'arene", err);
+    }
 }
 
 /* Connexion du client SMB résident (MambaTrace) par Control kMambaCsConnect

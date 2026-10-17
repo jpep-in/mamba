@@ -11,12 +11,13 @@ COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 
 # Fichiers témoins déterministes : le cksum attendu se recalcule sur l'hôte avec
 # la même commande (voir README.md).
-RUN mkdir -p /srv/temoin/Dossier-200 \
+RUN mkdir -p /srv/temoin/Dossier-200 /srv/temoin/Dossier-400 \
  && yes "Mamba temoin 0123456789abcdef" | head -c 65536 > /srv/temoin/temoin-64k.txt \
  && printf 'Fichier temoin Mamba.\r' > /srv/temoin/Lisez-moi.txt \
  && printf 'Fichier avec ressources.\r' > /srv/temoin/Avec-ressources \
  && printf 'SIT!' > /srv/temoin/Archive.sit && printf '\377\330\377' > /srv/temoin/PHOTO.JPG \
  && for i in $(seq 1 200); do printf 'Fichier %03d\r' "$i" > "/srv/temoin/Dossier-200/Fichier-$i.txt"; done \
+ && for i in $(seq 1 400); do printf 'Element %03d\r' "$i" > "/srv/temoin/Dossier-400/Element-$i.txt"; done \
  && adduser -D -H -s /sbin/nologin mamba
 
 EXPOSE 445

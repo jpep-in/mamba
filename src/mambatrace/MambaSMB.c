@@ -199,6 +199,9 @@ enum {
 
 typedef struct SmbNode {
     int32_t id, parent;
+    uint64_t fileid;                   /* FileId du serveur, 0 s'il n'en donne pas */
+    uint32_t used;                     /* dossier : dernier usage (gClock) */
+    int16_t hnext;                     /* chaîne de l'index par ID : emplacement + 1 */
     uint8_t dir, listed;
     unsigned char name[33];            /* Pascal, MacRoman, suivi d'un 0 */
     char *uname;                       /* nom UTF-8 côté serveur s'il diffère,
@@ -227,7 +230,14 @@ enum {
 
 
 static SmbNode gNodes[kSmbMaxNodes];
-static int32_t gNextID = 16;
+/* IDs Mac : dérivés du FileId du serveur (stables d'un listage à l'autre,
+ * donc après une éviction), entre kFirstID et kFallbackID ; sinon, en cas
+ * d'absence ou de collision, numérotés à partir de kFallbackID. */
+enum { kFirstID = 16, kBuckets = 256 };
+#define kFallbackID 0x40000000L
+static int32_t gNextID = kFallbackID;
+static int16_t gBucket[kBuckets];      /* index par ID : emplacement + 1 */
+static uint32_t gClock;                /* horloge d'usage des dossiers */
 static VCB gSmbVCB;
 static int gSmbMounted;
 static struct {
@@ -263,6 +273,7 @@ const MambaSmbStats *mamba_smb_stats(void)
     }
     gStats.arena_peak = (uint32_t)as->peak;
     gStats.arena_size = (uint32_t)as->size;
+    gStats.arena_used = (uint32_t)as->used;
     gStats.aapl = gAapl;
     return &gStats;
 }
@@ -304,12 +315,63 @@ static int utf8_to_macroman(const char *u, unsigned char *out, int max)
 
 static SmbNode *node_by_id(int32_t id)
 {
-    int i;
+    int16_t k;
 
-    for (i = 0; i < kSmbMaxNodes; i++)
-        if (gNodes[i].id == id && id != 0)
-            return &gNodes[i];
+    if (id == 0)
+        return NULL;
+    for (k = gBucket[id & (kBuckets - 1)]; k != 0; k = gNodes[k - 1].hnext)
+        if (gNodes[k - 1].id == id)
+            return &gNodes[k - 1];
     return NULL;
+}
+
+/* Donne son ID à un nœud et l'inscrit dans l'index. */
+static void node_set_id(SmbNode *n, int32_t id)
+{
+    int16_t *b = &gBucket[id & (kBuckets - 1)];
+
+    n->id = id;
+    n->hnext = *b;
+    *b = (int16_t)(n - gNodes + 1);
+}
+
+static void node_unindex(SmbNode *n)
+{
+    int16_t *k = &gBucket[n->id & (kBuckets - 1)], self = (int16_t)(n - gNodes + 1);
+
+    while (*k != 0 && *k != self)
+        k = &gNodes[*k - 1].hnext;
+    if (*k == self)
+        *k = n->hnext;
+}
+
+/* ID stable : d'après le FileId de 64 bits s'il est non nul ; sinon d'après
+ * le dossier parent et le nom côté serveur (FNV-1a 32 bits). Samba vfs_fruit
+ * rend des FileId nuls à un client AAPL (constaté avec Samba 4.19 ;
+ * vraisemblablement fruit:zero_file_id). Repli numéroté en cas de collision. */
+static int32_t id_for(uint64_t fileid, int32_t parent, const char *uname)
+{
+    int32_t id;
+
+    if (fileid != 0) {
+        id = (int32_t)((uint32_t)fileid ^ (uint32_t)(fileid >> 32)) & 0x3FFFFFFF;
+    } else {
+        uint32_t h = 2166136261UL;
+        int k;
+
+        for (k = 0; k < 4; k++)
+            h = (h ^ (uint8_t)((uint32_t)parent >> (8 * k))) * 16777619UL;
+        while (*uname != 0)
+            h = (h ^ (uint8_t)*uname++) * 16777619UL;
+        id = (int32_t)(h & 0x3FFFFFFF);
+    }
+    if (id < kFirstID)
+        id += kFirstID;
+    if (node_by_id(id) != NULL) {                           /* collision */
+        gStats.id_collisions++;
+        return gNextID++;
+    }
+    return id;
 }
 
 /* Curseur d'énumération de child_at : le Finder demande les index 1, 2, …
@@ -340,6 +402,8 @@ static SmbNode *node_new(void)
 
 static void node_free(SmbNode *n)
 {
+    if (n->id != 0)
+        node_unindex(n);
     free(n->uname);
     memset(n, 0, sizeof(*n));
     gCursor.dir = 0;
@@ -391,6 +455,7 @@ typedef struct ListCtx {
     int more;                          /* réponse avec des entrées */
     int aapl_asked;                    /* contexte AAPL joint au CREATE */
     uint16_t count;                    /* entrées retenues, pour le rang */
+    int relist;                        /* le dossier a gardé des enfants */
 } ListCtx;
 
 /*
@@ -471,30 +536,104 @@ typedef struct ListEntry {
     uint32_t attributes;
     uint64_t size;
     uint32_t mtime;                    /* secondes depuis 1970 */
+    uint64_t fileid;
     const uint8_t *aapl;               /* 24 octets AAPL (rsize, Finder Info), ou NULL */
 } ListEntry;
+
+static int16_t open_refnum(int32_t id);
+
+/* Enfant gardé lors d'une relecture (dossier, fichier ouvert, ou tout
+ * enfant si l'éviction n'a rien retiré) : même FileId, ou même nom côté
+ * serveur si le serveur n'en donne pas. */
+static SmbNode *kept_child(int32_t dir, const ListEntry *fs)
+{
+    int i;
+
+    for (i = 0; i < kSmbMaxNodes; i++) {
+        SmbNode *n = &gNodes[i];
+
+        if (n->id == 0 || n->parent != dir || n->id == kSmbDesktopID)
+            continue;
+        if (fs->fileid != 0 ? n->fileid == fs->fileid : strcmp(node_uname(n), fs->name) == 0)
+            return n;
+    }
+    return NULL;
+}
+
+/*
+ * Éviction : la table de nœuds sert tout le volume. Quand elle est pleine,
+ * les fichiers du dossier listé le moins récemment utilisé sont oubliés ; le
+ * dossier sera relu à la demande. Jamais évincés : les dossiers (leurs dirID
+ * sont dans les WDCB, les fenêtres du Finder, Standard File), les fichiers
+ * ouverts (FCB), le Desktop, et les enfants du dossier en cours de listage.
+ * Les IDs, dérivés du FileId, restent les mêmes après relecture. Rend le
+ * nombre de nœuds libérés.
+ */
+static int evict(const SmbNode *keep)
+{
+    int tries, i, freed = 0;
+
+    for (tries = 0; tries < 4 && freed == 0; tries++) {
+        SmbNode *victim = NULL;
+
+        for (i = 0; i < kSmbMaxNodes; i++) {
+            SmbNode *d = &gNodes[i];
+
+            if (d->id != 0 && d->dir && d->listed && d != keep &&
+                (victim == NULL || d->used < victim->used))
+                victim = d;
+        }
+        if (victim == NULL)
+            break;
+        for (i = 0; i < kSmbMaxNodes; i++) {
+            SmbNode *n = &gNodes[i];
+
+            if (n->id != 0 && n->parent == victim->id && !n->dir && n->id != kSmbDesktopID &&
+                open_refnum(n->id) == 0) {
+                node_free(n);
+                freed++;
+            }
+        }
+        if (freed > 0)
+            victim->listed = 0;                             /* à relire */
+        else
+            victim->used = gClock;                          /* rien à prendre ici */
+    }
+    if (freed > 0) {
+        gStats.evictions++;
+        gStats.evicted += (uint32_t)freed;
+    }
+    return freed;
+}
 
 /* Ajoute une entrée au dossier c->d ; 0 si la table ou l'arène est pleine. */
 static int list_add(ListCtx *c, const ListEntry *fs)
 {
-    SmbNode *n;
+    SmbNode *n = NULL;
 
     if (strcmp(fs->name, ".") == 0 || strcmp(fs->name, "..") == 0)
         return 1;
-    if ((n = node_new()) == NULL)
-        return 0;
-    if (!utf8_to_macroman(fs->name, n->name, 31)) {
-        gStats.skipped++;
-        return 1;                                           /* nœud resté libre */
-    }
-    n->name[n->name[0] + 1] = 0;
-    if (strcmp(fs->name, (const char *)n->name + 1) != 0) {
-        if ((n->uname = malloc(strlen(fs->name) + 1)) == NULL)
+    if (c->relist)
+        n = kept_child(c->d->id, fs);
+    if (n == NULL) {
+        if ((n = node_new()) == NULL && evict(c->d) > 0)
+            n = node_new();
+        if (n == NULL)
             return 0;
-        strcpy(n->uname, fs->name);
+        if (!utf8_to_macroman(fs->name, n->name, 31)) {
+            gStats.skipped++;
+            return 1;                                       /* nœud resté libre */
+        }
+        n->name[n->name[0] + 1] = 0;
+        if (strcmp(fs->name, (const char *)n->name + 1) != 0) {
+            if ((n->uname = malloc(strlen(fs->name) + 1)) == NULL)
+                return 0;
+            strcpy(n->uname, fs->name);
+        }
+        n->fileid = fs->fileid;
+        node_set_id(n, id_for(fs->fileid, c->d->id, fs->name));
+        n->parent = c->d->id;
     }
-    n->id = gNextID++;
-    n->parent = c->d->id;
     n->rank = c->count++;
     n->dir = (fs->attributes & SMB2_FILE_ATTRIBUTE_DIRECTORY) != 0;
     n->size = fs->size > 0x7FFFFFFFUL ? 0x7FFFFFFFUL : (uint32_t)fs->size;
@@ -538,6 +677,7 @@ static int decode_both(const uint8_t *e, uint32_t room, ListEntry *out, uint32_t
     out->attributes = le32(e + 56);
     out->size = le64(e + 40);
     out->mtime = unix_time(le64(e + 24));
+    out->fileid = le64(e + 96);
     out->aapl = e[68] == 24 ? e + 70 : NULL;                /* nom court AAPL */
     out->name = smb2_utf16_to_utf8((const uint16_t *)(const void *)(e + 104), nlen / 2);
     return 1;
@@ -583,6 +723,7 @@ static void list_query_cb(struct smb2_context *smb2, int status, void *data, voi
                 le.attributes = fs.file_attributes;
                 le.size = fs.end_of_file;
                 le.mtime = (uint32_t)fs.last_write_time.tv_sec;
+                le.fileid = fs.file_id;
             }
             if (le.name == NULL) {                          /* arène pleine */
                 c->full = 1;
@@ -626,11 +767,14 @@ static int list_dir(SmbNode *d)
     struct smb2_close_request cl;
     int st, i;
 
+    d->used = ++gClock;
     if (d->listed)
         return 0;
     path_of(d, path, sizeof(path));
     memset(&c, 0, sizeof(c));
     c.d = d;
+    for (i = 0; i < kSmbMaxNodes && !c.relist; i++)
+        c.relist = gNodes[i].id != 0 && gNodes[i].parent == d->id && gNodes[i].id != kSmbDesktopID;
     memset(&cr, 0, sizeof(cr));
     cr.requested_oplock_level = SMB2_OPLOCK_LEVEL_NONE;
     cr.impersonation_level = SMB2_IMPERSONATION_IMPERSONATION;
@@ -662,11 +806,17 @@ static int list_dir(SmbNode *d)
     memcpy(cl.file_id, c.fid, SMB2_FD_SIZE);
     list_send(&c, smb2_cmd_close_async(gSmb, &cl, smb_cb, &c.w), 10 * 60L);
     if (st != 0 || c.full) {
+        /* Liste partielle retirée, plutôt qu'une valence fausse ; les
+         * dossiers et fichiers ouverts restent, pour leurs IDs. */
         if (c.full)
             gStats.overflows++;
-        for (i = 0; i < kSmbMaxNodes; i++)
-            if (gNodes[i].id != 0 && gNodes[i].parent == d->id)
-                node_free(&gNodes[i]);
+        for (i = 0; i < kSmbMaxNodes; i++) {
+            SmbNode *n = &gNodes[i];
+
+            if (n->id != 0 && n->parent == d->id && !n->dir && n->id != kSmbDesktopID &&
+                open_refnum(n->id) == 0)
+                node_free(n);
+        }
         return c.full ? memFullErr : st;
     }
     d->listed = 1;
@@ -1072,9 +1222,17 @@ static void fill_file(char *pb, SmbNode *n, int catalog)
     }
 }
 
-static void fill_dir(char *pb, SmbNode *n)
+/* Valence : SMB ne la donne pas sans lister le dossier. Désigné
+ * directement (index 0, ou par dirID), le dossier est listé ; rencontré
+ * dans l'énumération de son parent (enumerated), un dossier jamais lu rend
+ * 0, sans requête : sinon, ouvrir un dossier lirait en entier chacun de ses
+ * sous-dossiers. */
+static void fill_dir(char *pb, SmbNode *n, int enumerated)
 {
-    list_dir(n);
+    if (!enumerated || n->listed)
+        list_dir(n);
+    else
+        gStats.lazy_valences++;
     pb[30] = 0x10;
     pb[31] = 0;
     /* DInfo : frRect, frFlags, frLocation, frView. */
@@ -1115,7 +1273,7 @@ static short get_cat_info(char *pb)
         return err;
     }
     if (n->dir)
-        fill_dir(pb, n);
+        fill_dir(pb, n, index > 0);
     else
         fill_file(pb, n, 1);
     if (index != 0)
@@ -1345,6 +1503,22 @@ static short close_file(char *f, int16_t refnum)
     return noErr;
 }
 
+/* Démontage : table des nœuds vidée, noms UTF-8 et tampon de lecture
+ * anticipée rendus à l'arène. La table elle-même est dans le BSS de l'INIT
+ * et l'arène dans le system heap : rien n'est rendu au Memory Manager ici. */
+static void smb_forget(void)
+{
+    int i;
+
+    for (i = 0; i < kSmbMaxNodes; i++)
+        node_free(&gNodes[i]);
+    memset(gBucket, 0, sizeof(gBucket));
+    gFreeHint = 0;
+    gCursor.dir = 0;
+    free(gCache.buf);
+    memset(&gCache, 0, sizeof(gCache));
+}
+
 static short smb_mount(void)
 {
     SmbNode *root, *desk;
@@ -1354,21 +1528,16 @@ static short smb_mount(void)
         return nsvErr;
     if (gSmbMounted)
         return noErr;
-    {
-        int i;
-
-        for (i = 0; i < kSmbMaxNodes; i++)
-            node_free(&gNodes[i]);
-    }
+    smb_forget();
     root = node_new();
-    root->id = kSmbRootID;
+    node_set_id(root, kSmbRootID);
     root->parent = 1;
     root->dir = 1;
     if (!utf8_to_macroman(gShare, vname, 27))
         memcpy(vname, "\pSMB", 4);
     memcpy(root->name, vname, (size_t)vname[0] + 1);
     desk = node_new();
-    desk->id = kSmbDesktopID;
+    node_set_id(desk, kSmbDesktopID);
     desk->parent = kSmbRootID;
     memcpy(desk->name, "\pDesktop", 9);                     /* avec le 0 final */
     if (list_dir(root) != 0)
@@ -1504,6 +1673,7 @@ static long serve_body(void *arg)
             return fBsyErr;
         Dequeue((QElemPtr)&gSmbVCB, (QHdrPtr)kVCBQHdr);
         gSmbMounted = 0;
+        smb_forget();
         return noErr;
     case 0x03: case 0x08: case 0x09: case 0x0B: case 0x0D:
     case 0x10: case 0x12: case 0x41: case 0x42: case 0x43:
