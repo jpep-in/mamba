@@ -33,7 +33,7 @@ print(f"ancien hook {old_hook & 0xFFFFFFFF:08X} ; drive {drive} ; driver {driver
       f"montage au démarrage {boot_mount} ; {count} entrées, {lost} perdues ; "
       f"{deferred} CmdDone différés, {released} hors file, {queued} remis en FSQueue ; "
       f"client SMB réservé {smb_ready} ; volume en mémoire {memory_volume} ; "
-      f"arène ${arena & 0xFFFFFF:06X}, nœuds ${nodes & 0xFFFFFF:06X}, blocs ${next_ & 0xFFFFFF:06X}")
+      f"arena ${arena & 0xFFFFFF:06X}, nœuds ${nodes & 0xFFFFFF:06X}, blocs ${next_ & 0xFFFFFF:06X}")
 MAX = capacity or 400                           # kMambaTraceMax de l'extension
 for i in range(min(count, (len(data) - HEADER.size) // ENTRY.size)):
     k = ((lost & 0xFFFF) + i) % MAX             # la plus ancienne entrée gardée d'abord

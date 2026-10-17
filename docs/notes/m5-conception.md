@@ -24,14 +24,14 @@ libsmb2 alloue beaucoup : de 225 à 643 allocations par session, avec des pics d
 **C. Pompage synchrone dans le hook, puis B pour l'asynchrone.**
 - Pour une requête synchrone, le hook (niveau application, File Manager occupé) fait tourner libsmb2 et MacTCP jusqu'à la réponse, avec un délai borné, puis rend le résultat comme aujourd'hui.
 - Les routines de fin de MacTCP continuent de tourner pendant ce temps : la boucle ne fait que constater leur état.
-- libsmb2 alloue dans une **arène privée**, prise au démarrage dans le system heap, sans appel au Memory Manager pendant la requête.
+- libsmb2 alloue dans une **arena privée**, prise au démarrage dans le system heap, sans appel au Memory Manager pendant la requête.
 - Les autres volumes attendent pendant ce temps, comme pour toute requête synchrone d'un volume lent.
 - Les requêtes asynchrones sont d'abord servies de la même façon, avec un CmdDone immédiat, puis passent à B.
 
 ## Proposition
 
 Commencer par **C**, parce qu'elle donne vite un volume réel et que ses briques servent aussi à B. Les trois serviront de toute façon :
-- l'arène, sans Memory Manager ;
+- l'arena, sans Memory Manager ;
 - libsmb2 liée dans l'INIT ;
 - la connexion portée par le driver `.Mamba`.
 
@@ -39,13 +39,13 @@ La connexion au partage est d'abord demandée par une application : un `Control`
 
 ## Expériences
 
-- **E1, arène.** Allocateur à premier ajustement avec fusion des blocs libres, sur un bloc fixe. Tests purs sur l'hôte : motifs d'allocation, fusion, échec propre quand l'arène est pleine. Puis la session MambaTest entièrement dans l'arène : pic, fragmentation, nombre d'échecs.
-  - **Résultat, 17 octobre 2026.** Tests sur l'hôte réussis (`tests/hote/run.sh`, sous AddressSanitizer et UBSan). Dans MambaTest, `malloc`, `free`, `realloc`, `calloc` et les variantes `_r` de newlib sont détournés vers l'arène ([MambaMalloc.c](../../src/mactcp/MambaMalloc.c)) ; la carte de liaison confirme que ce `malloc` est retenu.
-  - Session complète (NTLMSSP, énumération, lecture de 64 Ko) dans une arène de 256 Ko : 136 allocations, 136 libérations, aucun échec, pic de **19 160 octets**, arène cohérente et vide à la fin.
+- **E1, arena.** Allocateur à premier ajustement avec fusion des blocs libres, sur un bloc fixe. Tests purs sur l'hôte : motifs d'allocation, fusion, échec propre quand l'arena est pleine. Puis la session MambaTest entièrement dans l'arena : pic, fragmentation, nombre d'échecs.
+  - **Résultat, 17 octobre 2026.** Tests sur l'hôte réussis (`tests/hote/run.sh`, sous AddressSanitizer et UBSan). Dans MambaTest, `malloc`, `free`, `realloc`, `calloc` et les variantes `_r` de newlib sont détournés vers l'arena ([MambaMalloc.c](../../src/mactcp/MambaMalloc.c)) ; la carte de liaison confirme que ce `malloc` est retenu.
+  - Session complète (NTLMSSP, énumération, lecture de 64 Ko) dans une arena de 256 Ko : 136 allocations, 136 libérations, aucun échec, pic de **19 160 octets**, arena cohérente et vide à la fin.
   - Les sockets (environ 13 Ko chacune) et le tampon de flux MacTCP (32 Ko) sont encore pris par `NewPtr` : à réserver au démarrage dans le code résident.
-- **E2, résident.** libsmb2, MambaNet, l'adaptateur et l'arène liés dans MambaTrace. Mesurer la taille du code et du BSS, le `sysz` nécessaire, et le system heap restant sur un Plus de 4 Mo.
-  - **Résultat, 17 octobre 2026.** libsmb2, MambaNet, l'adaptateur et l'arène sont liés dans MambaTrace ([MambaSMB.c](../../src/mambatrace/MambaSMB.c)).
-    - L'extension passe à 124 Ko de code, 34 Ko de données et 23 Ko de BSS. Le `sysz` est porté à 448 Ko : arènes du volume (64 Ko) et de libsmb2 (128 Ko), pile privée (32 Ko). Sur le Plus de 4 Mo, il reste 38 Ko libres dans le system heap.
+- **E2, résident.** libsmb2, MambaNet, l'adaptateur et l'arena liés dans MambaTrace. Mesurer la taille du code et du BSS, le `sysz` nécessaire, et le system heap restant sur un Plus de 4 Mo.
+  - **Résultat, 17 octobre 2026.** libsmb2, MambaNet, l'adaptateur et l'arena sont liés dans MambaTrace ([MambaSMB.c](../../src/mambatrace/MambaSMB.c)).
+    - L'extension passe à 124 Ko de code, 34 Ko de données et 23 Ko de BSS. Le `sysz` est porté à 448 Ko : arenas du volume (64 Ko) et de libsmb2 (128 Ko), pile privée (32 Ko). Sur le Plus de 4 Mo, il reste 38 Ko libres dans le system heap.
     - Le `Control` 129 du driver `.Mamba`, appelé par MambaTest, connecte l'extension au partage témoin (NTLMSSP) en 840 ticks, sur la pile privée ; le mot de passe est effacé de la structure.
     - **Piège constaté** : sur la pile privée, logée dans le system heap, le « stack sniffer » de la VBL (`VerticalRetraceMgr.a`) arrête le Mac sur « stack collision with heap » (`dsStknHeap`), car la pile est sous `ApplZone->bkLim`. Comme le SCSI Manager 4.3 d'Apple, on garde `StkLowPt` et on le met à zéro le temps du travail sur la pile privée.
 - **E3, volume SMB.** Second volume, servi par SMB : énumération de la racine, `Open` et `Read` de `temoin-64k.txt` par MambaTest, puis affichage et ouverture par le Finder. Mesurer la plus longue attente dans le hook et la pile utilisée.
@@ -58,8 +58,8 @@ La connexion au partage est d'abord demandée par une application : un `Control`
   - **Nœuds** :
     - une table de 512 nœuds, dossiers listés à la demande par `smb2_opendir` ;
     - noms UTF-8 vers MacRoman (ASCII et Latin-1). Un nom avec `:` ou de plus de 31 octets est écarté et compté, pas tronqué ;
-    - le nom UTF-8 n'est gardé, dans l'arène, que s'il diffère du nom MacRoman ;
-    - table ou arène pleine : la liste partielle est retirée et le dossier rend `memFullErr`, plutôt qu'une valence fausse ;
+    - le nom UTF-8 n'est gardé, dans l'arena, que s'il diffère du nom MacRoman ;
+    - table ou arena pleine : la liste partielle est retirée et le dossier rend `memFullErr`, plutôt qu'une valence fausse ;
     - type et créateur d'après l'extension (`.txt` → `TEXT`/`ttxt`), en attendant `AFP_AfpInfo` ;
     - le fichier `Desktop` exigé par le Finder sur un volume verrouillé est synthétisé.
   - **MambaTest** (`scripts/banc-reseau.sh`) : 74 contrôles sur 74, sur Plus comme sur SE/30. On y vérifie :
@@ -85,11 +85,11 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     | Pile privée touchée (sur 32 Ko) | 5 676 o | 5 756 o |
     | Plus longue requête dans le hook | 1 122 ticks | 568 ticks |
     | Lecture de 64 Ko par `FSRead` | 4 180 ticks | 1 926 ticks |
-    | Pic de l'arène de libsmb2 (sur 128 Ko) | 110 972 o | 110 972 o |
+    | Pic de l'arena de libsmb2 (sur 128 Ko) | 110 972 o | 110 972 o |
 
     Les durées sont celles de Snow, faussées par son NAT ([libsmb2 sur MacTCP](libsmb2-mactcp.md#durées--ce-que-snow-fausse)) ; elles ne valent que pour comparer. La plus longue requête est le listage de `Dossier-200`. La lecture par `FSRead` coûte une requête SMB par bloc de 4 Ko (lecture anticipée ajoutée en E3 bis).
   - **Limites constatées** :
-    - **arène** : le pic vient du listage de 200 entrées, que libsmb2 garde entier en mémoire jusqu'à `smb2_closedir` (réglé par E3 bis ci-dessous) ;
+    - **arena** : le pic vient du listage de 200 entrées, que libsmb2 garde entier en mémoire jusqu'à `smb2_closedir` (réglé par E3 bis ci-dessous) ;
     - **CmdDone différé** : le contrôle « remise en FSQueue » dépend de l'instant du réveil de la VBL task par rapport aux appels de MambaTest. Il a échoué une fois sur cinq passages, une fois MacTCP actif ;
     - **pas encore faits** : WDCB de sous-dossier (`OpenWD` hors racine rend `dirNFErr`), resource forks, Finder Info serveur, perte réseau, déconnexion au démontage. Une taille de plus de 2 Go est encore ramenée à `$7FFFFFFF` ;
     - la capacité affichée (32 Mo) vient de valeurs fixes du VCB, pas du serveur.
@@ -101,17 +101,17 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - Avant, `smb2_opendir` demandait des réponses de 64 Ko (`DEFAULT_OUTPUT_BUFFER_LENGTH`) et gardait toute la liste jusqu'à `smb2_closedir`.
     - Les entrées arrivent maintenant dans l'ordre du serveur : `smb2_opendir` les inversait, en ajoutant chacune en tête de liste. Les positions dans le Finder changent donc (`Dossier-200` en deuxième).
   - **Lecture anticipée** :
-    - un tampon de 16 Ko, pris dans l'arène au premier usage, partagé par les fichiers ouverts et invalidé à leur fermeture ;
+    - un tampon de 16 Ko, pris dans l'arena au premier usage, partagé par les fichiers ouverts et invalidé à leur fermeture ;
     - une lecture plus courte le remplit depuis sa position ; une plus longue va directement dans le buffer de l'appelant.
 
     | | Plus avant | Plus après | SE/30 avant | SE/30 après |
     | --- | ---: | ---: | ---: | ---: |
     | Lecture de 64 Ko par `FSRead` de 4 Ko (ticks) | 4 180 | 1 483 | 1 926 | 896 |
     | Requêtes SMB de toute la série | 19 | 14 | 19 | 14 |
-    | Pic de l'arène de libsmb2 (octets) | 110 972 | 72 572 | 110 972 | 72 572 |
+    | Pic de l'arena de libsmb2 (octets) | 110 972 | 72 572 | 110 972 | 72 572 |
     | Plus longue requête dans le hook (ticks) | 1 122 | 1 303 | 568 | 810 |
 
-  - **Pic de l'arène.** Juste après la connexion, qui comprend le listage de la racine au montage, il est déjà de 64 580 octets. Le flux MacTCP (tampon de 32 Ko) et les tampons de la socket en font l'essentiel. Le listage de `Dossier-200` n'ajoute plus qu'environ 8 Ko : un dossier plus grand est désormais borné par la table de 512 nœuds, et non plus par l'arène.
+  - **Pic de l'arena.** Juste après la connexion, qui comprend le listage de la racine au montage, il est déjà de 64 580 octets. Le flux MacTCP (tampon de 32 Ko) et les tampons de la socket en font l'essentiel. Le listage de `Dossier-200` n'ajoute plus qu'environ 8 Ko : un dossier plus grand est désormais borné par la table de 512 nœuds, et non plus par l'arena.
   - **Plus longue requête.** Elle reste le listage de `Dossier-200`, qui demande désormais deux réponses QUERY_DIRECTORY au lieu d'une ; les durées de Snow ne valent que pour comparer.
   - MambaTest passe toujours 74 contrôles sur 74, sur Plus et SE/30. Dans le vrai Finder, `Dossier-200` s'ouvre avec ses 200 éléments (double-clic en 120,128).
 - **E4, sous-dossiers et métadonnées Macintosh.** Même jour, même banc ; 80 contrôles sur 80, sur Plus et sur SE/30.
@@ -134,14 +134,14 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - le Finder qui ouvre un dossier interroge chaque fichier ;
     - les métadonnées sont donc lues par lots de 8 fichiers du même dossier, toutes les requêtes en vol ensemble.
     - Deux obstacles sont apparus, mesurés puis corrigés :
-      - **`SMB2_MAX_VECTORS`** : chaque `smb2_pdu` porte deux tableaux de 256 iovecs, environ 6 Ko sur 68000. Un lot épuisait l'arène, 127 Ko sur 128. Le correctif [0002](../../patches/libsmb2/0002-max-vectors-reglable.patch) le rend réglable, et CMake le fixe à 32. Une chaîne de Mamba en emploie une dizaine ; la boucle d'écriture de `socket.c` ne vérifie pas cette borne pour une requête composée.
+      - **`SMB2_MAX_VECTORS`** : chaque `smb2_pdu` porte deux tableaux de 256 iovecs, environ 6 Ko sur 68000. Un lot épuisait l'arena, 127 Ko sur 128. Le correctif [0002](../../patches/libsmb2/0002-max-vectors-reglable.patch) le rend réglable, et CMake le fixe à 32. Une chaîne de Mamba en emploie une dizaine ; la boucle d'écriture de `socket.c` ne vérifie pas cette borne pour une requête composée.
         - Pic après connexion : 65 → 51 Ko.
         - Pile privée utilisée : 5,3 → 2,3 Ko.
       - **Un `TCPSend` à la fois** : MacTCP envoie depuis le buffer de l'appelant et n'achève `TCPSend` qu'à l'acquittement. L'adaptateur n'acceptait donc qu'une requête par aller-retour. Il a maintenant un second tampon de 8 Ko, qui accumule pendant l'envoi en cours ([MambaSocket.c](../../src/mactcp/MambaSocket.c)).
     - La capture `--pcap` montre ensuite chaque lot parti en une seule rafale d'environ 5 Ko.
   - **Coût** :
     - sous Snow, environ 0,75 s réelle par lot, imputable au NAT : `Dossier-200` s'ouvre entre 300 et 418 s émulées, contre moins de 25 s sans métadonnées ;
-    - pic d'arène : 98 Ko sur 128 (connexion, deux tampons d'envoi, un lot).
+    - pic d'arena : 98 Ko sur 128 (connexion, deux tampons d'envoi, un lot).
     - **À faire** : l'extension AAPL `readdirattr` de macOS et `vfs_fruit` rendrait le Finder Info dans la réponse à QUERY_DIRECTORY, en une requête par dossier. libsmb2 ne la demande pas. Un serveur sans AAPL garderait les lots.
   - **Échecs passagers constatés** : une connexion libsmb2 de MambaTest refusée par le relais (ECONNREFUSED) juste après la fermeture de la précédente, une fois sur SE/30 ; et le contrôle de la remise en FSQueue, déjà noté. Les deux ont réussi au passage suivant.
   - Délai dépassé pendant un lot : le lot est abandonné, et aucun autre ne part tant que ses réponses ne sont pas arrivées. Les fichiers concernés gardent le type d'après l'extension.
@@ -171,7 +171,7 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - la taille de la resource fork (8 octets) ;
     - 16 octets de Finder Info compressé : type, créateur, flags, puis extended flags et date.
 
-    Il n'y a plus de requête par fichier. Un serveur sans AAPL garde les lots. Samba accepte : `readdirattr 1`, sur Plus et SE/30. Série MambaTest : **40 → 18 requêtes SMB**, pic d'arène **98 → 73 Ko**, plus longue requête 1 280 → 1 055 ticks.
+    Il n'y a plus de requête par fichier. Un serveur sans AAPL garde les lots. Samba accepte : `readdirattr 1`, sur Plus et SE/30. Série MambaTest : **40 → 18 requêtes SMB**, pic d'arena **98 → 73 Ko**, plus longue requête 1 280 → 1 055 ticks.
   - **Énumération linéaire.** `child_at` reprend après le dernier index servi (curseur invalidé à chaque changement de table), et `node_new` part d'un indice d'emplacement libre. L'énumération par index de 200 fichiers ne parcourt plus 200 fois la table de 512 nœuds.
   - **Positions d'icônes.** Le volume est verrouillé, donc le Finder ne peut pas écrire les positions qu'il calcule, et recommence à chaque ouverture. Mamba donne maintenant `fInited`, une grille de 6 colonnes au pas de 64 points d'après le rang dans le listage, une vue par icônes (`frView` $0100) et un rectangle de fenêtre.
 
@@ -202,23 +202,23 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - `fill_dir` listait donc chaque sous-dossier rencontré dans l'énumération de son parent : ouvrir la racine lisait `Dossier-200` et `Dossier-400` en entier, et provoquait deux évictions inutiles ;
     - désormais, un sous-dossier jamais lu rend une valence 0 dans l'énumération de son parent, et n'est listé que s'il est désigné directement ;
     - dans le vrai Finder, `Dossier-200` s'ouvre toujours avec ses 200 éléments.
-  - **Démontage** : la table est vidée, et les noms UTF-8 et le tampon de lecture anticipée reviennent à l'arène (71 → 55 Ko occupés). La table reste dans le BSS de l'INIT et l'arène dans le system heap, que System 6 ne rend pas aux applications. Libérer l'arène et les tampons MacTCP relève de la déconnexion, prochaine étape.
+  - **Démontage** : la table est vidée, et les noms UTF-8 et le tampon de lecture anticipée reviennent à l'arena (71 → 55 Ko occupés). La table reste dans le BSS de l'INIT et l'arena dans le system heap, que System 6 ne rend pas aux applications. Libérer l'arena et les tampons MacTCP relève de la déconnexion, prochaine étape.
   - **Fermeture d'une fenêtre du Finder** : le File Manager n'en sait rien, car l'énumération par index est sans état. Le LRU en tient lieu : un dossier qui n'est plus affiché n'est plus interrogé et vieillit.
   - **MambaTest**, avec le témoin `Dossier-400` ajouté au Samba :
     - 609 entrées pour 512 nœuds ;
     - un fichier ouvert de `Dossier-200` reste lisible pendant l'éviction ;
     - `Fichier-150.txt` garde son ID après relecture ;
-    - l'arène revient au démontage.
+    - l'arena revient au démontage.
 
     Série MambaTest : 2 évictions, 599 nœuds oubliés (4 et 1 199 avant les valences différées), 18 requêtes SMB au lieu de 30, plus longue requête 1 683 → 1 114 ticks (Plus).
   - **Mémoire** : le BSS de MambaTrace passe à 70 Ko ; la table vaut maintenant environ 47 Ko (nœuds d'environ 92 octets). Code et données font 186 Ko. La marge restante dans le `sysz` de 512 Ko est d'environ 30 Ko, à surveiller.
 
-- **E7, déconnexion, libération de l'arène et perte réseau.** Même jour, même banc.
+- **E7, déconnexion, libération de l'arena et perte réseau.** Même jour, même banc.
   - **Démontage = déconnexion** :
     - `UnmountVol` vide la table des nœuds, termine la session si elle vit encore (délai de 5 s) et détruit le contexte libsmb2, ce qui ferme la socket et rend le flux MacTCP.
-    - **L'arène (128 Ko) et la pile privée (32 Ko) reviennent ensuite au system heap.** Le hook ne doit pas appeler le Memory Manager : la libération se fait donc dans l'`accRun` du driver `.Mamba`, que `SystemTask` appelle en contexte application tant que `dNeedTime` ($2000 de `dCtlFlags`) est posé, c'est-à-dire seulement quand une libération attend.
-    - Le `Control` de connexion réserve de nouveau l'arène et la pile, en contexte application.
-    - Pour le code résident, `MambaMalloc` est compilé avec `MAMBA_ARENA_NO_LAZY` : sans arène, `malloc` rend NULL et n'appelle jamais `NewPtr`.
+    - **L'arena (128 Ko) et la pile privée (32 Ko) reviennent ensuite au system heap.** Le hook ne doit pas appeler le Memory Manager : la libération se fait donc dans l'`accRun` du driver `.Mamba`, que `SystemTask` appelle en contexte application tant que `dNeedTime` ($2000 de `dCtlFlags`) est posé, c'est-à-dire seulement quand une libération attend.
+    - Le `Control` de connexion réserve de nouveau l'arena et la pile, en contexte application.
+    - Pour le code résident, `MambaMalloc` est compilé avec `MAMBA_ARENA_NO_LAZY` : sans arena, `malloc` rend NULL et n'appelle jamais `NewPtr`.
   - **Dans le vrai Finder** : on glisse le volume à la corbeille, et le volume disparaît ; relancer MambaTest (mode connexion) le fait revenir.
     - **Piège constaté** : le Finder ferme le Desktop, appelle **`Eject`**, puis démonte. Nous répondions `paramErr` à `Eject`, et le Finder s'arrêtait là. `Eject` et `Offline` réussissent désormais sans rien faire, puisqu'il n'y a rien à éjecter sur un volume réseau.
     - Le driver accepte aussi `Control` `ejectCode` (7), et le drive se déclare « disque en place, non éjectable » (octet d'état 8, IM II-128). Ni l'un ni l'autre n'a suffi seul ; ils restent par cohérence.
@@ -231,11 +231,11 @@ La connexion au partage est d'abord demandée par une application : un `Control`
   - **Délai par requête** : ramené de 30 à 15 s (`kRequestTicks`), le temps pendant lequel un Mac attend une requête synchrone sans réponse.
   - **Banc** : `scripts/relais-tcp.py` écoute un port de contrôle (port SMB + 1). « c » coupe les connexions en cours (RST, serveur tombé) ; « m » les rend muettes (câble arraché).
   - **Résultats MambaTest** : 91 contrôles sur 91 sur Plus. Sur SE/30, tous les contrôles d'E7 passent, mais un échec passager différent est apparu à chacun des deux passages.
-    - Après le démontage, session fermée et arène rendue (« reserve 0 ») ; une nouvelle connexion la réserve de nouveau.
+    - Après le démontage, session fermée et arena rendue (« reserve 0 ») ; une nouvelle connexion la réserve de nouveau.
 
     | Perte simulée | Première ouverture | Suivante | Ensuite |
     | --- | --- | --- | --- |
-    | Coupure (RST) | `ioErr` en 54 ticks (Plus), 15 (SE/30) | `ioErr` en 0–1 tick | catalogue servi, démontage, arène rendue |
+    | Coupure (RST) | `ioErr` en 54 ticks (Plus), 15 (SE/30) | `ioErr` en 0–1 tick | catalogue servi, démontage, arena rendue |
     | Muet | `ioErr` après 901 ticks, le délai de 15 s (1 801 à 30 s) | `ioErr` en 0 tick | idem |
   - **Échec passager non expliqué** (deux fois sur SE/30, jamais sur Plus) : la connexion libsmb2 de MambaTest, ouverte juste après la NEGOTIATE faite à la main, échoue au bout d'environ 25 s (« Socket connect failed with 111 »), sans atteindre le relais. Une capture `--pcap` d'un passage réussi montre que MacTCP prend un nouveau port local à chaque connexion : l'hypothèse d'une réutilisation de port est écartée. Il reste un SYN sans réponse dans le NAT de Snow, non prouvé.
   - **Journal de MambaTrace** :
@@ -251,19 +251,19 @@ La connexion au partage est d'abord demandée par une application : un `Control`
   | --- | ---: | ---: | ---: |
   | Image réseau (MacTCP, DaynaPORT, AppleTalk), sans Mamba | 325 288 | 12 778 (11 824) | 3 477 506 |
   | Image réseau, avec Mamba, au démarrage | 833 192 | 27 170 (26 216) | 2 969 602 |
-  | Même session, après démontage et libération de l'arène | 833 192 | 188 854 (163 848) | inchangé |
+  | Même session, après démontage et libération de l'arena | 833 192 | 188 854 (163 848) | inchangé |
   | Même session, après une nouvelle connexion | 833 192 | 24 998 (24 608) | inchangé |
   | Image de base, sans Mamba | 165 794 | 15 974 (15 910) | — |
   | Image de base, avec Mamba | 669 516 | 26 190 (25 910) | — |
 
   - **Coût de Mamba** : le `sysz` agrandit le system heap d'environ 496 Ko, que **les applications perdent** (3,40 → 2,90 Mo libres). Le system heap garde ensuite environ 27 Ko libres d'un seul tenant, plus qu'avant Mamba : la marge du `sysz` couvre l'INIT et ses réservations.
-  - **Libération de l'arène** : elle rend environ 160 Ko au system heap, d'un seul tenant, mais **pas aux applications**. Sous System 6, le system heap ne rétrécit pas après le démarrage. Cette place ne sert qu'aux drivers, desk accessories et polices chargés ensuite, et à une nouvelle connexion de Mamba.
+  - **Libération de l'arena** : elle rend environ 160 Ko au system heap, d'un seul tenant, mais **pas aux applications**. Sous System 6, le system heap ne rétrécit pas après le démarrage. Cette place ne sert qu'aux drivers, desk accessories et polices chargés ensuite, et à une nouvelle connexion de Mamba.
   - **Après une nouvelle connexion**, il reste environ 2 Ko de moins qu'au démarrage : fragmentation, ou allocation de MacTCP pendant la session. Ce n'est pas expliqué, et à surveiller sur plusieurs cycles.
-  - **Répartition des 512 Ko** : code et données 186 Ko, BSS 70 Ko (dont la table des nœuds, environ 47 Ko), arène du volume en mémoire 64 Ko, arène libsmb2 128 Ko, pile privée 32 Ko.
+  - **Répartition des 512 Ko** : code et données 186 Ko, BSS 70 Ko (dont la table des nœuds, environ 47 Ko), arena du volume en mémoire 64 Ko, arena libsmb2 128 Ko, pile privée 32 Ko.
   - **Pistes pour un profil de production**, non faites :
-    - sans le volume en mémoire, qui ne sert qu'au diagnostic (environ 64 Ko d'arène, plus son code et sa table) ;
+    - sans le volume en mémoire, qui ne sert qu'au diagnostic (environ 64 Ko d'arena, plus son code et sa table) ;
     - une pile privée de 8 Ko (2,3 Ko utilisés) ;
-    - une arène ramenée près de son pic mesuré (73 Ko).
+    - une arena ramenée près de son pic mesuré (73 Ko).
     - Ordre de grandeur : un `sysz` d'environ 350 Ko, soit 150 Ko de plus pour les applications. À mesurer.
 - **E9, profil de production.** Même jour, même banc.
   - **Construction** : la cible CMake `Mamba` construit l'extension `Mamba.bin` depuis les mêmes sources, avec `MAMBA_PRODUCTION`. `MambaTrace` reste le profil de diagnostic.
@@ -271,7 +271,7 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - sans volume en mémoire : la constante `kMemoryVolume` vaut 0, et `--gc-sections` retire le code qui n'est plus appelé ;
     - journal de 32 entrées au lieu de 400, sa capacité étant désormais écrite dans l'en-tête ;
     - pile privée de 12 Ko ;
-    - arène libsmb2 de 112 Ko ;
+    - arena libsmb2 de 112 Ko ;
     - `sysz` de 360 Ko.
   - **Tailles** : code et données 172 Ko (contre 188), BSS 48 Ko (contre 69).
   - **Banc** : `MAMBA_INIT=build/retro68/Mamba.bin scripts/banc-reseau.sh` donne 40 contrôles sur 40 sur Plus et sur SE/30 ; les essais du volume en mémoire sont sautés.
@@ -281,11 +281,11 @@ La connexion au partage est d'abord demandée par une application : un `Control`
   | Sans Mamba | 325 288 | 12 778 (11 824) | 3 477 506 |
   | Diagnostic, `MambaTrace` | 833 192 | 27 170 (26 216) | 2 969 602 |
   | **Production, `Mamba`** | **679 046** | **12 778 (11 824)** | **3 123 744** |
-  | Production, après libération de l'arène | 679 046 | 137 598 (126 984) | inchangé |
+  | Production, après libération de l'arena | 679 046 | 137 598 (126 984) | inchangé |
 
   - **Coût pour les applications** : environ 346 Ko au lieu de 496 Ko, **soit 150 Ko de gagnés**.
   - Le system heap garde après démarrage exactement la place libre qu'il avait sans Mamba (12 778 octets) : le `sysz` couvre l'extension, sans plus. Sur SE/30 : 20 880 octets libres.
-  - **Mesures** : pile utilisée 2,2 Ko sur 12, arène au pic 73 Ko sur 112 (avec AAPL). Sans AAPL, le pic mesuré en E4 était de 98 Ko : la marge reste suffisante.
+  - **Mesures** : pile utilisée 2,2 Ko sur 12, arena au pic 73 Ko sur 112 (avec AAPL). Sans AAPL, le pic mesuré en E4 était de 98 Ko : la marge reste suffisante.
   - **Vrai Finder** avec `Mamba.bin` : seul « temoin » est sur le bureau, et `Dossier-200` s'ouvre avec ses 200 documents.
 
 **Critères pour passer à B** : si une requête synchrone tient le File Manager trop longtemps (attente de plusieurs secondes visible dans le Finder), ou si les appels asynchrones des applications choisies l'exigent.

@@ -89,7 +89,7 @@ int mamba_gethostname(char *buf, size_t size);
 /* Événements prêts sur une socket Mamba (sans attente) : base de poll et de
  * la boucle de service de l'appelant. */
 short mamba_socket_events(int fd, short events);
-/* Oublie les structures de socket, toutes fermées, avant que l'arène qui
+/* Oublie les structures de socket, toutes fermées, avant que l'arena qui
  * les contient soit rendue ; 0 si une socket est encore ouverte. */
 int mamba_socket_forget(void);
 

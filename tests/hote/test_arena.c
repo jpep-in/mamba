@@ -2,7 +2,7 @@
  * Copyright (C) 2026  Jonathan Pepin
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Tests sur l'hôte de l'arène (src/mactcp/MambaArena.c) : allocation,
+ * Tests sur l'hôte de l'arena (src/mactcp/MambaArena.c) : allocation,
  * alignement, fusion, réutilisation, échec propre, realloc et calloc, puis
  * un millier d'opérations pseudo-aléatoires vérifiées après chaque pas.
  * Usage : tests/hote/run.sh
@@ -47,7 +47,7 @@ int main(void)
     mamba_arena_free(c);
     CHECK(mamba_arena_check() == 0 && mamba_arena_stats()->used == 0, "tout libéré");
     CHECK(mamba_arena_stats()->largest_free >= 65536 - 64, "fusion complète");
-    CHECK(mamba_arena_alloc(70000) == NULL, "demande plus grande que l'arène");
+    CHECK(mamba_arena_alloc(70000) == NULL, "demande plus grande que l'arena");
     CHECK(mamba_arena_stats()->failures == 1, "échec compté");
     mamba_arena_free(mem + 3);                          /* pointeur étranger : ignoré */
     CHECK(mamba_arena_check() == 0, "pointeur étranger ignoré");
@@ -64,7 +64,7 @@ int main(void)
     mamba_arena_free(a);
     mamba_arena_free(b);
 
-    /* Remplissage jusqu'à l'échec, puis libération : l'arène redevient entière. */
+    /* Remplissage jusqu'à l'échec, puis libération : l'arena redevient entière. */
     for (k = 0; k < 64 && (p[k] = mamba_arena_alloc(1500)) != NULL; k++)
         ;
     CHECK(k > 30 && k < 64, "remplissage jusqu'à l'échec");
@@ -91,7 +91,7 @@ int main(void)
     for (k = 0; k < 64; k++)
         mamba_arena_free(p[k]);
     CHECK(mamba_arena_check() == 0 && mamba_arena_stats()->used == 0, "vidée à la fin");
-    printf("arène : %lu allocations, %lu libérations, %lu échecs, pic %lu octets\n",
+    printf("arena : %lu allocations, %lu libérations, %lu échecs, pic %lu octets\n",
            mamba_arena_stats()->allocs, mamba_arena_stats()->frees,
            mamba_arena_stats()->failures, (unsigned long)mamba_arena_stats()->peak);
     printf("%s\n", failures ? "ECHEC" : "OK");

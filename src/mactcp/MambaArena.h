@@ -2,7 +2,7 @@
  * Copyright (C) 2026  Jonathan Pepin
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Arène d'allocation de Mamba : un bloc fixe, découpé à la demande, sans
+ * Arena d'allocation de Mamba : un bloc fixe, découpé à la demande, sans
  * appel au Memory Manager après l'initialisation. Premier ajustement, blocs
  * libres fusionnés avec leurs voisins, alignement sur 4 octets. Code pur,
  * testé sur l'hôte (tests/hote/test_arena.c). Pas de verrou : l'appelant
@@ -33,7 +33,7 @@ void mamba_arena_free(void *p);
 void *mamba_arena_realloc(void *p, size_t n);
 void *mamba_arena_calloc(size_t count, size_t n);
 
-/* Parcourt l'arène, vérifie sa cohérence (0 si correcte) et met à jour
+/* Parcourt l'arena, vérifie sa cohérence (0 si correcte) et met à jour
  * largest_free. */
 int mamba_arena_check(void);
 const MambaArenaStats *mamba_arena_stats(void);

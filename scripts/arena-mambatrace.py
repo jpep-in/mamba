@@ -3,13 +3,13 @@
 """Reconstruit les forks du volume Mamba à partir de la mémoire du Mac émulé et
 vérifie les fichiers de ressources (en-tête et carte, IM I-128).
 
-Les adresses de l'arène, de la table des nœuds et du chaînage des blocs sont
+Les adresses de l'arena, de la table des nœuds et du chaînage des blocs sont
 dans l'en-tête du journal (scripts/journal-mambatrace.py) ; elles sont
 identiques d'un démarrage à l'autre du même banc. Vider ces zones avec
 snow-runner --dump :
-  --dump NŒUDS,1320  --dump BLOCS,100  --dump ARÈNE,10000
+  --dump NŒUDS,1320  --dump BLOCS,100  --dump ARENA,10000
 
-Usage : python3 -I scripts/arene-mambatrace.py noeuds.bin blocs.bin arene.bin [nom...]
+Usage : python3 -I scripts/arena-mambatrace.py noeuds.bin blocs.bin arena.bin [nom...]
 Disposition (MambaTrace.c, mesurée avec la toolchain) : MambaNode 102 octets,
 nom à 10, Finder Info à 42, dates à 74, forks à 82 (10 octets : eof, blocs,
 premier bloc, contenu).

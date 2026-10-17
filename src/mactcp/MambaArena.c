@@ -2,11 +2,11 @@
  * Copyright (C) 2026  Jonathan Pepin
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * Arène d'allocation de Mamba (voir MambaArena.h).
+ * Arena d'allocation de Mamba (voir MambaArena.h).
  *
  * Chaque bloc commence par un en-tête de 4 octets : taille totale du bloc
  * (en-tête compris, multiple de 4) et bit 0 à 1 si le bloc est alloué. Les
- * blocs se suivent sans trou jusqu'à la fin de l'arène. L'allocation
+ * blocs se suivent sans trou jusqu'à la fin de l'arena. L'allocation
  * parcourt les blocs depuis le début, fusionne au passage les blocs libres
  * consécutifs et découpe le premier assez grand.
  */

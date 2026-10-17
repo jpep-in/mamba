@@ -327,13 +327,13 @@ Limites : arborescence fixe compilée dans l'INIT ; « Where: » affiche « Mamb
 
 **Mise en œuvre** :
 - Le volume est déverrouillé. Les nœuds de départ restent fixes : fichiers verrouillés, dossiers ni renommés, ni déplacés, ni supprimés ; leurs Finder Info et dates restent modifiables, pour les positions d'icônes.
-- Les fichiers créés et la resource fork du Desktop vivent dans une arène de 64 Ko (128 blocs de 512 octets), allouée au démarrage dans le system heap (`sysz` porté à 128 Ko). Un fork est une chaîne de blocs ; la table compte 48 nœuds au plus.
+- Les fichiers créés et la resource fork du Desktop vivent dans une arena de 64 Ko (128 blocs de 512 octets), allouée au démarrage dans le system heap (`sysz` porté à 128 Ko). Un fork est une chaîne de blocs ; la table compte 48 nœuds au plus.
 - Opérations servies : `Create`, `DirCreate`, `Delete` (`fBsyErr` si le fichier est ouvert ou le dossier non vide), `Rename` (fichier, dossier, volume), `CatMove` (`badMovErr` dans la descendance), `SetFileInfo`, `SetCatInfo`, `SetFilLock`, `RstFilLock`, `Write`, `SetEOF`, `Allocate` et `SetVolInfo`.
 - Disque plein : ce qui tient est écrit et l'appel rend `dskFulErr`. Une table pleine rend `dirFulErr`. Rien n'est tronqué en silence.
 - Un `Write` async est différé comme un `Read`.
 
 **Défauts trouvés par le vrai Finder** :
-1. **Écriture qui réduisait le fork.** Le Finder fait un `Allocate` sur le Desktop (64 blocs pour 1 366 octets), puis le Resource Manager réécrit l'en-tête en début de fork. Le `Write` de MambaTrace ramenait alors l'allocation à l'EOF de cette écriture et libérait les blocs de la carte. Au redémarrage suivant, le Finder annonçait « The disk "Mamba" needs minor repairs ». Désormais, une écriture ne fait que grandir le fork. Le diagnostic a été fait en vidant l'arène et la table des nœuds ([scripts/arene-mambatrace.py](../../scripts/arene-mambatrace.py), adresses publiées dans l'en-tête du journal).
+1. **Écriture qui réduisait le fork.** Le Finder fait un `Allocate` sur le Desktop (64 blocs pour 1 366 octets), puis le Resource Manager réécrit l'en-tête en début de fork. Le `Write` de MambaTrace ramenait alors l'allocation à l'EOF de cette écriture et libérait les blocs de la carte. Au redémarrage suivant, le Finder annonçait « The disk "Mamba" needs minor repairs ». Désormais, une écriture ne fait que grandir le fork. Le diagnostic a été fait en vidant l'arena et la table des nœuds ([scripts/arena-mambatrace.py](../../scripts/arena-mambatrace.py), adresses publiées dans l'en-tête du journal).
 2. **`ioACUser`** non initialisé (voir plus haut).
 
 **Constaté le 16 octobre 2026** (Snow) :
@@ -354,7 +354,7 @@ Limites :
 - `FlushFile` et `FlushVol` n'ont rien à garantir ;
 - l'écriture partagée (`fsRdWrShPerm`) n'est accordée qu'en l'absence d'autre écrivain ;
 - ordre d'énumération de la table, et non de HFS ;
-- 64 Ko d'arène : le Finder en réserve à lui seul 32 Ko pour le Desktop ;
+- 64 Ko d'arena : le Finder en réserve à lui seul 32 Ko pour le Desktop ;
 - essais Finder sous 6.0.8 sur Plus seulement.
 
 ## Démontage depuis le Finder : `Eject` avant `UnmountVol`

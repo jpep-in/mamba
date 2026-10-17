@@ -74,7 +74,7 @@ static long on_private_stack(long (*fn)(void *), void *arg)
     return r;
 }
 
-/* Arène et pile privée : réservées au démarrage, rendues après la
+/* Arena et pile privée : réservées au démarrage, rendues après la
  * déconnexion (mamba_smb_idle), réservées de nouveau à la connexion
  * suivante. Toujours en contexte application : jamais depuis le hook. */
 static void *gArenaMem;
@@ -141,7 +141,7 @@ static int gLost;
  * au-delà, la connexion est déclarée perdue. 15 s laissent passer une
  * réponse de 16 Ko sur un lien lent (MacIP sur LocalTalk : quelques Ko/s). */
 #define kRequestTicks (15 * 60L)
-static int gReleaseWanted;           /* arène à rendre au prochain accRun */
+static int gReleaseWanted;           /* arena à rendre au prochain accRun */
 
 static int smb_pump(SmbWait *w, long ticks)
 {
@@ -249,7 +249,7 @@ typedef struct SmbNode {
     uint8_t dir, listed;
     unsigned char name[33];            /* Pascal, MacRoman, suivi d'un 0 */
     char *uname;                       /* nom UTF-8 côté serveur s'il diffère,
-                                          dans l'arène ; NULL sinon */
+                                          dans l'arena ; NULL sinon */
     uint32_t size, mtime;
     uint8_t meta;                      /* Finder Info et resource fork lus */
     uint8_t finfo[10];                 /* type, créateur, fdFlags (AFP_AfpInfo) */
@@ -490,14 +490,14 @@ static void path_of(const SmbNode *n, char *out, size_t max)
 /* Listage d'un dossier par l'API raw de libsmb2 : CREATE, QUERY_DIRECTORY
  * par réponses d'au plus kListChunk octets, décodées dans la table des nœuds
  * au fil de l'eau, puis CLOSE. smb2_opendir garderait toute la liste et
- * demande des réponses de 64 Ko : 108 Ko de pic d'arène pour 200 entrées. */
+ * demande des réponses de 64 Ko : 108 Ko de pic d'arena pour 200 entrées. */
 enum { kListChunk = 16384 };
 
 typedef struct ListCtx {
     SmbWait w;
     SmbNode *d;
     smb2_file_id fid;
-    int full;                          /* table des nœuds ou arène pleine */
+    int full;                          /* table des nœuds ou arena pleine */
     int more;                          /* réponse avec des entrées */
     int aapl_asked;                    /* contexte AAPL joint au CREATE */
     uint16_t count;                    /* entrées retenues, pour le rang */
@@ -652,7 +652,7 @@ static int evict(const SmbNode *keep)
     return freed;
 }
 
-/* Ajoute une entrée au dossier c->d ; 0 si la table ou l'arène est pleine. */
+/* Ajoute une entrée au dossier c->d ; 0 si la table ou l'arena est pleine. */
 static int list_add(ListCtx *c, const ListEntry *fs)
 {
     SmbNode *n = NULL;
@@ -771,7 +771,7 @@ static void list_query_cb(struct smb2_context *smb2, int status, void *data, voi
                 le.mtime = (uint32_t)fs.last_write_time.tv_sec;
                 le.fileid = fs.file_id;
             }
-            if (le.name == NULL) {                          /* arène pleine */
+            if (le.name == NULL) {                          /* arena pleine */
                 c->full = 1;
                 break;
             }
@@ -806,7 +806,7 @@ static int list_send(ListCtx *c, struct smb2_pdu *pdu, long ticks)
 
 /* Remplit les enfants d'un dossier une seule fois. Les noms non
  * représentables en MacRoman sont écartés et comptés (gStats.skipped) ; si
- * la table des nœuds ou l'arène est pleine, la liste partielle est retirée
+ * la table des nœuds ou l'arena est pleine, la liste partielle est retirée
  * et le dossier rend memFullErr, plutôt qu'une valence fausse. */
 static int list_dir(SmbNode *d)
 {
@@ -1446,7 +1446,7 @@ static int32_t position(const char *pb, const char *f)
 }
 
 /* Lecture anticipée : un seul tampon de kCacheSize octets, pris dans
- * l'arène au premier usage, partagé par les fichiers ouverts et rattaché au
+ * l'arena au premier usage, partagé par les fichiers ouverts et rattaché au
  * dernier refnum lu. Une lecture plus courte que le tampon le remplit depuis
  * sa position ; une lecture plus longue va directement dans le buffer de
  * l'appelant. Le volume est en lecture seule : le tampon n'est invalidé qu'à
@@ -1559,7 +1559,7 @@ static short close_file(char *f, int16_t refnum)
 
 /* Déconnexion au démontage, dans le hook : fin de session si la connexion
  * vit encore (délai court), puis destruction du contexte libsmb2, qui ferme
- * la socket et rend le flux MacTCP. L'arène, vide, et la pile privée sont
+ * la socket et rend le flux MacTCP. L'arena, vide, et la pile privée sont
  * rendues plus tard au system heap, par mamba_smb_idle, en contexte
  * application : jamais de Memory Manager dans le hook. */
 static void smb_disconnect(void)
@@ -1599,8 +1599,8 @@ int mamba_smb_idle(void)
 }
 
 /* Démontage : table des nœuds vidée, noms UTF-8 et tampon de lecture
- * anticipée rendus à l'arène. La table elle-même est dans le BSS de l'INIT
- * et l'arène dans le system heap : rien n'est rendu au Memory Manager ici. */
+ * anticipée rendus à l'arena. La table elle-même est dans le BSS de l'INIT
+ * et l'arena dans le system heap : rien n'est rendu au Memory Manager ici. */
 static void smb_forget(void)
 {
     int i;

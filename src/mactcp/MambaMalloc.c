@@ -3,11 +3,11 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * malloc et compagnie (dont les variantes réentrantes de newlib, appelées par
- * asiprintf ou strdup) détournés vers l'arène de Mamba : aucun appel au
- * Memory Manager une fois l'arène prête. Le code résident l'initialise lui-
+ * asiprintf ou strdup) détournés vers l'arena de Mamba : aucun appel au
+ * Memory Manager une fois l'arena prête. Le code résident l'initialise lui-
  * même au démarrage ; à défaut, une application la prend à la première
  * allocation dans sa zone (kLazyArena octets). Le code résident est compilé
- * avec MAMBA_ARENA_NO_LAZY : sans arène, malloc rend NULL, sans jamais
+ * avec MAMBA_ARENA_NO_LAZY : sans arena, malloc rend NULL, sans jamais
  * appeler le Memory Manager.
  */
 #include <Memory.h>
