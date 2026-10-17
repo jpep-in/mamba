@@ -5,8 +5,10 @@
  * Interface minimale du driver MacTCP (.IPP) pour Mamba : la toolchain
  * Retro68 ne fournit pas MacTCP.h. Codes et décalages d'après le MacTCP
  * Programmer's Guide (Apple, 1989) et « MacTCP Cookbook », develop no 6
- * (printemps 1991) ; validés sous Snow par un échange TCP réel (voir
- * docs/notes/mactcp-snow.md). Le bloc est un tableau d'octets : chaque champ
+ * (printemps 1991) ; validés sous Snow par un échange TCP réel, puis
+ * confrontés à TCPPB.h et MacTCPCommonTypes.h d'Apple (1993) : csCode,
+ * décalages en alignement mac68k et codes d'erreur identiques (voir
+ * docs/notes/mactcp-snow.md). Ces fichiers Apple ne sont pas repris. Le bloc est un tableau d'octets : chaque champ
  * est lu et écrit à son décalage, gros-boutiste, sans dépendre de
  * l'alignement d'une structure C.
  *

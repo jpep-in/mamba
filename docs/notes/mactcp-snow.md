@@ -29,6 +29,9 @@ Tout reste hors Git, dans `build/snow/reseau/` ; les étapes se reconstruisent a
 La toolchain ne fournit pas `MacTCP.h`. [src/mactcp/MambaTCP.h](../../src/mactcp/MambaTCP.h) déclare les `csCode` et les décalages utilisés ; le bloc est lu et écrit octet par octet.
 - **Validés par l'essai** : `ipctlGetAddr`, `TCPCreate`, `TCPActiveOpen`, `TCPSend` (WDS), `TCPRcv`, `TCPClose` et `TCPRelease`.
 - **Correction constatée** : les contrôles IP n'ont pas de champ de flux, et leurs paramètres commencent à 28, non à 32.
+- **Recoupement** avec les en-têtes d'Apple du kit MacTCP, `TCPPB.h` et `MacTCPCommonTypes.h` (« © 1984-1993 Apple Computer, all rights reserved »). Ils ne sont ni dans THINK C 5.0.2, ni dans MPW 2.0.2 (1987, antérieur à MacTCP) de l'image MacPack, mais dans les sources de Cloud 7 0.5.4 (`:Utilities:Network:Cloud 7 0.5.4:DRVR:`), à côté de `DNR.c` et `AddressXlation.h` ; extraits hors Git dans `build/snow/macpack/entetes/`.
+  - Les `csCode` TCP, les décalages de `TCPCreatePB`, `TCPOpenPB`, `TCPSendPB`, `TCPReceivePB` et `TCPClosePB` en alignement `mac68k`, et les codes d'erreur utilisés sont identiques à ceux de `MambaTCP.h`.
+  - Leur licence interdit la redistribution : ils restent une référence de lecture, comme SuperMario.
 
 ## Échanges constatés
 
