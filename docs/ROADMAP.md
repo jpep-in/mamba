@@ -281,6 +281,7 @@ Aucune case n'est cochée : il manque la perte réseau, d'autres serveurs que Sa
 - [ ] Étudier les conventions du module Chooser compatible System 6, sans déplacer le cœur du client dans son interface.
 - [ ] Saisir serveur, partage et compte ; monter/démonter avec erreurs compréhensibles et sans secrets dans les journaux.
 - [ ] Étudier séparément résolution DNS, DNS-SD/Bonjour `_smb._tcp` et découverte des partages ; vérifier les possibilités multicast de la configuration MacTCP.
+- [ ] Proposé : balayage NBNS du sous-réseau, sans multicast, à la manière de `nbtscan`. Une requête *node status* en unicast UDP 137 vers chaque adresse, soit 254 paquets au plus, avec des délais bornés et une annulation possible. Retenir les machines qui annoncent le suffixe `<20>` (service de partage de fichiers), puis lister leurs partages par `srvsvc`. NBNS ne dépend pas de SMB1, contrairement au browser NetBIOS abandonné avec lui ; WS-Discovery et SSDP/UPnP exigent multicast, XML et n'annoncent pas directement SMB. À vérifier : réponse NBNS par défaut de Windows, de macOS (`netbiosd`) et du Samba témoin ; portée limitée au sous-réseau, rien au-delà d'une passerelle MacIP.
 
 **Acceptation :** montage depuis le Chooser sans outil de développement. La découverte automatique est facultative tant que la connexion manuelle est fiable.
 
