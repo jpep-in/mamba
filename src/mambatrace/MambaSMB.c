@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "MambaArena.h"
+#include "MambaExt.h"
 #include "MambaNet.h"
 #include "MambaSMB.h"
 #include "mamba_socket.h"
@@ -813,22 +814,21 @@ static void fetch_meta(SmbNode *n)
     }
 }
 
-/* Type et créateur : AFP_AfpInfo s'il existe, sinon d'après l'extension. */
+/* Type et créateur, comme Basilisk II sur un hôte macOS : le Finder Info du
+ * serveur (AFP_AfpInfo) si type et créateur sont non nuls, sinon la table
+ * d'extensions (MambaExt.c), sinon « ???? ». */
 static void finder_type(SmbNode *n, char *finfo)
 {
-    const char *u = node_uname(n);
-    size_t l = strlen(u);
-
+    if (n->id == kSmbDesktopID) {
+        memcpy(finfo, "FNDRERIK", 8);
+        return;
+    }
     fetch_meta(n);
-    if (n->finfo[0] != 0) {
+    if (memcmp(n->finfo, "\0\0\0\0", 4) != 0 && memcmp(n->finfo + 4, "\0\0\0\0", 4) != 0) {
         memcpy(finfo, n->finfo, 8);
         return;
     }
-    if (n->id == kSmbDesktopID)
-        memcpy(finfo, "FNDRERIK", 8);
-    else if (l > 4 && (strcmp(u + l - 4, ".txt") == 0 || strcmp(u + l - 4, ".TXT") == 0))
-        memcpy(finfo, "TEXTttxt", 8);
-    else
+    if (!mamba_ext_type(node_uname(n), (unsigned char *)finfo))
         memcpy(finfo, "????????", 8);
 }
 

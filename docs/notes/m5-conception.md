@@ -145,5 +145,15 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     - **À faire** : l'extension AAPL `readdirattr` de macOS et `vfs_fruit` rendrait le Finder Info dans la réponse à QUERY_DIRECTORY, en une requête par dossier. libsmb2 ne la demande pas. Un serveur sans AAPL garderait les lots.
   - **Échecs passagers constatés** : une connexion libsmb2 de MambaTest refusée par le relais (ECONNREFUSED) juste après la fermeture de la précédente, une fois sur SE/30 ; et le contrôle de la remise en FSQueue, déjà noté. Les deux ont réussi au passage suivant.
   - Délai dépassé pendant un lot : le lot est abandonné, et aucun autre ne part tant que ses réponses ne sont pas arrivées. Les fichiers concernés gardent le type d'après l'extension.
+- **E4 bis, table d'extensions.** Un fichier venu d'un système moderne, ou d'un partage dont le serveur ne garde pas de métadonnées Mac, n'a pas de Finder Info.
+  - Mamba reprend donc la règle de Basilisk II sur un hôte macOS ([MambaExt.c](../../src/mambatrace/MambaExt.c)) :
+    1. Finder Info du serveur si type et créateur sont non nuls ;
+    2. sinon, la table extension → type/créateur ;
+    3. sinon, `????`.
+  - La table est celle de Basilisk II, recopiée en entier : 57 entrées, même ordre, la première correspondance l'emporte. Source : tableau `e2t_translation` de [extfs_unix.cpp](https://github.com/cebix/macemu/blob/master/BasiliskII/src/Unix/extfs_unix.cpp), (C) 1997-2008 Christian Bauer, GPL-2.0-or-later. Dernier commit du fichier : `e1693eb92bcf13101f55da460b315fd48028c4ed`, 29 juillet 2016.
+  - Seul écart : la comparaison ignore la casse ASCII, pour « .JPG » ou « .TXT », fréquents sur un partage. Basilisk utilise `strcmp`.
+  - Vérifié :
+    - tests sur l'hôte (`tests/hote/test_ext.c`) ;
+    - MambaTest : `Archive.sit` → `SIT!`/`SITx`, `PHOTO.JPG` → `JPEG`/`ogle`, deux témoins sans Finder Info ajoutés au Samba ; 81 contrôles sur 81.
 
 **Critères pour passer à B** : si une requête synchrone tient le File Manager trop longtemps (attente de plusieurs secondes visible dans le Finder), ou si les appels asynchrones des applications choisies l'exigent.

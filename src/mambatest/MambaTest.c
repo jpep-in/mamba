@@ -1781,6 +1781,22 @@ static void smb_volume_probes(void)
         check(err == noErr && cpb.hFileInfo.ioFlFndrInfo.fdType == 'TEXT' &&
                   cpb.hFileInfo.ioFlFndrInfo.fdCreator == 'ttxt',
               "volume smb : Finder Info lu dans AFP_AfpInfo", err);
+        {
+            CInfoPBRec sit, jpg;
+            OSErr e1 = cat_by_name(vref, 0, "temoin:Archive.sit", &sit);
+            OSErr e2 = cat_by_name(vref, 0, "temoin:PHOTO.JPG", &jpg);
+
+            line("volume smb : sans Finder Info, Archive.sit %.4s/%.4s, PHOTO.JPG %.4s/%.4s",
+                 (char *)&sit.hFileInfo.ioFlFndrInfo.fdType,
+                 (char *)&sit.hFileInfo.ioFlFndrInfo.fdCreator,
+                 (char *)&jpg.hFileInfo.ioFlFndrInfo.fdType,
+                 (char *)&jpg.hFileInfo.ioFlFndrInfo.fdCreator);
+            check(e1 == noErr && e2 == noErr && sit.hFileInfo.ioFlFndrInfo.fdType == 'SIT!' &&
+                      sit.hFileInfo.ioFlFndrInfo.fdCreator == 'SITx' &&
+                      jpg.hFileInfo.ioFlFndrInfo.fdType == 'JPEG' &&
+                      jpg.hFileInfo.ioFlFndrInfo.fdCreator == 'ogle',
+                  "volume smb : type d'apres l'extension (table de Basilisk II)", e1 ? e1 : e2);
+        }
         err = open_path(vref, "temoin:Avec-ressources", 1, fsRdPerm, &rref);
         if (err == noErr) {
             err = FSRead(rref, &n2, rbuf);

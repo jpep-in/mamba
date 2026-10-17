@@ -9,3 +9,6 @@ mkdir -p "$OUT"
 cc -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -I "${REPO_ROOT}/src/mactcp" \
     "${REPO_ROOT}/tests/hote/test_arena.c" "${REPO_ROOT}/src/mactcp/MambaArena.c" -o "$OUT/test_arena"
 "$OUT/test_arena"
+cc -std=c99 -O1 -g -Wall -Wextra -fsanitize=address,undefined -I "${REPO_ROOT}/src/mambatrace" \
+    "${REPO_ROOT}/tests/hote/test_ext.c" "${REPO_ROOT}/src/mambatrace/MambaExt.c" -o "$OUT/test_ext"
+"$OUT/test_ext"

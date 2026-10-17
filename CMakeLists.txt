@@ -68,7 +68,7 @@ target_link_options(MambaTest PRIVATE -Wl,--gc-sections)
 # de code plate (--mac-flat), assemblée en INIT par Rez (méthode de l'exemple
 # SystemExtension de Retro68).
 add_executable(MambaTrace src/mambatrace/MambaTrace.c src/mambatrace/MambaTrace.h
-    src/mambatrace/MambaSMB.c src/mactcp/MambaNet.c src/mactcp/MambaSocket.c
+    src/mambatrace/MambaSMB.c src/mambatrace/MambaExt.c src/mactcp/MambaNet.c src/mactcp/MambaSocket.c
     src/mactcp/MambaArena.c src/mactcp/MambaMalloc.c)
 target_include_directories(MambaTrace PRIVATE src/mactcp src/smb2port)
 target_link_libraries(MambaTrace smb2mac)
