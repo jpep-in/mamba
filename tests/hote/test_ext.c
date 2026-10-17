@@ -37,6 +37,14 @@ int main(void)
     expect("prog.cs", NULL);                               /* ni « .c » ni « .s » */
     expect("film.mov", "MooVTVOD");
     expect("doc.pdf", "PDF CARO");
+    expect("README.md", "TEXTttxt");                       /* ajouts de Mamba */
+    expect("package.JSON", "TEXTttxt");
+    expect("READ.ME", "TEXTttxt");
+    expect("Utilitaire.cpt", "PACTCPCT");
+    expect("Systeme.image", "dImgdCpy");
+    expect("Dessin.mac", "PNTGMPNT");
+    expect("lib.a", NULL);                                 /* bibliothèque statique */
+    expect("rapport.sitx", NULL);
     expect("Sans extension", NULL);
     expect(".txt", NULL);                                  /* nom réduit à l'extension */
     expect("", NULL);

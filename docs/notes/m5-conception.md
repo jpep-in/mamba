@@ -155,5 +155,11 @@ La connexion au partage est d'abord demandée par une application : un `Control`
   - Vérifié :
     - tests sur l'hôte (`tests/hote/test_ext.c`) ;
     - MambaTest : `Archive.sit` → `SIT!`/`SITx`, `PHOTO.JPG` → `JPEG`/`ogle`, deux témoins sans Finder Info ajoutés au Samba ; 81 contrôles sur 81.
+  - **Ajouts de Mamba**, consultés après la table de Basilisk II (38 entrées) :
+    - formats texte courants aujourd'hui, ouverts par TeachText : `.md`, `.json`, `.xml`, `.csv`, `.log`, `.yml`, `.py`, `.sh`, `READ.ME`… ;
+    - formats Macintosh d'époque : Compact Pro `.cpt`, Disk Copy 4.2 `.image`, MacPaint `.mac`.
+    - `.a` est écarté : c'est surtout une bibliothèque statique.
+    - Vérifié par les tests sur l'hôte seulement ; pas encore repassé en émulation.
+    - **Limites** : TeachText s'arrête à 32 Ko de texte, et Mamba ne convertit pas les fins de ligne : un fichier en LF s'affiche sur une seule ligne.
 
 **Critères pour passer à B** : si une requête synchrone tient le File Manager trop longtemps (attente de plusieurs secondes visible dans le Finder), ou si les appels asynchrones des applications choisies l'exigent.

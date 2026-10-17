@@ -13,6 +13,12 @@
  * (Basilisk : strcmp), parce qu'un partage distant porte souvent « .JPG »
  * ou « .TXT ». Les entrées « .C » et « .S », que Basilisk distingue de
  * « .c » et « .s », sont gardées : elles donnent le même résultat.
+ *
+ * Ajouts de Mamba, consultés après la table de Basilisk II : formats texte
+ * courants aujourd'hui, ouverts par TeachText (TEXT/ttxt), et quelques
+ * formats Macintosh d'époque. TeachText s'arrête à 32 Ko de texte, et
+ * aucune fin de ligne n'est convertie : un fichier en LF s'affiche sur une
+ * seule ligne.
  */
 #include <string.h>
 
@@ -83,28 +89,85 @@ static const ExtType kTable[] = {
     { ".img",  "rohdddsk" },
 };
 
+static const ExtType kMamba[] = {
+    /* Texte */
+    { ".md",       "TEXTttxt" },
+    { ".markdown", "TEXTttxt" },
+    { ".json",     "TEXTttxt" },
+    { ".xml",      "TEXTttxt" },
+    { ".csv",      "TEXTttxt" },
+    { ".tsv",      "TEXTttxt" },
+    { ".log",      "TEXTttxt" },
+    { ".ini",      "TEXTttxt" },
+    { ".cfg",      "TEXTttxt" },
+    { ".conf",     "TEXTttxt" },
+    { ".yml",      "TEXTttxt" },
+    { ".yaml",     "TEXTttxt" },
+    { ".toml",     "TEXTttxt" },
+    { ".css",      "TEXTttxt" },
+    { ".js",       "TEXTttxt" },
+    { ".py",       "TEXTttxt" },
+    { ".sh",       "TEXTttxt" },
+    { ".pl",       "TEXTttxt" },
+    { ".rb",       "TEXTttxt" },
+    { ".java",     "TEXTttxt" },
+    { ".pas",      "TEXTttxt" },
+    { ".p",        "TEXTttxt" },
+    { ".asm",      "TEXTttxt" },
+    { ".r",        "TEXTttxt" },
+    { ".bas",      "TEXTttxt" },
+    { ".tex",      "TEXTttxt" },
+    { ".diff",     "TEXTttxt" },
+    { ".patch",    "TEXTttxt" },
+    { ".nfo",      "TEXTttxt" },
+    { ".me",       "TEXTttxt" },               /* READ.ME */
+    { ".1st",      "TEXTttxt" },               /* README.1ST */
+    /* Macintosh d'époque */
+    { ".cpt",      "PACTCPCT" },               /* Compact Pro */
+    { ".image",    "dImgdCpy" },               /* Disk Copy 4.2 */
+    { ".dc42",     "dImgdCpy" },
+    { ".mac",      "PNTGMPNT" },               /* MacPaint */
+    { ".pntg",     "PNTGMPNT" },
+    { ".pct",      "PICTogle" },
+    { ".tgz",      "GzipGzip" },
+};
+
+/* Première entrée de table[0..n) qui termine name, ou NULL. */
+static const ExtType *match(const ExtType *table, size_t n, const char *name, size_t len);
+
 static unsigned char lower(unsigned char c)
 {
     return c >= 'A' && c <= 'Z' ? (unsigned char)(c + 32) : c;
 }
 
-int mamba_ext_type(const char *name, unsigned char finfo[8])
+static const ExtType *match(const ExtType *table, size_t n, const char *name, size_t len)
 {
-    size_t len = strlen(name), i, k;
+    size_t i, k;
 
-    for (i = 0; i < sizeof(kTable) / sizeof(kTable[0]); i++) {
-        size_t el = strlen(kTable[i].ext);
+    for (i = 0; i < n; i++) {
+        size_t el = strlen(table[i].ext);
         const char *tail = name + len - el;
 
         if (len <= el)                                      /* « .txt » seul : pas d'extension */
             continue;
-        for (k = 0; k < el && lower((unsigned char)tail[k]) == lower((unsigned char)kTable[i].ext[k]);
+        for (k = 0; k < el && lower((unsigned char)tail[k]) == lower((unsigned char)table[i].ext[k]);
              k++)
             ;
-        if (k == el) {
-            memcpy(finfo, kTable[i].type_creator, 8);
-            return 1;
-        }
+        if (k == el)
+            return &table[i];
     }
-    return 0;
+    return NULL;
+}
+
+int mamba_ext_type(const char *name, unsigned char finfo[8])
+{
+    size_t len = strlen(name);
+    const ExtType *e = match(kTable, sizeof(kTable) / sizeof(kTable[0]), name, len);
+
+    if (e == NULL)
+        e = match(kMamba, sizeof(kMamba) / sizeof(kMamba[0]), name, len);
+    if (e == NULL)
+        return 0;
+    memcpy(finfo, e->type_creator, 8);
+    return 1;
 }
