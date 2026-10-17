@@ -213,4 +213,35 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     Série MambaTest : 2 évictions, 599 nœuds oubliés (4 et 1 199 avant les valences différées), 18 requêtes SMB au lieu de 30, plus longue requête 1 683 → 1 114 ticks (Plus).
   - **Mémoire** : le BSS de MambaTrace passe à 70 Ko ; la table vaut maintenant environ 47 Ko (nœuds d'environ 92 octets). Code et données font 186 Ko. La marge restante dans le `sysz` de 512 Ko est d'environ 30 Ko, à surveiller.
 
+- **E7, déconnexion, libération de l'arène et perte réseau.** Même jour, même banc.
+  - **Démontage = déconnexion** :
+    - `UnmountVol` vide la table des nœuds, termine la session si elle vit encore (délai de 5 s) et détruit le contexte libsmb2, ce qui ferme la socket et rend le flux MacTCP.
+    - **L'arène (128 Ko) et la pile privée (32 Ko) reviennent ensuite au system heap.** Le hook ne doit pas appeler le Memory Manager : la libération se fait donc dans l'`accRun` du driver `.Mamba`, que `SystemTask` appelle en contexte application tant que `dNeedTime` ($2000 de `dCtlFlags`) est posé, c'est-à-dire seulement quand une libération attend.
+    - Le `Control` de connexion réserve de nouveau l'arène et la pile, en contexte application.
+    - Pour le code résident, `MambaMalloc` est compilé avec `MAMBA_ARENA_NO_LAZY` : sans arène, `malloc` rend NULL et n'appelle jamais `NewPtr`.
+  - **Dans le vrai Finder** : on glisse le volume à la corbeille, et le volume disparaît ; relancer MambaTest (mode connexion) le fait revenir.
+    - **Piège constaté** : le Finder ferme le Desktop, appelle **`Eject`**, puis démonte. Nous répondions `paramErr` à `Eject`, et le Finder s'arrêtait là. `Eject` et `Offline` réussissent désormais sans rien faire, puisqu'il n'y a rien à éjecter sur un volume réseau.
+    - Le driver accepte aussi `Control` `ejectCode` (7), et le drive se déclare « disque en place, non éjectable » (octet d'état 8, IM II-128). Ni l'un ni l'autre n'a suffi seul ; ils restent par cohérence.
+  - **Perte réseau** :
+    - une erreur de transport, ou une requête sans réponse dans son délai, déclare la connexion perdue ;
+    - plus aucune requête ne part ; toute opération qui irait sur le réseau rend aussitôt `ioErr`, et les métadonnées déjà lues restent servies ;
+    - le démontage reste possible ;
+    - pas de reconnexion automatique, puisque le mot de passe est effacé après la connexion : on démonte, puis on se reconnecte.
+  - **Sûreté** : `smb2_destroy_context` appelle le rappel de chaque requête en attente (`SMB2_STATUS_SHUTDOWN`). Tous les contextes d'attente sont donc statiques, une seule requête du File Manager étant servie à la fois. Une requête n'est abandonnée qu'en déclarant la connexion perdue, de sorte qu'aucun rappel tardif ne vise une pile réutilisée.
+  - **Délai par requête** : ramené de 30 à 15 s (`kRequestTicks`), le temps pendant lequel un Mac attend une requête synchrone sans réponse.
+  - **Banc** : `scripts/relais-tcp.py` écoute un port de contrôle (port SMB + 1). « c » coupe les connexions en cours (RST, serveur tombé) ; « m » les rend muettes (câble arraché).
+  - **Résultats MambaTest** : 91 contrôles sur 91 sur Plus. Sur SE/30, tous les contrôles d'E7 passent, mais un échec passager différent est apparu à chacun des deux passages.
+    - Après le démontage, session fermée et arène rendue (« reserve 0 ») ; une nouvelle connexion la réserve de nouveau.
+
+    | Perte simulée | Première ouverture | Suivante | Ensuite |
+    | --- | --- | --- | --- |
+    | Coupure (RST) | `ioErr` en 54 ticks (Plus), 15 (SE/30) | `ioErr` en 0–1 tick | catalogue servi, démontage, arène rendue |
+    | Muet | `ioErr` après 901 ticks, le délai de 15 s (1 801 à 30 s) | `ioErr` en 0 tick | idem |
+  - **Échec passager non expliqué** (deux fois sur SE/30, jamais sur Plus) : la connexion libsmb2 de MambaTest, ouverte juste après la NEGOTIATE faite à la main, échoue au bout d'environ 25 s (« Socket connect failed with 111 »), sans atteindre le relais. Une capture `--pcap` d'un passage réussi montre que MacTCP prend un nouveau port local à chaque connexion : l'hypothèse d'une réutilisation de port est écartée. Il reste un SYN sans réponse dans le NAT de Snow, non prouvé.
+  - **Journal de MambaTrace** :
+    - il devient circulaire et garde les 400 entrées les plus récentes, celles qui expliquent la fin d'un essai ;
+    - `scripts/journal-mambatrace.py` suit le nouvel en-tête (`smb_ready`) et l'ordre circulaire. Il ignorait `smb_ready` et décodait donc avec 2 octets de décalage.
+  - **Essai MambaTest corrigé** : un tampon de flux de 1 Ko pour l'ordre au relais rendait `invalidLength` (-23006) ; MacTCP en veut au moins 4 Ko.
+  - **Non traité** : le volume en mémoire « Mamba » refuse sans doute `Eject` de la même façon ; à vérifier.
+
 **Critères pour passer à B** : si une requête synchrone tient le File Manager trop longtemps (attente de plusieurs secondes visible dans le Finder), ou si les appels asynchrones des applications choisies l'exigent.

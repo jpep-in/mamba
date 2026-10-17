@@ -6,7 +6,9 @@
  * asiprintf ou strdup) détournés vers l'arène de Mamba : aucun appel au
  * Memory Manager une fois l'arène prête. Le code résident l'initialise lui-
  * même au démarrage ; à défaut, une application la prend à la première
- * allocation dans sa zone (kLazyArena octets).
+ * allocation dans sa zone (kLazyArena octets). Le code résident est compilé
+ * avec MAMBA_ARENA_NO_LAZY : sans arène, malloc rend NULL, sans jamais
+ * appeler le Memory Manager.
  */
 #include <Memory.h>
 
@@ -19,6 +21,9 @@ enum { kLazyArena = 256 * 1024L };
 
 static int ready(void)
 {
+#ifdef MAMBA_ARENA_NO_LAZY
+    return mamba_arena_ready();
+#else
     if (!mamba_arena_ready()) {
         void *mem = NewPtr(kLazyArena);
 
@@ -26,6 +31,7 @@ static int ready(void)
             return 0;
     }
     return 1;
+#endif
 }
 
 void *malloc(size_t n) { return ready() ? mamba_arena_alloc(n) : NULL; }

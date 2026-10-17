@@ -312,6 +312,18 @@ ssize_t mamba_writev(int fd, const struct iovec *iov, int count)
     return (ssize_t)n;
 }
 
+int mamba_socket_forget(void)
+{
+    int i;
+
+    for (i = 0; i < kMaxSock; i++)
+        if (gSocks[i] != NULL && gSocks[i]->state != kFree)
+            return 0;
+    for (i = 0; i < kMaxSock; i++)
+        gSocks[i] = NULL;                                   /* mémoire rendue avec l'arène */
+    return 1;
+}
+
 int mamba_close(int fd)
 {
     MambaSock *s = sock_of(fd);

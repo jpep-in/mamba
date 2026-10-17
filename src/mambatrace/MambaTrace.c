@@ -256,12 +256,14 @@ static void record(long d0, const char *pb, long ret, short answer)
     const unsigned char *name;
     int n;
 
-    if (gLog.count >= kMambaTraceMax) {
-        gLog.lost++;
-        return;
-    }
-    e = &gLog.entries[gLog.count];
+    /* Journal circulaire : les entrées les plus récentes, celles qui
+     * expliquent l'état final d'un essai, écrasent les plus anciennes. */
+    e = &gLog.entries[(uint16_t)(gLog.count + gLog.lost) % kMambaTraceMax];
     e->seq = (uint16_t)(gLog.count + gLog.lost);
+    if (gLog.count < kMambaTraceMax)
+        gLog.count++;
+    else
+        gLog.lost++;
     e->d0 = d0;
     e->ret = ret;
     e->pb = (long)pb;
@@ -283,7 +285,6 @@ static void record(long d0, const char *pb, long ret, short answer)
         memcpy(e->name, name + 1, (size_t)n);
     }
     e->name[n] = '\0';
-    gLog.count++;
 }
 
 enum {
@@ -1868,6 +1869,8 @@ int mamba_drvr_status(char *pb)
     return statusErr;
 }
 
+static int16_t gEjects;                 /* Control ejectCode reçus (diagnostic) */
+
 int mamba_drvr_control(char *pb)
 {
     switch (rd16(pb + 26)) {                                /* csCode */
@@ -1881,8 +1884,31 @@ int mamba_drvr_control(char *pb)
         return noErr;
     case 1:                                                 /* killCode */
         return noErr;
+    case 7:                                                 /* ejectCode (IM II-215) */
+        gEjects++;
+        return noErr;                                       /* rien à éjecter : volume réseau */
+    case 65:                                                /* accRun, par SystemTask */
+        if (!mamba_smb_idle())
+            mamba_driver_need_time(0);
+        return noErr;
     }
     return controlErr;
+}
+
+static DCtlHandle gDCE;
+
+/* dNeedTime ($2000 de dCtlFlags) : SystemTask appelle alors le driver par
+ * Control accRun (csCode 65) à chaque tour, en contexte application (IM
+ * I-444, II-189). Mis seulement quand une libération attend. */
+void mamba_driver_need_time(int on)
+{
+    if (gDCE == NULL)
+        return;
+    (*gDCE)->dCtlDelay = 0;
+    if (on)
+        (*gDCE)->dCtlFlags |= 0x2000;
+    else
+        (*gDCE)->dCtlFlags &= ~0x2000;
 }
 
 /* Inscrit le driver dans une case libre de la unit table et l'ouvre. */
@@ -1907,6 +1933,7 @@ static short install_driver(void)
     (*h)->dCtlFlags = 0x4C00;
     (*h)->dCtlRefNum = (short)-(unit + 1);
     table[unit] = h;
+    gDCE = h;
     if (OpenDriver("\p.Mamba", &refnum) != noErr)
         return 0;
     gLog.driver = refnum;

@@ -74,15 +74,30 @@ static long on_private_stack(long (*fn)(void *), void *arg)
     return r;
 }
 
+/* Arène et pile privée : réservées au démarrage, rendues après la
+ * déconnexion (mamba_smb_idle), réservées de nouveau à la connexion
+ * suivante. Toujours en contexte application : jamais depuis le hook. */
+static void *gArenaMem;
+static long gArenaSize, gStackSize;
+
 int mamba_smb_init(long arena, long stack)
 {
-    void *a = NewPtrSys(arena);
-    char *s = NewPtrSys(stack);
-
+    void *a;
+    char *s;
     long i;
 
-    if (a == NULL || s == NULL || !mamba_arena_init(a, (size_t)arena))
+    gArenaSize = arena;
+    gStackSize = stack;
+    a = NewPtrSys(arena);
+    s = NewPtrSys(stack);
+    if (a == NULL || s == NULL || !mamba_arena_init(a, (size_t)arena)) {
+        if (a != NULL)
+            DisposePtr((Ptr)a);
+        if (s != NULL)
+            DisposePtr((Ptr)s);
         return 0;
+    }
+    gArenaMem = a;
     gStackBase = s;
     gStackTop = s + (stack & ~3L);
     for (i = 0; i < (stack & ~3L); i += 4)                  /* motif du haut de pile */
@@ -110,17 +125,41 @@ static void smb_cb(struct smb2_context *smb2, int status, void *command_data, vo
 /* Fait tourner libsmb2 jusqu'au rappel ou au délai : les événements prêts
  * viennent de l'état des opérations MacTCP, dont les routines de fin
  * continuent de tourner au niveau d'interruption. */
+/*
+ * Connexion perdue : une erreur de transport, ou une requête sans réponse
+ * dans son délai, déclare la connexion perdue. Aucune requête ne part plus
+ * ensuite, et toute opération qui irait sur le réseau échoue aussitôt
+ * (ioErr), au lieu d'attendre son délai ; les métadonnées déjà lues restent
+ * servies. Une requête n'est jamais abandonnée sans cela : les contextes
+ * d'attente sont statiques, et les rappels tardifs, que libsmb2 fait à la
+ * destruction du contexte (SMB2_STATUS_SHUTDOWN), ne visent jamais une pile
+ * réutilisée. Pas de reconnexion automatique : le mot de passe est effacé
+ * après la connexion ; il faut démonter puis se reconnecter.
+ */
+static int gLost;
+/* Délai d'une requête servie dans le hook, pendant lequel le Mac attend :
+ * au-delà, la connexion est déclarée perdue. 15 s laissent passer une
+ * réponse de 16 Ko sur un lien lent (MacIP sur LocalTalk : quelques Ko/s). */
+#define kRequestTicks (15 * 60L)
+static int gReleaseWanted;           /* arène à rendre au prochain accRun */
+
 static int smb_pump(SmbWait *w, long ticks)
 {
     unsigned long deadline = TickCount() + (unsigned long)ticks;
 
+    if (gLost)
+        return -ENOTCONN;
     while (!w->done && TickCount() < deadline) {
         short ready = mamba_socket_events(smb2_get_fd(gSmb), (short)smb2_which_events(gSmb));
 
         if (ready != 0 && smb2_service(gSmb, ready) < 0)
-            return -EIO;
+            break;
     }
-    return w->done ? w->status : -ETIMEDOUT;
+    if (w->done)
+        return w->status;
+    gLost = 1;
+    gStats.losses++;
+    return -ENOTCONN;
 }
 
 void mamba_smb_set_share(const char *share);
@@ -128,11 +167,12 @@ void mamba_smb_set_share(const char *share);
 static long connect_body(void *arg)
 {
     MambaConnect *c = (MambaConnect *)arg;
-    SmbWait w;
+    static SmbWait w;
     int st;
 
     if (gSmb != NULL)
         return -EISCONN;
+    gLost = 0;
     if ((gSmb = smb2_init_context()) == NULL)
         return -ENOMEM;
     smb2_set_user(gSmb, c->user);
@@ -147,6 +187,7 @@ static long connect_body(void *arg)
     if (st != 0) {
         smb2_destroy_context(gSmb);
         gSmb = NULL;
+        gLost = 0;
     }
     return st;
 }
@@ -155,8 +196,11 @@ short mamba_smb_connect(MambaConnect *c)
 {
     long t0 = TickCount();
 
-    if (gStackTop == NULL)
-        return memFullErr;
+    if (gArenaMem == NULL && !mamba_smb_init(gArenaSize, gStackSize)) {
+        memset(c->password, 0, sizeof(c->password));
+        return memFullErr;                                  /* system heap trop plein */
+    }
+    gReleaseWanted = 0;
     c->result = on_private_stack(connect_body, c);
     memset(c->password, 0, sizeof(c->password));
     if (c->result == 0 && mamba_smb_drive() != 0) {
@@ -274,6 +318,8 @@ const MambaSmbStats *mamba_smb_stats(void)
     gStats.arena_peak = (uint32_t)as->peak;
     gStats.arena_size = (uint32_t)as->size;
     gStats.arena_used = (uint32_t)as->used;
+    gStats.reserved = gArenaMem != NULL ? (uint32_t)(gArenaSize + gStackSize) : 0;
+    gStats.connected = gSmb != NULL && !gLost;
     gStats.aapl = gAapl;
     return &gStats;
 }
@@ -748,6 +794,10 @@ static int list_send(ListCtx *c, struct smb2_pdu *pdu, long ticks)
 {
     if (pdu == NULL)
         return -ENOMEM;
+    if (gLost) {
+        smb2_free_pdu(gSmb, pdu);
+        return -ENOTCONN;
+    }
     memset(&c->w, 0, sizeof(c->w));
     smb2_queue_pdu(gSmb, pdu);
     gStats.requests++;
@@ -761,7 +811,7 @@ static int list_send(ListCtx *c, struct smb2_pdu *pdu, long ticks)
 static int list_dir(SmbNode *d)
 {
     char path[256];
-    ListCtx c;
+    static ListCtx c;                                       /* statique : voir gLost */
     struct smb2_create_request cr;
     struct smb2_query_directory_request qr;
     struct smb2_close_request cl;
@@ -789,7 +839,7 @@ static int list_dir(SmbNode *d)
         cr.create_context_length = sizeof(kAaplContext);
         c.aapl_asked = 1;
     }
-    st = list_send(&c, smb2_cmd_create_async(gSmb, &cr, list_create_cb, &c), 30 * 60L);
+    st = list_send(&c, smb2_cmd_create_async(gSmb, &cr, list_create_cb, &c), kRequestTicks);
     if (st != 0)
         return st;
     do {
@@ -800,7 +850,7 @@ static int list_dir(SmbNode *d)
         qr.output_buffer_length = kListChunk;
         qr.name = "*";
         st = list_send(&c, smb2_cmd_query_directory_async(gSmb, &qr, list_query_cb, &c),
-                       30 * 60L);
+                       kRequestTicks);
     } while (st == 0 && c.more && !c.full);
     memset(&cl, 0, sizeof(cl));
     memcpy(cl.file_id, c.fid, SMB2_FD_SIZE);
@@ -1118,7 +1168,7 @@ static void fetch_meta(SmbNode *n)
 {
     int i, k, count = 0, start = (int)(n - gNodes);
 
-    if (!meta_wanted(n, n->parent) || gMeta.pending > 0)
+    if (!meta_wanted(n, n->parent) || gMeta.pending > 0 || gLost)
         return;
     memset(&gMeta, 0, sizeof(gMeta));
     /* Le fichier demandé, puis les suivants du même dossier. */
@@ -1134,7 +1184,7 @@ static void fetch_meta(SmbNode *n)
         else
             gMeta.slot[count].n = NULL;
     }
-    if (count == 0 || (smb_pump(&gMeta.w, 30 * 60L) != 0 && !gMeta.w.done))
+    if (count == 0 || (smb_pump(&gMeta.w, kRequestTicks) != 0 && !gMeta.w.done))
         return;                                             /* délai dépassé */
     for (i = 0; i < count; i++) {
         MetaSlot *m = &gMeta.slot[i];
@@ -1344,9 +1394,11 @@ static short open_file(char *pb, int rsrc, char *f)
     size = rsrc ? rsrc_size(n) : (int32_t)n->size;
     if (n->id != kSmbDesktopID && (!rsrc || size > 0)) {
         char path[256 + 16];
-        SmbWait w;
+        static SmbWait w;
         int st;
 
+        if (gLost)
+            return ioErr;
         if ((slot = open_slot(0)) < 0)
             return tmfoErr;
         path_of(n, path, 256);
@@ -1355,7 +1407,7 @@ static short open_file(char *pb, int rsrc, char *f)
         memset(&w, 0, sizeof(w));
         st = smb2_open_async(gSmb, path, O_RDONLY, smb_cb, &w);
         if (st == 0)
-            st = smb_pump(&w, 30 * 60L);
+            st = smb_pump(&w, kRequestTicks);
         gStats.requests++;
         if (st != 0)
             return st == -ENOENT ? fnfErr : ioErr;
@@ -1409,13 +1461,15 @@ static struct {
 
 static int smb_pread(int slot, unsigned char *buf, uint32_t count, int32_t pos)
 {
-    SmbWait w;
+    static SmbWait w;
     int st;
 
+    if (gLost)
+        return -ENOTCONN;
     memset(&w, 0, sizeof(w));
     st = smb2_pread_async(gSmb, gOpen[slot].fh, buf, count, (uint64_t)pos, smb_cb, &w);
     if (st == 0)
-        st = smb_pump(&w, 30 * 60L);
+        st = smb_pump(&w, kRequestTicks);
     gStats.requests++;
     if (st > 0)
         gStats.bytes += (uint32_t)st;
@@ -1485,10 +1539,10 @@ static short close_file(char *f, int16_t refnum)
     int16_t len = rd16(base), step = rd16((char *)kFSFCBLen), off;
 
     if (slot >= 0) {
-        SmbWait w;
+        static SmbWait w;
 
         memset(&w, 0, sizeof(w));
-        if (smb2_close_async(gSmb, gOpen[slot].fh, smb_cb, &w) == 0)
+        if (!gLost && smb2_close_async(gSmb, gOpen[slot].fh, smb_cb, &w) == 0)
             smb_pump(&w, 10 * 60L);
         gOpen[slot].refnum = 0;
         gOpen[slot].fh = NULL;
@@ -1501,6 +1555,47 @@ static short close_file(char *f, int16_t refnum)
             return noErr;
     gSmbVCB.vcbAtrb &= ~kBusyBit;
     return noErr;
+}
+
+/* Déconnexion au démontage, dans le hook : fin de session si la connexion
+ * vit encore (délai court), puis destruction du contexte libsmb2, qui ferme
+ * la socket et rend le flux MacTCP. L'arène, vide, et la pile privée sont
+ * rendues plus tard au system heap, par mamba_smb_idle, en contexte
+ * application : jamais de Memory Manager dans le hook. */
+static void smb_disconnect(void)
+{
+    if (gSmb == NULL)
+        return;
+    if (!gLost) {
+        static SmbWait w;
+        uint32_t losses = gStats.losses;
+
+        memset(&w, 0, sizeof(w));
+        if (smb2_disconnect_share_async(gSmb, smb_cb, &w) == 0)
+            smb_pump(&w, 5 * 60L);                          /* -EIO : Samba ferme d'abord */
+        gStats.losses = losses;                             /* fin de session, pas une perte */
+    }
+    smb2_destroy_context(gSmb);
+    gSmb = NULL;
+    gLost = 0;
+    gReleaseWanted = 1;
+    mamba_driver_need_time(1);
+}
+
+int mamba_smb_idle(void)
+{
+    if (!gReleaseWanted || gSmb != NULL || gOnStack)
+        return 0;
+    if (gArenaMem != NULL && mamba_socket_forget()) {
+        mamba_arena_reset();
+        DisposePtr((Ptr)gArenaMem);
+        DisposePtr((Ptr)gStackBase);
+        gArenaMem = NULL;
+        gStackBase = gStackTop = NULL;
+        gStats.releases++;
+    }
+    gReleaseWanted = 0;
+    return 0;                                               /* plus besoin de temps */
 }
 
 /* Démontage : table des nœuds vidée, noms UTF-8 et tampon de lecture
@@ -1578,6 +1673,11 @@ static short smb_mount(void)
 
 void mamba_smb_setup(short drive, short drvr_refnum)
 {
+    /* Octets d'état avant l'élément (IM II-128) : disque en place, non
+     * éjectable (8), comme un disque dur. À 0 (« aucun disque »), le Finder
+     * n'allait pas jusqu'au démontage quand on glissait le volume à la
+     * corbeille (constaté sous Snow). */
+    gSmbDrive.flags[1] = 8;
     gSmbDrive.q.qType = 3;
     gSmbDrive.q.dQDrive = drive;
     gSmbDrive.q.dQRefNum = drvr_refnum;
@@ -1668,12 +1768,19 @@ static long serve_body(void *arg)
         }
         return noErr;
     case 0x13: case 0x45: return noErr;                     /* FlushVol, FlushFile */
+    case 0x17: case 0x35:                                   /* Eject, Offline */
+        /* Glisser le volume à la corbeille : le Finder ferme le Desktop,
+         * appelle Eject, puis démonte (constaté sous Snow). Rien à éjecter
+         * ni à mettre hors ligne pour un volume réseau ; paramErr
+         * arrêtait le Finder avant UnmountVol. */
+        return noErr;
     case 0x0E:                                              /* UnmountVol */
         if (open_refnum(0) != 0 || (gSmbVCB.vcbAtrb & kBusyBit))
             return fBsyErr;
         Dequeue((QElemPtr)&gSmbVCB, (QHdrPtr)kVCBQHdr);
         gSmbMounted = 0;
         smb_forget();
+        smb_disconnect();
         return noErr;
     case 0x03: case 0x08: case 0x09: case 0x0B: case 0x0D:
     case 0x10: case 0x12: case 0x41: case 0x42: case 0x43:

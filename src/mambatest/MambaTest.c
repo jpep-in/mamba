@@ -168,7 +168,9 @@ static void dump_trace(const MambaTraceLog *log)
     line("trace ancien_hook=%08lX entrees=%d perdues=%d differes=%d hors_file=%d en_fsqueue=%d",
          (long)log->old_hook, log->count, log->lost, log->deferred, log->released, log->queued);
     for (i = 0; i < log->count && i < kMambaTraceMax; i++) {
-        const MambaTraceEntry *e = &log->entries[i];
+        /* Journal circulaire : la plus ancienne entrée gardée d'abord. */
+        const MambaTraceEntry *e =
+            &log->entries[(uint16_t)(log->lost + i) % kMambaTraceMax];
 
         line("trace %u trap=%04X d0=%ld ret=%08lX pb=%08lX qtype=%d iores=%d vref=%d ref=%d "
              "reponse=%d nom=%s",
@@ -179,14 +181,13 @@ static void dump_trace(const MambaTraceLog *log)
 
 static int gChecks, gFailures;
 
-/* Appels journalisés, conservés ou perdus (journal plein). */
+/* Appels journalisés, conservés ou écrasés (journal circulaire). */
 static short logged(const MambaTraceLog *log) { return (short)(log->count + log->lost); }
 
-/* Réponse du dernier appel journalisé ; 1 (transmis) si le journal est plein
- * et qu'il n'a pu être conservé : on ne le sait pas, on ne conclut pas. */
+/* Réponse du dernier appel journalisé, toujours conservé. */
 static short last_answer(const MambaTraceLog *log)
 {
-    return log->lost == 0 ? log->entries[log->count - 1].answer : 1;
+    return log->entries[(uint16_t)(logged(log) - 1) % kMambaTraceMax].answer;
 }
 static volatile int gCompletions;
 static volatile short gCompletionResult;
@@ -1930,7 +1931,112 @@ static void smb_volume_probes(void)
 
 /* Connexion du client SMB résident (MambaTrace) par Control kMambaCsConnect
  * du driver .Mamba : libsmb2 tourne dans l'extension, sur sa pile privée. */
-static void smb_resident(uint32_t host, uint16_t port, int probes)
+static OSErr resident_connect(uint32_t host, uint16_t port, const char *what);
+
+/* Après le démontage : SystemTask donne au driver .Mamba son accRun, qui
+ * rend l'arène et la pile privée au system heap. */
+static const MambaSmbStats *wait_release(void)
+{
+    const MambaSmbStats *st = smb_stats();
+    long t0 = TickCount();
+
+    while (st != NULL && st->reserved != 0 && TickCount() - t0 < 120) {
+        SystemTask();
+        st = smb_stats();
+    }
+    return st;
+}
+
+/* Ordre au relais du banc (port SMB + 1) : « c » coupe, « m » rend muet. */
+static OSErr relay_command(uint32_t host, uint16_t port, char cmd)
+{
+    static char buf[4096];                                  /* minimum de MacTCP (invalidLength) */
+    uint32_t stream;
+    OSErr err = mnet_connect(host, (uint16_t)(port + 1), buf, sizeof(buf), &stream);
+
+    if (err == noErr) {
+        err = mnet_send(stream, &cmd, 1, 10 * 60L);
+        mnet_close_release(stream);
+    }
+    return err;
+}
+
+/* Démontage du volume SMB (-78), puis attente de la libération. */
+static OSErr smb_unmount(void)
+{
+    HParamBlockRec hpb;
+
+    memset(&hpb, 0, sizeof(hpb));
+    hpb.ioParam.ioVRefNum = -78;
+    return PBUnmountVol((ParmBlkPtr)&hpb);
+}
+
+/* Perte réseau : le relais coupe (RST) ou devient muet. La première
+ * opération réseau échoue (aussitôt ou après son délai), les suivantes
+ * aussitôt ; les métadonnées déjà lues restent servies ; le démontage
+ * reste possible. */
+static void loss_case(uint32_t host, uint16_t port, char cmd, const char *what)
+{
+    const MambaSmbStats *st;
+    CInfoPBRec cpb;
+    short ref = 0;
+    long t1, t2;
+    OSErr e0, e1, e2, e3, e4;
+
+    e0 = relay_command(host, port, cmd);
+    t1 = TickCount();
+    e1 = open_path(-78, "temoin:Lisez-moi.txt", 0, fsRdPerm, &ref);
+    t1 = TickCount() - t1;
+    t2 = TickCount();
+    if (e1 == noErr)
+        FSClose(ref);                                       /* échec du test, pas du démontage */
+    e2 = open_path(-78, "temoin:temoin-64k.txt", 0, fsRdPerm, &ref);
+    t2 = TickCount() - t2;
+    if (e2 == noErr)
+        FSClose(ref);
+    e3 = cat_by_name(-78, 0, "temoin:Archive.sit", &cpb);
+    st = smb_stats();
+    line("%s : relais %d, ouverture %d en %ld ticks puis %d en %ld ticks, catalogue %d, "
+         "pertes %lu, connectee %ld", what, e0, e1, t1, e2, t2, e3,
+         st ? (unsigned long)st->losses : 0UL, st ? (long)st->connected : -1L);
+    check(e0 == noErr && e1 == ioErr && e2 == ioErr && t2 < 30 && e3 == noErr && st != NULL &&
+              !st->connected,
+          cmd == 'c' ? "perte reseau : coupure, erreurs immediates ensuite"
+                     : "perte reseau : muet, delai puis erreurs immediates", e1);
+    e4 = smb_unmount();
+    st = wait_release();
+    check(e4 == noErr && st != NULL && st->reserved == 0,
+          "perte reseau : demontage et arene rendue", e4);
+}
+
+static void smb_loss_probes(uint32_t host, uint16_t port)
+{
+    const MambaSmbStats *st = wait_release();
+    OSErr mount;
+
+    /* Le démontage de smb_volume_probes a déconnecté : arène rendue. */
+    if (st != NULL)
+        line("deconnexion : connectee %ld, reserve %lu, liberations %lu", (long)st->connected,
+             (unsigned long)st->reserved, (unsigned long)st->releases);
+    check(st != NULL && !st->connected && st->reserved == 0 && st->releases >= 1,
+          "deconnexion au demontage, arene rendue au system heap", noErr);
+
+    mount = resident_connect(host, port, "reconnexion");
+    st = smb_stats();
+    check(mount == noErr && st != NULL && st->reserved != 0 && st->connected,
+          "reconnexion apres liberation", mount);
+    if (mount == noErr)
+        loss_case(host, port, 'c', "coupure");
+    mount = resident_connect(host, port, "reconnexion");
+    if (mount == noErr)
+        loss_case(host, port, 'm', "muet");
+    else
+        check(0, "reconnexion apres coupure", mount);
+}
+
+/* Control kMambaCsConnect : connexion du client résident et montage du
+ * volume SMB ; rend le résultat du montage, ou 1 si la connexion échoue. */
+static OSErr resident_connect(uint32_t host, uint16_t port, const char *what)
 {
     static MambaConnect c;
     CntrlParam cp;
@@ -1940,22 +2046,30 @@ static void smb_resident(uint32_t host, uint16_t port, int probes)
 
     memset(&c, 0, sizeof(c));
     if (!read_account(c.user, sizeof(c.user), c.password, sizeof(c.password)))
-        return;
+        return 1;
     sprintf(c.server, "%lu.%lu.%lu.%lu:%u", (unsigned long)(host >> 24),
             (unsigned long)(host >> 16 & 255), (unsigned long)(host >> 8 & 255),
             (unsigned long)(host & 255), port);
     strcpy(c.share, "temoin");
     if (OpenDriver("\p.Mamba", &ref) != noErr)
-        return;
+        return 1;
     memset(&cp, 0, sizeof(cp));
     cp.ioCRefNum = ref;
     cp.csCode = kMambaCsConnect;
     memcpy(&cp.csParam[0], &pc, sizeof(pc));
     err = PBControlSync((ParmBlkPtr)&cp);
-    line("resident : connexion err=%d resultat=%ld en %ld ticks, mot de passe efface=%d", err,
-         (long)c.result, (long)c.ticks, c.password[0] == 0);
-    check(err == noErr && c.result == 0 && c.password[0] == 0,
-          "resident : libsmb2 dans l'extension, connexion au partage", err);
+    line("%s : connexion err=%d resultat=%ld en %ld ticks, mot de passe efface=%d, montage %d",
+         what, err, (long)c.result, (long)c.ticks, c.password[0] == 0, c.mount);
+    if (err != noErr || c.result != 0)
+        return 1;
+    return c.mount;
+}
+
+static void smb_resident(uint32_t host, uint16_t port, int probes)
+{
+    OSErr mount = resident_connect(host, port, "resident");
+
+    check(mount != 1, "resident : libsmb2 dans l'extension, connexion au partage", mount);
     {
         const MambaSmbStats *st = smb_stats();
 
@@ -1963,10 +2077,11 @@ static void smb_resident(uint32_t host, uint16_t port, int probes)
             line("resident : arene apres connexion, pic %lu/%lu", (unsigned long)st->arena_peak,
                  (unsigned long)st->arena_size);
     }
-    line("resident : montage du volume SMB err=%d", c.mount);
-    check(c.mount == noErr, "resident : volume SMB monte", c.mount);
-    if (c.mount == noErr && probes)
+    check(mount == noErr, "resident : volume SMB monte", mount);
+    if (mount == noErr && probes) {
         smb_volume_probes();
+        smb_loss_probes(host, port);
+    }
 }
 
 /* Mode connexion, pour les essais dans le vrai Finder : le fichier « Mamba

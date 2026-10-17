@@ -32,6 +32,14 @@ void mamba_smb_uninstall(void);
  * GetVolInfo. */
 int mamba_smb_handles(long d0, char *pb, long d1, char *a3, short *result);
 
+/* accRun du driver .Mamba (SystemTask, contexte application) : rend au
+ * system heap l'arène et la pile privée après une déconnexion. Rend 1 s'il
+ * faut encore du temps. */
+int mamba_smb_idle(void);
+
+/* dNeedTime du driver .Mamba (MambaTrace.c). */
+void mamba_driver_need_time(int on);
+
 /* SetupWDCB ($D de _HFSDispatch), dans MambaTrace.c. */
 short mamba_setup_wdcb(short vref, long proc_id, long dir_id, short *wd);
 

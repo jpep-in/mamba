@@ -71,6 +71,7 @@ add_executable(MambaTrace src/mambatrace/MambaTrace.c src/mambatrace/MambaTrace.
     src/mambatrace/MambaSMB.c src/mambatrace/MambaExt.c src/mactcp/MambaNet.c src/mactcp/MambaSocket.c
     src/mactcp/MambaArena.c src/mactcp/MambaMalloc.c)
 target_include_directories(MambaTrace PRIVATE src/mactcp src/smb2port)
+target_compile_definitions(MambaTrace PRIVATE MAMBA_ARENA_NO_LAZY)
 target_link_libraries(MambaTrace smb2mac)
 set_target_properties(MambaTrace PROPERTIES OUTPUT_NAME MambaTrace.flt
     LINK_FLAGS "-Wl,--mac-flat -Wl,--gc-sections")

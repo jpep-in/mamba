@@ -25,6 +25,8 @@ typedef struct MambaArenaStats {
 /* Gère [mem, mem + size) ; rend 0 si la zone est trop petite. */
 int mamba_arena_init(void *mem, size_t size);
 int mamba_arena_ready(void);
+/* Oublie la zone (rendue ensuite par l'appelant) ; malloc rend alors NULL. */
+void mamba_arena_reset(void);
 
 void *mamba_arena_alloc(size_t n);
 void mamba_arena_free(void *p);

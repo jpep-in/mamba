@@ -44,6 +44,13 @@ int mamba_arena_ready(void)
     return gBase != NULL;
 }
 
+void mamba_arena_reset(void)
+{
+    gBase = NULL;
+    gSize = 0;
+    memset(&gStats, 0, sizeof(gStats));
+}
+
 void *mamba_arena_alloc(size_t n)
 {
     size_t need = (n + kHeader + kAlign - 1) & ~(size_t)(kAlign - 1);

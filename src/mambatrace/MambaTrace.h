@@ -64,6 +64,10 @@ typedef struct MambaSmbStats {
     uint32_t arena_peak;  /* arène de libsmb2 */
     uint32_t arena_size;
     uint32_t arena_used;  /* occupée au moment de l'appel */
+    uint32_t reserved;    /* arène et pile privée réservées, 0 si rendues */
+    int32_t connected;    /* session SMB vivante */
+    uint32_t losses;      /* connexions déclarées perdues */
+    uint32_t releases;    /* arène rendue au system heap */
 } MambaSmbStats;
 
 typedef struct MambaTraceEntry {
@@ -84,7 +88,8 @@ typedef struct MambaTraceLog {
     int32_t magic;
     int32_t old_hook; /* ToExtFS trouvé au démarrage */
     int16_t count;
-    int16_t lost;
+    int16_t lost;     /* entrées écrasées : le journal est circulaire et garde les
+                         kMambaTraceMax plus récentes, la n-ième en (n % max) */
     int16_t drive;    /* drive inscrit par MambaTrace (dQFSID 'MM') */
     int16_t boot_mount; /* résultat du PBMountVol fait au démarrage */
     int16_t driver;   /* numéro de référence du driver .Mamba, 0 si absent */
