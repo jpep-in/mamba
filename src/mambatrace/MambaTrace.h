@@ -48,7 +48,8 @@ typedef struct MambaConnect {
 typedef struct MambaSmbStats {
     uint32_t calls;       /* requêtes du File Manager servies */
     uint32_t requests;    /* requêtes SMB */
-    uint32_t bytes;       /* octets lus */
+    uint32_t bytes;       /* octets reçus du serveur */
+    uint32_t cached;      /* octets servis par la lecture anticipée */
     uint32_t skipped;     /* noms non représentables en MacRoman */
     uint32_t overflows;   /* listes de dossier refusées, table pleine */
     uint32_t max_ticks;   /* plus longue requête servie dans le hook */

@@ -21,6 +21,8 @@
 
 #include <smb2/smb2.h>
 #include <smb2/libsmb2.h>
+#include <smb2/libsmb2-raw.h>
+#include <smb2/smb2-errors.h>
 
 static char *gStackBase, *gStackTop;
 static int gOnStack;
@@ -330,61 +332,160 @@ static void path_of(const SmbNode *n, char *out, size_t max)
     }
 }
 
-/* Remplit les enfants d'un dossier une seule fois (smb2_opendir). Les noms
- * non représentables en MacRoman sont écartés et comptés (gStats.skipped) ;
- * si la table des nœuds ou l'arène est pleine, la liste partielle est
- * retirée et le dossier rend memFullErr, plutôt qu'une valence fausse. */
+/* Listage d'un dossier par l'API raw de libsmb2 : CREATE, QUERY_DIRECTORY
+ * par réponses d'au plus kListChunk octets, décodées dans la table des nœuds
+ * au fil de l'eau, puis CLOSE. smb2_opendir garderait toute la liste et
+ * demande des réponses de 64 Ko : 108 Ko de pic d'arène pour 200 entrées. */
+enum { kListChunk = 16384 };
+
+typedef struct ListCtx {
+    SmbWait w;
+    SmbNode *d;
+    smb2_file_id fid;
+    int full;                          /* table des nœuds ou arène pleine */
+    int more;                          /* réponse avec des entrées */
+} ListCtx;
+
+static void list_create_cb(struct smb2_context *smb2, int status, void *data, void *cb_data)
+{
+    ListCtx *c = (ListCtx *)cb_data;
+
+    (void)smb2;
+    if (status == 0)
+        memcpy(c->fid, ((struct smb2_create_reply *)data)->file_id, SMB2_FD_SIZE);
+    c->w.status = status;
+    c->w.done = 1;
+}
+
+/* Ajoute une entrée au dossier c->d ; 0 si la table ou l'arène est pleine. */
+static int list_add(ListCtx *c, const struct smb2_fileidfulldirectoryinformation *fs)
+{
+    SmbNode *n;
+
+    if (strcmp(fs->name, ".") == 0 || strcmp(fs->name, "..") == 0)
+        return 1;
+    if ((n = node_new()) == NULL)
+        return 0;
+    if (!utf8_to_macroman(fs->name, n->name, 31)) {
+        gStats.skipped++;
+        return 1;                                           /* nœud resté libre */
+    }
+    n->name[n->name[0] + 1] = 0;
+    if (strcmp(fs->name, (const char *)n->name + 1) != 0) {
+        if ((n->uname = malloc(strlen(fs->name) + 1)) == NULL)
+            return 0;
+        strcpy(n->uname, fs->name);
+    }
+    n->id = gNextID++;
+    n->parent = c->d->id;
+    n->dir = (fs->file_attributes & SMB2_FILE_ATTRIBUTE_DIRECTORY) != 0;
+    n->size = fs->end_of_file > 0x7FFFFFFFUL ? 0x7FFFFFFFUL : (uint32_t)fs->end_of_file;
+    n->mtime = (uint32_t)(fs->last_write_time.tv_sec + kMacEpoch);
+    return 1;
+}
+
+/* Réponse QUERY_DIRECTORY : entrées FILE_ID_FULL_DIRECTORY_INFORMATION
+ * chaînées par NextEntryOffset ([MS-FSCC] 2.4.18), décodées par libsmb2 et
+ * bornées par la taille de la réponse. */
+static void list_query_cb(struct smb2_context *smb2, int status, void *data, void *cb_data)
+{
+    ListCtx *c = (ListCtx *)cb_data;
+    struct smb2_query_directory_reply *rep = (struct smb2_query_directory_reply *)data;
+    uint32_t off = 0;
+
+    c->more = 0;
+    if (status == 0) {
+        struct smb2_iovec v;
+        struct smb2_fileidfulldirectoryinformation fs;
+
+        c->more = 1;
+        while (!c->full && off < rep->output_buffer_length) {
+            v.buf = rep->output_buffer + off;
+            v.len = rep->output_buffer_length - off;
+            v.free = NULL;
+            memset(&fs, 0, sizeof(fs));
+            if (smb2_decode_fileidfulldirectoryinformation(smb2, &fs, &v) < 0) {
+                status = -EIO;
+                break;
+            }
+            if (fs.name == NULL) {                          /* arène pleine */
+                c->full = 1;
+                break;
+            }
+            if (!list_add(c, &fs))
+                c->full = 1;
+            free((void *)fs.name);
+            if (fs.next_entry_offset == 0)
+                break;
+            off += fs.next_entry_offset;
+        }
+    } else if ((uint32_t)status == SMB2_STATUS_NO_MORE_FILES) {
+        status = 0;
+    }
+    c->w.status = status;
+    c->w.done = 1;
+}
+
+/* Envoie pdu et pompe jusqu'à son rappel ; une requête SMB. */
+static int list_send(ListCtx *c, struct smb2_pdu *pdu, long ticks)
+{
+    if (pdu == NULL)
+        return -ENOMEM;
+    memset(&c->w, 0, sizeof(c->w));
+    smb2_queue_pdu(gSmb, pdu);
+    gStats.requests++;
+    return smb_pump(&c->w, ticks);
+}
+
+/* Remplit les enfants d'un dossier une seule fois. Les noms non
+ * représentables en MacRoman sont écartés et comptés (gStats.skipped) ; si
+ * la table des nœuds ou l'arène est pleine, la liste partielle est retirée
+ * et le dossier rend memFullErr, plutôt qu'une valence fausse. */
 static int list_dir(SmbNode *d)
 {
     char path[256];
-    SmbWait w;
-    struct smb2dir *dir;
-    struct smb2dirent *e;
-    int st;
+    ListCtx c;
+    struct smb2_create_request cr;
+    struct smb2_query_directory_request qr;
+    struct smb2_close_request cl;
+    int st, i;
 
     if (d->listed)
         return 0;
     path_of(d, path, sizeof(path));
-    memset(&w, 0, sizeof(w));
-    st = smb2_opendir_async(gSmb, path, smb_cb, &w);
-    if (st == 0)
-        st = smb_pump(&w, 30 * 60L);
-    gStats.requests++;
+    memset(&c, 0, sizeof(c));
+    c.d = d;
+    memset(&cr, 0, sizeof(cr));
+    cr.requested_oplock_level = SMB2_OPLOCK_LEVEL_NONE;
+    cr.impersonation_level = SMB2_IMPERSONATION_IMPERSONATION;
+    cr.desired_access = SMB2_FILE_LIST_DIRECTORY | SMB2_FILE_READ_ATTRIBUTES;
+    cr.file_attributes = SMB2_FILE_ATTRIBUTE_DIRECTORY;
+    cr.share_access = SMB2_FILE_SHARE_READ | SMB2_FILE_SHARE_WRITE;
+    cr.create_disposition = SMB2_FILE_OPEN;
+    cr.create_options = SMB2_FILE_DIRECTORY_FILE;
+    cr.name = path;
+    st = list_send(&c, smb2_cmd_create_async(gSmb, &cr, list_create_cb, &c), 30 * 60L);
     if (st != 0)
         return st;
-    dir = (struct smb2dir *)w.data;
-    while ((e = smb2_readdir(gSmb, dir)) != NULL) {
-        SmbNode *n;
-
-        if (strcmp(e->name, ".") == 0 || strcmp(e->name, "..") == 0)
-            continue;
-        if ((n = node_new()) == NULL)
-            break;
-        if (!utf8_to_macroman(e->name, n->name, 31)) {
-            gStats.skipped++;
-            continue;                                       /* nœud resté libre */
-        }
-        n->name[n->name[0] + 1] = 0;
-        if (strcmp(e->name, (const char *)n->name + 1) != 0) {
-            if ((n->uname = malloc(strlen(e->name) + 1)) == NULL)
-                break;
-            strcpy(n->uname, e->name);
-        }
-        n->id = gNextID++;
-        n->parent = d->id;
-        n->dir = e->st.smb2_type == SMB2_TYPE_DIRECTORY;
-        n->size = e->st.smb2_size > 0x7FFFFFFFUL ? 0x7FFFFFFFUL : (uint32_t)e->st.smb2_size;
-        n->mtime = (uint32_t)(e->st.smb2_mtime + kMacEpoch);
-    }
-    smb2_closedir(gSmb, dir);
-    if (e != NULL) {
-        int i;
-
-        gStats.overflows++;
+    do {
+        memset(&qr, 0, sizeof(qr));
+        qr.file_information_class = SMB2_FILE_ID_FULL_DIRECTORY_INFORMATION;
+        memcpy(qr.file_id, c.fid, SMB2_FD_SIZE);
+        qr.output_buffer_length = kListChunk;
+        qr.name = "*";
+        st = list_send(&c, smb2_cmd_query_directory_async(gSmb, &qr, list_query_cb, &c),
+                       30 * 60L);
+    } while (st == 0 && c.more && !c.full);
+    memset(&cl, 0, sizeof(cl));
+    memcpy(cl.file_id, c.fid, SMB2_FD_SIZE);
+    list_send(&c, smb2_cmd_close_async(gSmb, &cl, smb_cb, &c.w), 10 * 60L);
+    if (st != 0 || c.full) {
+        if (c.full)
+            gStats.overflows++;
         for (i = 0; i < kSmbMaxNodes; i++)
             if (gNodes[i].id != 0 && gNodes[i].parent == d->id)
                 node_free(&gNodes[i]);
-        return memFullErr;
+        return c.full ? memFullErr : st;
     }
     d->listed = 1;
     return 0;
@@ -712,6 +813,35 @@ static int32_t position(const char *pb, const char *f)
     }
 }
 
+/* Lecture anticipée : un seul tampon de kCacheSize octets, pris dans
+ * l'arène au premier usage, partagé par les fichiers ouverts et rattaché au
+ * dernier refnum lu. Une lecture plus courte que le tampon le remplit depuis
+ * sa position ; une lecture plus longue va directement dans le buffer de
+ * l'appelant. Le volume est en lecture seule : le tampon n'est invalidé qu'à
+ * la fermeture du fichier. */
+enum { kCacheSize = 16384 };
+
+static struct {
+    int16_t refnum;
+    int32_t start, len;
+    unsigned char *buf;
+} gCache;
+
+static int smb_pread(int slot, unsigned char *buf, uint32_t count, int32_t pos)
+{
+    SmbWait w;
+    int st;
+
+    memset(&w, 0, sizeof(w));
+    st = smb2_pread_async(gSmb, gOpen[slot].fh, buf, count, (uint64_t)pos, smb_cb, &w);
+    if (st == 0)
+        st = smb_pump(&w, 30 * 60L);
+    gStats.requests++;
+    if (st > 0)
+        gStats.bytes += (uint32_t)st;
+    return st;
+}
+
 static short read_file(char *pb, char *f, int16_t refnum)
 {
     int32_t pos = position(pb, f), eof = rd32(f + 8), req = rd32(pb + 36), n, done = 0;
@@ -727,21 +857,37 @@ static short read_file(char *pb, char *f, int16_t refnum)
             memcpy(buf, mamba_desktop_rsrc() + pos, (size_t)n);
         done = n;
     } else if (slot >= 0) {
+        if (gCache.buf == NULL)
+            gCache.buf = malloc(kCacheSize);                /* NULL : sans anticipation */
         while (done < n) {
-            SmbWait w;
-            uint32_t chunk = (uint32_t)(n - done) > 32768UL ? 32768UL : (uint32_t)(n - done);
+            int32_t at = pos + done, left = n - done;
             int st;
 
-            memset(&w, 0, sizeof(w));
-            st = smb2_pread_async(gSmb, gOpen[slot].fh, buf + done, chunk, (uint64_t)(pos + done),
-                                  smb_cb, &w);
-            if (st == 0)
-                st = smb_pump(&w, 30 * 60L);
-            gStats.requests++;
+            if (gCache.refnum == refnum && at >= gCache.start && at < gCache.start + gCache.len) {
+                int32_t k = gCache.start + gCache.len - at;
+
+                if (k > left)
+                    k = left;
+                memcpy(buf + done, gCache.buf + (at - gCache.start), (size_t)k);
+                done += k;
+                gStats.cached += (uint32_t)k;
+                continue;
+            }
+            if (gCache.buf == NULL || left >= kCacheSize) {
+                st = smb_pread(slot, buf + done, left > 32768L ? 32768UL : (uint32_t)left, at);
+                if (st <= 0)
+                    break;
+                done += st;
+                continue;
+            }
+            gCache.refnum = 0;
+            st = smb_pread(slot, gCache.buf,
+                           eof - at < kCacheSize ? (uint32_t)(eof - at) : kCacheSize, at);
             if (st <= 0)
                 break;
-            done += st;
-            gStats.bytes += (uint32_t)st;
+            gCache.refnum = refnum;
+            gCache.start = at;
+            gCache.len = st;
         }
     }
     wr32(pb + 40, done);
@@ -767,6 +913,8 @@ static short close_file(char *f, int16_t refnum)
         gOpen[slot].refnum = 0;
         gOpen[slot].fh = NULL;
     }
+    if (gCache.refnum == refnum)
+        gCache.refnum = 0;
     memset(f, 0, (size_t)step);
     for (off = 2; off + step <= len; off += step)
         if (rd32(base + off) != 0 && rd32(base + off + 20) == (int32_t)&gSmbVCB)

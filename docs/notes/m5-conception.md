@@ -87,12 +87,32 @@ La connexion au partage est d'abord demandée par une application : un `Control`
     | Lecture de 64 Ko par `FSRead` | 4 180 ticks | 1 926 ticks |
     | Pic de l'arène de libsmb2 (sur 128 Ko) | 110 972 o | 110 972 o |
 
-    Les durées sont celles de Snow, faussées par son NAT ([libsmb2 sur MacTCP](libsmb2-mactcp.md#durées--ce-que-snow-fausse)) ; elles ne valent que pour comparer. La plus longue requête est le listage de `Dossier-200`. La lecture par `FSRead` coûte une requête SMB par bloc de 4 Ko : il manque une lecture anticipée.
+    Les durées sont celles de Snow, faussées par son NAT ([libsmb2 sur MacTCP](libsmb2-mactcp.md#durées--ce-que-snow-fausse)) ; elles ne valent que pour comparer. La plus longue requête est le listage de `Dossier-200`. La lecture par `FSRead` coûte une requête SMB par bloc de 4 Ko (lecture anticipée ajoutée en E3 bis).
   - **Limites constatées** :
-    - **arène** : le pic vient du listage de 200 entrées, que libsmb2 garde entier en mémoire jusqu'à `smb2_closedir`. Un dossier de quelques centaines d'entrées de plus épuiserait les 128 Ko : il faudra un listage par morceaux, ou une arène plus grande mesurée sur le system heap ;
+    - **arène** : le pic vient du listage de 200 entrées, que libsmb2 garde entier en mémoire jusqu'à `smb2_closedir` (réglé par E3 bis ci-dessous) ;
     - **CmdDone différé** : le contrôle « remise en FSQueue » dépend de l'instant du réveil de la VBL task par rapport aux appels de MambaTest. Il a échoué une fois sur cinq passages, une fois MacTCP actif ;
     - **pas encore faits** : WDCB de sous-dossier (`OpenWD` hors racine rend `dirNFErr`), resource forks, Finder Info serveur, perte réseau, déconnexion au démontage. Une taille de plus de 2 Go est encore ramenée à `$7FFFFFFF` ;
     - la capacité affichée (32 Mo) vient de valeurs fixes du VCB, pas du serveur.
   - **`sysz`** porté à 512 Ko pour le code du volume SMB et sa table de nœuds.
+- **E3 bis, listage par morceaux et lecture anticipée.** Même jour, même banc.
+  - **Listage** par l'API raw de libsmb2, sans modifier la bibliothèque :
+    - `smb2_cmd_create_async`, puis `smb2_cmd_query_directory_async` avec des réponses d'au plus 16 Ko, puis `smb2_cmd_close_async` ;
+    - chaque réponse est décodée par `smb2_decode_fileidfulldirectoryinformation` directement dans la table des nœuds, et libérée avec la PDU.
+    - Avant, `smb2_opendir` demandait des réponses de 64 Ko (`DEFAULT_OUTPUT_BUFFER_LENGTH`) et gardait toute la liste jusqu'à `smb2_closedir`.
+    - Les entrées arrivent maintenant dans l'ordre du serveur : `smb2_opendir` les inversait, en ajoutant chacune en tête de liste. Les positions dans le Finder changent donc (`Dossier-200` en deuxième).
+  - **Lecture anticipée** :
+    - un tampon de 16 Ko, pris dans l'arène au premier usage, partagé par les fichiers ouverts et invalidé à leur fermeture ;
+    - une lecture plus courte le remplit depuis sa position ; une plus longue va directement dans le buffer de l'appelant.
+
+    | | Plus avant | Plus après | SE/30 avant | SE/30 après |
+    | --- | ---: | ---: | ---: | ---: |
+    | Lecture de 64 Ko par `FSRead` de 4 Ko (ticks) | 4 180 | 1 483 | 1 926 | 896 |
+    | Requêtes SMB de toute la série | 19 | 14 | 19 | 14 |
+    | Pic de l'arène de libsmb2 (octets) | 110 972 | 72 572 | 110 972 | 72 572 |
+    | Plus longue requête dans le hook (ticks) | 1 122 | 1 303 | 568 | 810 |
+
+  - **Pic de l'arène.** Juste après la connexion, qui comprend le listage de la racine au montage, il est déjà de 64 580 octets. Le flux MacTCP (tampon de 32 Ko) et les tampons de la socket en font l'essentiel. Le listage de `Dossier-200` n'ajoute plus qu'environ 8 Ko : un dossier plus grand est désormais borné par la table de 512 nœuds, et non plus par l'arène.
+  - **Plus longue requête.** Elle reste le listage de `Dossier-200`, qui demande désormais deux réponses QUERY_DIRECTORY au lieu d'une ; les durées de Snow ne valent que pour comparer.
+  - MambaTest passe toujours 74 contrôles sur 74, sur Plus et SE/30. Dans le vrai Finder, `Dossier-200` s'ouvre avec ses 200 éléments (double-clic en 120,128).
 
 **Critères pour passer à B** : si une requête synchrone tient le File Manager trop longtemps (attente de plusieurs secondes visible dans le Finder), ou si les appels asynchrones des applications choisies l'exigent.

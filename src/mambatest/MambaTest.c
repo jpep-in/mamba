@@ -1740,9 +1740,10 @@ static void smb_volume_probes(void)
         const MambaSmbStats *st = smb_stats();
 
         if (st != NULL)
-            line("volume smb : %lu appels, %lu requetes SMB, %lu octets, attente max %lu ticks, "
-                 "pile %lu/%lu, arene pic %lu/%lu, noms ecartes %lu, debordements %lu",
+            line("volume smb : %lu appels, %lu requetes SMB, %lu octets, anticipes %lu, "
+                 "attente max %lu ticks, pile %lu/%lu, arene pic %lu/%lu, noms ecartes %lu, debordements %lu",
                  (unsigned long)st->calls, (unsigned long)st->requests, (unsigned long)st->bytes,
+                 (unsigned long)st->cached,
                  (unsigned long)st->max_ticks, (unsigned long)st->stack_used,
                  (unsigned long)st->stack_size, (unsigned long)st->arena_peak,
                  (unsigned long)st->arena_size, (unsigned long)st->skipped,
@@ -1796,6 +1797,13 @@ static void smb_resident(uint32_t host, uint16_t port, int probes)
          (long)c.result, (long)c.ticks, c.password[0] == 0);
     check(err == noErr && c.result == 0 && c.password[0] == 0,
           "resident : libsmb2 dans l'extension, connexion au partage", err);
+    {
+        const MambaSmbStats *st = smb_stats();
+
+        if (st != NULL)
+            line("resident : arene apres connexion, pic %lu/%lu", (unsigned long)st->arena_peak,
+                 (unsigned long)st->arena_size);
+    }
     line("resident : montage du volume SMB err=%d", c.mount);
     check(c.mount == noErr, "resident : volume SMB monte", c.mount);
     if (c.mount == noErr && probes)
