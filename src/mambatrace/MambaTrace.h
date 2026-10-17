@@ -52,7 +52,8 @@ typedef struct MambaSmbStats {
     uint32_t cached;      /* octets servis par la lecture anticipée */
     uint32_t skipped;     /* noms non représentables en MacRoman */
     uint32_t overflows;   /* listes de dossier refusées, table pleine */
-    uint32_t finder_infos; /* flux AFP_AfpInfo retenus */
+    uint32_t finder_infos; /* Finder Info retenus (AFP_AfpInfo ou AAPL) */
+    int32_t aapl;         /* 1 AAPL readdirattr, -1 refusé, 0 pas essayé */
     uint32_t max_ticks;   /* plus longue requête servie dans le hook */
     uint32_t stack_used;  /* pile privée touchée, en octets */
     uint32_t stack_size;

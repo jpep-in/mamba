@@ -28,6 +28,7 @@
 static char *gStackBase, *gStackTop;
 static int gOnStack;
 static MambaSmbStats gStats;
+static int gAapl;                      /* AAPL : 0 pas essayé, 1 readdirattr, -1 non */
 
 enum { kTicks = 0x16A };                       /* Ticks, low memory */
 #define kStackFill 0x4D4D4D4DUL                /* motif de la pile privée inutilisée */
@@ -206,7 +207,24 @@ typedef struct SmbNode {
     uint8_t meta;                      /* Finder Info et resource fork lus */
     uint8_t finfo[10];                 /* type, créateur, fdFlags (AFP_AfpInfo) */
     uint32_t rsize;                    /* taille du flux AFP_Resource */
+    uint16_t rank;                     /* rang dans le dossier, ordre du listage */
 } SmbNode;
+
+/*
+ * Positions des icônes. Sans le bit fInited de fdFlags/frFlags, le Finder
+ * place lui-même chaque icône et ignore fdLocation ; sur un volume
+ * verrouillé, il ne peut pas écrire les positions trouvées et recommence à
+ * chaque ouverture. Constaté sous Snow (Plus) : Dossier-200 s'ouvrait en 80
+ * à 100 s émulées sans aucun trafic réseau, et en 8 à 15 s avec fInited et
+ * une grille. Mamba donne donc fInited et une grille d'après le rang, plus
+ * une vue par icônes (frView $0100) et un rectangle de fenêtre
+ * (docs/notes/interface-externe-system6.md, Finder Info constaté sous Snow).
+ */
+enum {
+    kFinderInited = 0x0100, kFinderIconView = 0x0100,
+    kGridCols = 6, kGridH = 64, kGridV = 64, kGridLeft = 24, kGridTop = 10
+};
+
 
 static SmbNode gNodes[kSmbMaxNodes];
 static int32_t gNextID = 16;
@@ -226,6 +244,11 @@ static int16_t rd16(const char *p) { return *(const int16_t *)p; }
 static int32_t rd32(const char *p) { return *(const int32_t *)p; }
 static void wr16(char *p, int16_t v) { *(int16_t *)p = v; }
 static void wr32(char *p, int32_t v) { *(int32_t *)p = v; }
+static void put_grid(char *loc, uint16_t rank)
+{
+    wr16(loc, (int16_t)(kGridTop + (rank / kGridCols) * kGridV));   /* v */
+    wr16(loc + 2, (int16_t)(kGridLeft + (rank % kGridCols) * kGridH)); /* h */
+}
 static char *fcb_base(void) { return *(char **)kFCBSPtr; }
 
 const MambaSmbStats *mamba_smb_stats(void)
@@ -240,6 +263,7 @@ const MambaSmbStats *mamba_smb_stats(void)
     }
     gStats.arena_peak = (uint32_t)as->peak;
     gStats.arena_size = (uint32_t)as->size;
+    gStats.aapl = gAapl;
     return &gStats;
 }
 
@@ -288,15 +312,29 @@ static SmbNode *node_by_id(int32_t id)
     return NULL;
 }
 
+/* Curseur d'énumération de child_at : le Finder demande les index 1, 2, …
+ * n d'un même dossier ; reprendre après le dernier trouvé rend l'énumération
+ * linéaire au lieu de quadratique. Invalidé à chaque changement de table. */
+static struct {
+    int32_t dir;
+    int index, slot, files_only;
+} gCursor;
+static int gFreeHint;                  /* premier emplacement peut-être libre */
+
 static SmbNode *node_new(void)
 {
-    int i;
+    int k;
 
-    for (i = 0; i < kSmbMaxNodes; i++)
+    gCursor.dir = 0;
+    for (k = 0; k < kSmbMaxNodes; k++) {
+        int i = (gFreeHint + k) % kSmbMaxNodes;
+
         if (gNodes[i].id == 0) {
             memset(&gNodes[i], 0, sizeof(gNodes[i]));
+            gFreeHint = i + 1;
             return &gNodes[i];
         }
+    }
     return NULL;
 }
 
@@ -304,6 +342,9 @@ static void node_free(SmbNode *n)
 {
     free(n->uname);
     memset(n, 0, sizeof(*n));
+    gCursor.dir = 0;
+    if (n - gNodes < gFreeHint)
+        gFreeHint = (int)(n - gNodes);
 }
 
 /* Nom côté serveur : le nom MacRoman quand il est en ASCII. */
@@ -348,21 +389,93 @@ typedef struct ListCtx {
     smb2_file_id fid;
     int full;                          /* table des nœuds ou arène pleine */
     int more;                          /* réponse avec des entrées */
+    int aapl_asked;                    /* contexte AAPL joint au CREATE */
+    uint16_t count;                    /* entrées retenues, pour le rang */
 } ListCtx;
+
+/*
+ * Extension AAPL (Apple, reprise par Samba vfs_fruit ; constantes de
+ * libcli/smb/smb2_create_ctx.h, traitement dans vfs_fruit.c check_aapl).
+ * Un create context « AAPL » de 24 octets sur un CREATE de la connexion :
+ * commande SERVER_QUERY (1), bitmap de requête SERVER_CAPS (1), capacités
+ * du client SUPPORTS_READ_DIR_ATTR (1). Si le serveur rend ce bit dans ses
+ * capacités, QUERY_DIRECTORY en FILE_ID_BOTH_DIRECTORY_INFORMATION porte,
+ * à la place du nom court, la taille de la resource fork et le Finder Info
+ * de chaque entrée (Samba, smbd_marshall_dir_entry) : un listage suffit,
+ * comme le catalogue HFS. Sinon, les métadonnées sont lues par lots.
+ */
+static const unsigned char kAaplContext[48] = {
+    0, 0, 0, 0,                        /* Next : dernier contexte */
+    16, 0, 4, 0,                       /* NameOffset 16, NameLength 4 */
+    0, 0, 24, 0,                       /* Reserved, DataOffset 24 */
+    24, 0, 0, 0,                       /* DataLength 24 */
+    'A', 'A', 'P', 'L', 0, 0, 0, 0,    /* nom, alignement sur 8 */
+    1, 0, 0, 0, 0, 0, 0, 0,            /* commande SERVER_QUERY, réservé */
+    1, 0, 0, 0, 0, 0, 0, 0,            /* bitmap : SERVER_CAPS */
+    1, 0, 0, 0, 0, 0, 0, 0             /* client : SUPPORTS_READ_DIR_ATTR */
+};
+
+static uint32_t le32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
+static uint64_t le64(const uint8_t *p)
+{
+    return (uint64_t)le32(p) | (uint64_t)le32(p + 4) << 32;
+}
+
+/* Contextes de la réponse au CREATE ([MS-SMB2] 2.2.14.2) : capacités AAPL. */
+static int aapl_readdirattr(const uint8_t *ctx, uint32_t len)
+{
+    uint32_t off = 0;
+
+    while (off + 16 <= len) {
+        const uint8_t *e = ctx + off;
+        uint32_t next = le32(e), noff = e[4] | e[5] << 8, nlen = e[6] | e[7] << 8;
+        uint32_t doff = e[10] | e[11] << 8, dlen = le32(e + 12);
+
+        if (nlen == 4 && off + noff + 4 <= len && memcmp(e + noff, "AAPL", 4) == 0 &&
+            dlen >= 24 && off + doff + dlen <= len) {
+            const uint8_t *d = e + doff;
+
+            /* commande, réservé, bitmap de réponse, puis capacités du serveur */
+            return le32(d) == 1 && (le64(d + 8) & 1) != 0 && (le64(d + 16) & 1) != 0;
+        }
+        if (next == 0 || next > len - off)
+            break;
+        off += next;
+    }
+    return 0;
+}
 
 static void list_create_cb(struct smb2_context *smb2, int status, void *data, void *cb_data)
 {
     ListCtx *c = (ListCtx *)cb_data;
+    struct smb2_create_reply *rep = (struct smb2_create_reply *)data;
 
     (void)smb2;
-    if (status == 0)
-        memcpy(c->fid, ((struct smb2_create_reply *)data)->file_id, SMB2_FD_SIZE);
+    if (status == 0) {
+        memcpy(c->fid, rep->file_id, SMB2_FD_SIZE);
+        if (c->aapl_asked)
+            gAapl = rep->create_context != NULL &&
+                    aapl_readdirattr(rep->create_context, rep->create_context_length) ? 1 : -1;
+    }
     c->w.status = status;
     c->w.done = 1;
 }
 
+/* Entrée de dossier décodée, quelle que soit la classe d'information. */
+typedef struct ListEntry {
+    const char *name;                  /* UTF-8 */
+    uint32_t attributes;
+    uint64_t size;
+    uint32_t mtime;                    /* secondes depuis 1970 */
+    const uint8_t *aapl;               /* 24 octets AAPL (rsize, Finder Info), ou NULL */
+} ListEntry;
+
 /* Ajoute une entrée au dossier c->d ; 0 si la table ou l'arène est pleine. */
-static int list_add(ListCtx *c, const struct smb2_fileidfulldirectoryinformation *fs)
+static int list_add(ListCtx *c, const ListEntry *fs)
 {
     SmbNode *n;
 
@@ -382,46 +495,105 @@ static int list_add(ListCtx *c, const struct smb2_fileidfulldirectoryinformation
     }
     n->id = gNextID++;
     n->parent = c->d->id;
-    n->dir = (fs->file_attributes & SMB2_FILE_ATTRIBUTE_DIRECTORY) != 0;
-    n->size = fs->end_of_file > 0x7FFFFFFFUL ? 0x7FFFFFFFUL : (uint32_t)fs->end_of_file;
-    n->mtime = (uint32_t)(fs->last_write_time.tv_sec + kMacEpoch);
+    n->rank = c->count++;
+    n->dir = (fs->attributes & SMB2_FILE_ATTRIBUTE_DIRECTORY) != 0;
+    n->size = fs->size > 0x7FFFFFFFUL ? 0x7FFFFFFFUL : (uint32_t)fs->size;
+    n->mtime = fs->mtime + kMacEpoch;
+    if (fs->aapl != NULL && !n->dir) {
+        uint64_t rsize = le64(fs->aapl);
+
+        /* Finder Info compressé : type, créateur, fdFlags (big-endian, tels
+         * que dans AFP_AfpInfo), extended flags, date ; zéros si absent. */
+        memcpy(n->finfo, fs->aapl + 8, 10);
+        n->finfo[8] &= 0x70;                                /* comme fetch_meta */
+        n->finfo[9] = 0;
+        if (n->finfo[0] != 0)
+            gStats.finder_infos++;
+        n->rsize = rsize > 0x7FFFFFFFUL ? 0x7FFFFFFFUL : (uint32_t)rsize;
+        n->meta = 1;                                        /* rien à demander de plus */
+    }
     return 1;
 }
 
-/* Réponse QUERY_DIRECTORY : entrées FILE_ID_FULL_DIRECTORY_INFORMATION
- * chaînées par NextEntryOffset ([MS-FSCC] 2.4.18), décodées par libsmb2 et
- * bornées par la taille de la réponse. */
+/* FILETIME (centaines de ns depuis 1601) vers secondes depuis 1970. */
+static uint32_t unix_time(uint64_t ft)
+{
+    uint64_t s = ft / 10000000UL;
+
+    return s > 11644473600ULL ? (uint32_t)(s - 11644473600ULL) : 0;
+}
+
+/* Une entrée FILE_ID_BOTH_DIRECTORY_INFORMATION ([MS-FSCC] 2.4.17) avec la
+ * zone de nom court AAPL : 0 si elle est mal formée. */
+static int decode_both(const uint8_t *e, uint32_t room, ListEntry *out, uint32_t *next)
+{
+    uint32_t nlen;
+
+    if (room < 104)
+        return 0;
+    nlen = le32(e + 60);
+    if (nlen > room - 104 || (nlen & 1) != 0)
+        return 0;
+    *next = le32(e);
+    out->attributes = le32(e + 56);
+    out->size = le64(e + 40);
+    out->mtime = unix_time(le64(e + 24));
+    out->aapl = e[68] == 24 ? e + 70 : NULL;                /* nom court AAPL */
+    out->name = smb2_utf16_to_utf8((const uint16_t *)(const void *)(e + 104), nlen / 2);
+    return 1;
+}
+
+/* Réponse QUERY_DIRECTORY : entrées chaînées par NextEntryOffset, bornées
+ * par la taille de la réponse ; FILE_ID_BOTH_DIRECTORY_INFORMATION avec
+ * AAPL, sinon FILE_ID_FULL_DIRECTORY_INFORMATION décodée par libsmb2
+ * ([MS-FSCC] 2.4.18). */
 static void list_query_cb(struct smb2_context *smb2, int status, void *data, void *cb_data)
 {
     ListCtx *c = (ListCtx *)cb_data;
     struct smb2_query_directory_reply *rep = (struct smb2_query_directory_reply *)data;
-    uint32_t off = 0;
+    uint32_t off = 0, next;
 
     c->more = 0;
     if (status == 0) {
-        struct smb2_iovec v;
-        struct smb2_fileidfulldirectoryinformation fs;
-
         c->more = 1;
         while (!c->full && off < rep->output_buffer_length) {
-            v.buf = rep->output_buffer + off;
-            v.len = rep->output_buffer_length - off;
-            v.free = NULL;
-            memset(&fs, 0, sizeof(fs));
-            if (smb2_decode_fileidfulldirectoryinformation(smb2, &fs, &v) < 0) {
-                status = -EIO;
-                break;
+            uint32_t room = rep->output_buffer_length - off;
+            ListEntry le;
+
+            memset(&le, 0, sizeof(le));
+            if (gAapl > 0) {
+                if (!decode_both(rep->output_buffer + off, room, &le, &next)) {
+                    status = -EIO;
+                    break;
+                }
+            } else {
+                struct smb2_iovec v;
+                struct smb2_fileidfulldirectoryinformation fs;
+
+                v.buf = rep->output_buffer + off;
+                v.len = room;
+                v.free = NULL;
+                memset(&fs, 0, sizeof(fs));
+                if (smb2_decode_fileidfulldirectoryinformation(smb2, &fs, &v) < 0) {
+                    status = -EIO;
+                    break;
+                }
+                next = fs.next_entry_offset;
+                le.name = fs.name;
+                le.attributes = fs.file_attributes;
+                le.size = fs.end_of_file;
+                le.mtime = (uint32_t)fs.last_write_time.tv_sec;
             }
-            if (fs.name == NULL) {                          /* arène pleine */
+            if (le.name == NULL) {                          /* arène pleine */
                 c->full = 1;
                 break;
             }
-            if (!list_add(c, &fs))
+            if (!list_add(c, &le))
                 c->full = 1;
-            free((void *)fs.name);
-            if (fs.next_entry_offset == 0)
+            free((void *)le.name);
+            if (next == 0)
                 break;
-            off += fs.next_entry_offset;
+            off += next;
         }
     } else if ((uint32_t)status == SMB2_STATUS_NO_MORE_FILES) {
         status = 0;
@@ -468,12 +640,18 @@ static int list_dir(SmbNode *d)
     cr.create_disposition = SMB2_FILE_OPEN;
     cr.create_options = SMB2_FILE_DIRECTORY_FILE;
     cr.name = path;
+    if (gAapl == 0) {                                       /* premier CREATE */
+        cr.create_context = (uint8_t *)kAaplContext;
+        cr.create_context_length = sizeof(kAaplContext);
+        c.aapl_asked = 1;
+    }
     st = list_send(&c, smb2_cmd_create_async(gSmb, &cr, list_create_cb, &c), 30 * 60L);
     if (st != 0)
         return st;
     do {
         memset(&qr, 0, sizeof(qr));
-        qr.file_information_class = SMB2_FILE_ID_FULL_DIRECTORY_INFORMATION;
+        qr.file_information_class = gAapl > 0 ? SMB2_FILE_ID_BOTH_DIRECTORY_INFORMATION
+                                              : SMB2_FILE_ID_FULL_DIRECTORY_INFORMATION;
         memcpy(qr.file_id, c.fid, SMB2_FD_SIZE);
         qr.output_buffer_length = kListChunk;
         qr.name = "*";
@@ -508,12 +686,23 @@ static int child_count(int32_t dir, int files_only)
 
 static SmbNode *child_at(int32_t dir, int index, int files_only)
 {
-    int i;
+    int i = 0, want = index;
 
-    for (i = 0; i < kSmbMaxNodes; i++)
+    if (index <= 0)
+        return NULL;
+    if (gCursor.dir == dir && gCursor.files_only == files_only && gCursor.index < index) {
+        i = gCursor.slot + 1;                               /* reprise après le dernier */
+        index -= gCursor.index;
+    }
+    for (; i < kSmbMaxNodes; i++)
         if (gNodes[i].id != 0 && gNodes[i].id != kSmbRootID && gNodes[i].parent == dir &&
-            !(files_only && gNodes[i].dir) && --index == 0)
+            !(files_only && gNodes[i].dir) && --index == 0) {
+            gCursor.dir = dir;
+            gCursor.index = want;
+            gCursor.slot = i;
+            gCursor.files_only = files_only;
             return &gNodes[i];
+        }
     return NULL;
 }
 
@@ -860,10 +1049,12 @@ static void fill_file(char *pb, SmbNode *n, int catalog)
     pb[31] = 0;                                             /* ioACUser : tous les droits */
     memset(pb + 32, 0, 16);
     finder_type(n, pb + 32);
-    if (n->id == kSmbDesktopID)
+    if (n->id == kSmbDesktopID) {
         wr16(pb + 40, 0x4000);                              /* invisible */
-    else
-        wr16(pb + 40, (int16_t)(n->finfo[8] << 8));         /* fdFlags retenus */
+    } else {
+        wr16(pb + 40, (int16_t)(n->finfo[8] << 8 | kFinderInited)); /* fdFlags */
+        put_grid(pb + 42, n->rank);                         /* fdLocation */
+    }
     wr32(pb + 48, n->id);
     wr16(pb + 52, 0);
     wr32(pb + 54, (int32_t)n->size);
@@ -886,7 +1077,14 @@ static void fill_dir(char *pb, SmbNode *n)
     list_dir(n);
     pb[30] = 0x10;
     pb[31] = 0;
-    memset(pb + 32, 0, 16);
+    /* DInfo : frRect, frFlags, frLocation, frView. */
+    wr16(pb + 32, 60);
+    wr16(pb + 34, 40);
+    wr16(pb + 36, 300);
+    wr16(pb + 38, 40 + kGridLeft + kGridCols * kGridH);
+    wr16(pb + 40, kFinderInited);
+    put_grid(pb + 42, n->rank);
+    wr16(pb + 46, kFinderIconView);
     wr32(pb + 48, n->id);
     wr16(pb + 52, (int16_t)child_count(n->id, 0));
     memset(pb + 54, 0, 18);

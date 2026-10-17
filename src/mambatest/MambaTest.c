@@ -1858,7 +1858,8 @@ static void smb_volume_probes(void)
                  (unsigned long)st->arena_size, (unsigned long)st->skipped,
                  (unsigned long)st->overflows);
         if (st != NULL)
-            line("volume smb : Finder Info retenus %lu", (unsigned long)st->finder_infos);
+            line("volume smb : Finder Info retenus %lu, AAPL readdirattr %ld",
+                 (unsigned long)st->finder_infos, (long)st->aapl);
         check(st != NULL && st->stack_used < st->stack_size, "volume smb : pile privee suffisante",
               noErr);
     }
@@ -2086,8 +2087,10 @@ static void tcp_probes(void)
     for (k = 0; k < 3; k++) {
     Ptr big = NewPtr(sizes[k]);
 
-    if (big == NULL)
+    if (big == NULL) {
+        check(0, "tcp debit brut 64 Ko : tampon de flux", memFullErr);
         break;
+    }
     err = mnet_connect(host, (uint16_t)(base + 5), big, sizes[k], &stream);
     line("tcp : tampon de flux %ld octets", sizes[k]);
     if (err == noErr) {
@@ -2111,6 +2114,8 @@ static void tcp_probes(void)
              t0 > 0 ? n * 60 / t0 : 0, recvs, err);
         check(n == 65536 && ok, "tcp debit brut 64 Ko", err);
         mnet_close_release(stream);
+    } else {
+        check(0, "tcp debit brut 64 Ko : connexion", err);  /* jamais ignorée en silence */
     }
     DisposePtr(big);
     }
