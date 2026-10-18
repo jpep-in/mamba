@@ -100,7 +100,8 @@ short smb_open(char *pb, int rsrc, char *free_fcb)
             return tmfoErr;
         status = open_on_server(n, rsrc, &handle);
         if (status != 0)
-            return status == -ENOENT ? fnfErr : ioErr;
+            return status == -ENOENT ? fnfErr
+                 : status == -EACCES || status == -EPERM ? kAccessDeniedErr : ioErr;
     }
     memset(free_fcb, 0, (size_t)fcb_entry_size());
     write32(free_fcb + kFcbFileNum, n->id);

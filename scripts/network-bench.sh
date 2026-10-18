@@ -11,6 +11,10 @@
 # MAMBA_NO_SAMBA=1 to leave Samba stopped, MAMBA_FINDER=1 for a test in the
 # real Finder, MAMBA_INIT=build/retro68/Mamba.bin for the production profile
 # (MambaTrace.bin, the diagnostic profile, by default).
+# Another SMB server of the host (macOS file sharing): MAMBA_NO_SAMBA=1,
+# MAMBA_SMB_PORT (445), MAMBA_SMB_ACCOUNT (file defining MAMBA_SMB_USER and
+# MAMBA_SMB_PASSWORD, never committed) and MAMBA_SHARE (share mounted in
+# connect mode, with MAMBA_FINDER=1).
 # Prerequisites outside Git (docs/en/notes/nt-01-mactcp-under-snow.md): build/snow/reseau/system608-reseau.hda,
 # build/snow/reseau/pram-reseau.bin, and for the SE/30 build/snow/systemes/se30-video.rom.
 set -euo pipefail
@@ -45,6 +49,8 @@ if [ "${MAMBA_NO_SAMBA:-0}" != 1 ]; then
     python3 -I "${REPO_ROOT}/scripts/tcp-relay.py" "$HOST" "$RELAY" 127.0.0.1 1445 > "$RUN/relay.log" 2>&1 &
     pids+=($!)
     smb=" $RELAY"
+elif [ -n "${MAMBA_SMB_PORT:-}" ]; then
+    smb=" $MAMBA_SMB_PORT"
 fi
 sleep 1
 
@@ -58,7 +64,7 @@ status=0
 # Samba test account (build/libsmb2/samba/test.env, never committed): user,
 # then password, on the throwaway disk copy.
 if [ -n "$smb" ]; then
-    . "${REPO_ROOT}/build/libsmb2/samba/test.env"
+    . "${MAMBA_SMB_ACCOUNT:-${REPO_ROOT}/build/libsmb2/samba/test.env}"
     printf '%s\n%s\n' "$MAMBA_SMB_USER" "$MAMBA_SMB_PASSWORD" > "$RUN/account.txt"
     chmod 600 "$RUN/account.txt"
     export MAMBA_ACCOUNT="$RUN/account.txt"

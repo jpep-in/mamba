@@ -64,6 +64,7 @@ Page : [Finder](../how-it-works/finder.md)
 | FN-02 | [Démontage depuis le Finder : `Eject` avant `UnmountVol`](fn-02-eject-before-unmountvol.md) | `Eject` avant `UnmountVol` |
 | FN-03 | [Performances de l'ouverture d'un dossier](fn-03-folder-opening-performance.md) | AAPL `readdirattr`, positions d'icônes |
 | FN-04 | [Types de documents et application lancée depuis le partage](fn-04-document-types-and-applications.md) | TeachText et MacPaint, Standard File, `HSetVol`, sur Plus et SE/30 |
+| FN-05 | [Vue en liste par nom](fn-05-list-view-by-name.md) | Valeurs de `frView`, positions conservées, temps d'ouverture |
 
 ## SM · Volume SMB
 
@@ -79,6 +80,7 @@ Page : [Volume SMB](../how-it-works/smb-volume.md)
 | SM-06 | [Déconnexion, libération du bloc de libsmb2 et perte réseau](sm-06-disconnection-and-network-loss.md) | Libération du bloc, comportement après une coupure |
 | SM-07 | [Découverte des serveurs par NBNS](sm-07-nbns-discovery-proposal.md) | Proposition pour le jalon M7 |
 | SM-08 | [Noms Macintosh des fichiers du serveur](sm-08-mac-names.md) | NFD, `:`, noms longs, caractères absents de MacRoman, collisions |
+| SM-09 | [Partage de fichiers de macOS](sm-09-macos-file-sharing.md) | Hachage NT, signature, horodatage NTLMv2 (patch 0003), droits, caractères SFM |
 
 ## MF · Fichiers Macintosh
 

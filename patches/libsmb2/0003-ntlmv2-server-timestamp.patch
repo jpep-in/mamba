@@ -1,0 +1,51 @@
+NTLMv2 timestamp taken from the server's challenge (MsvAvTimestamp) when
+present, as MS-NLMP 3.1.5.1.2 recommends, instead of the client clock.
+The clock of a classic Macintosh holds local time, which Retro68's time()
+reads as UTC, and may be wrong altogether (PRAM battery).
+Observed on 18 October 2026: the macOS SMB server refuses the logon
+(STATUS_LOGON_FAILURE) with a client timestamp two hours off; Samba 4.19
+does not check it.
+
+--- a/lib/ntlmssp.c
++++ b/lib/ntlmssp.c
+@@ -646,6 +646,32 @@
+         return 0;
+ }
+ 
++/* Timestamp of the server's challenge (MsvAvTimestamp, AV pair 7), to be used
++ * instead of the client clock when present (MS-NLMP 3.1.5.1.2). */
++static uint64_t
++server_timestamp(const char *av, uint32_t len, uint64_t t)
++{
++        uint32_t pos = 0;
++        uint16_t id, av_len;
++        uint64_t u64;
++
++        while (pos + 4 <= len) {
++                memcpy(&id, av + pos, 2);
++                memcpy(&av_len, av + pos + 2, 2);
++                id = le16toh(id);
++                av_len = le16toh(av_len);
++                if (id == 0 || pos + 4 + av_len > len) {
++                        break;
++                }
++                if (id == 7 && av_len == 8) {
++                        memcpy(&u64, av + pos + 4, 8);
++                        return le64toh(u64);
++                }
++                pos += 4 + av_len;
++        }
++        return t;
++}
++
+ static int
+ encode_ntlm_auth(struct smb2_context *smb2, time_t ti,
+                  struct auth_data *auth_data, char *server_challenge)
+@@ -722,6 +748,7 @@
+          * modified to add a target-name attribute
+          */
+         server_name_buf = (char *)&auth_data->ntlm_buf[u32];
++        t = server_timestamp(server_name_buf, server_name_len, t);
+ 
+         if (encode_temp(auth_data, t,
+                         auth_data->client_challenge, 8,

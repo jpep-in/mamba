@@ -99,7 +99,12 @@ static unsigned char to_macroman(uint32_t c)
 {
     size_t i;
 
-    if (c == ':' || c == 0xF022)                            /* ':' and its SFM encoding */
+    /* Characters forbidden by Windows, which the macOS SMB server and Samba
+     * catia send in the private use area (SFM convention): " * : < > ? \ |
+     * from U+F020 to U+F027. ':' is the path separator of the Macintosh. */
+    if (c >= 0xF020 && c <= 0xF027)
+        c = (uint32_t)(unsigned char)"\"*:<>?\\|"[c - 0xF020];
+    if (c == ':')
         return '/';
     if (c >= 0x20 && c < 0x7F)
         return (unsigned char)c;

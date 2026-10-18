@@ -23,6 +23,10 @@ int read_bench_host(uint32_t *host, uint16_t *echo_port, uint16_t *smb_port);
  * printed. */
 int read_test_account(char *user, size_t user_size, char *password, size_t password_size);
 
+/* "Mamba Share": name of the share mounted in connect mode, on one line;
+ * returns 0 if the file is absent or the name does not fit. */
+int read_bench_share(char *share, size_t size);
+
 /* "Mamba Connect" present: connect mode for the real Finder. */
 int connect_mode_requested(void);
 

@@ -74,6 +74,20 @@ int read_test_account(char *user, size_t user_size, char *password, size_t passw
     return user[0] != 0;
 }
 
+int read_bench_share(char *share, size_t size)
+{
+    char text[64], *end;
+
+    if (!read_system_text("\pMamba Share", text, sizeof(text)))
+        return 0;
+    if ((end = strpbrk(text, "\r\n")) != NULL)
+        *end = 0;
+    if (text[0] == 0 || strlen(text) >= size)
+        return 0;
+    strcpy(share, text);
+    return 1;
+}
+
 int connect_mode_requested(void)
 {
     short ref;

@@ -92,12 +92,16 @@ scripts/network-bench.sh
 | `MAMBA_FINDER` | `1` : vrai Finder, MambaTest à la racine en mode connexion |
 | `MAMBA_HOST_IP` | Adresse de l'hôte vue par le NAT de Snow, si la détection automatique échoue |
 | `MAMBA_NO_SAMBA` | `1` : sans Samba |
+| `MAMBA_SMB_PORT` | Avec `MAMBA_NO_SAMBA=1` : port d'un autre serveur SMB de l'hôte, `445` pour le partage de fichiers de macOS |
+| `MAMBA_SMB_ACCOUNT` | Fichier définissant `MAMBA_SMB_USER` et `MAMBA_SMB_PASSWORD`, jamais versionné ; `build/libsmb2/samba/test.env` par défaut |
+| `MAMBA_SHARE` | Partage monté en mode connexion, laissé dans le fichier « Mamba Share » du System Folder ; `temoin` par défaut |
+| `MAMBA_DATETIME` | Horloge du Macintosh émulé, fixe par défaut |
 
 > Le relais rend le Samba témoin joignable depuis le réseau local. Il n'est actif que pendant l'essai ; ne pas le laisser tourner.
 
 ## Essais dans le vrai Finder
 
-Avec `--finder` ou `MAMBA_FINDER=1`, snow-runner pilote l'interface à des instants de temps émulé : `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SÉQUENCE`, et photographie l'écran avec `--screenshot-at MS`. TeachText 1.2 et MacPaint 1.5 servent d'applications tierces ; ils sont extraits dans `build/snow/applications/` depuis l'image MacPack de l'utilisateur et installés à la racine du disque de démarrage par `MAMBA_APPLICATIONS`. Lorsque `build/snow/applications/TeachText-1.2.bin` existe, `samba-start` copie aussi TeachText sur le partage `temoin` ([share-application.py](../../../experiments/libsmb2/samba/share-application.py)). Les commandes des essais dans le Finder et les coordonnées des icônes figurent dans la note [FN-04](../notes/fn-04-document-types-and-applications.md) ; elles dépendent du contenu du disque de démarrage et de la racine du partage.
+Avec `--finder` ou `MAMBA_FINDER=1`, snow-runner pilote l'interface à des instants de temps émulé : `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SÉQUENCE`, et photographie l'écran avec `--screenshot-at MS`. TeachText 1.2 et MacPaint 1.5 servent d'applications tierces ; ils sont extraits dans `build/snow/applications/` depuis l'image MacPack de l'utilisateur et installés à la racine du disque de démarrage par `MAMBA_APPLICATIONS`. Lorsque `build/snow/applications/TeachText-1.2.bin` existe, `samba-start` copie aussi TeachText sur le partage `temoin` ([share-application.py](../../../experiments/libsmb2/samba/share-application.py)). Les commandes des essais dans le Finder et les coordonnées des icônes figurent dans la note [FN-04](../notes/fn-04-document-types-and-applications.md) ; elles dépendent du contenu du disque de démarrage et de la racine du partage. Les essais sur le partage de fichiers de macOS et leur compte de test sont décrits dans la note [SM-09](../notes/sm-09-macos-file-sharing.md).
 
 ## Lire le trace log et la mémoire
 

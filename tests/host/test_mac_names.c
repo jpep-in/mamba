@@ -62,6 +62,8 @@ int main(void)
     expect_name("A\xCC\x8A" "B", "\x81" "B", 0);                        /* Å decomposed */
     expect_name("a:b", "a/b", 0);                                       /* ':' from Linux */
     expect_name("a\xEF\x80\xA2" "b", "a/b", 0);                         /* U+F022, SFM */
+    expect_name("1\xEF\x80\xA1" "4.webp", "1*4.webp", 0);              /* U+F021, '*' */
+    expect_name("\xEF\x80\xA0" "q\xEF\x80\xA5" "\xEF\x80\xA7", "\"q?|", 0); /* U+F020, F025, F027 */
     expect_name("\xC5\x93uvre \xE2\x80\x93 \xE2\x84\xA2", "\xCFuvre \xD0 \xAA", 0); /* œ – ™ */
     expect_name("\xC2\xA4", "\xDB", 0);                                 /* System 6 currency */
     expect_name("\xE6\x97\xA5\xE6\x9C\xAC.txt", "??.txt", 1);           /* 日本.txt */

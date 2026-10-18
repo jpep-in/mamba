@@ -30,7 +30,7 @@ The following behaviours were observed under Snow with the System 6.0.8 Finder, 
 
 **Locked volume.** The SMB volume's VCB carries both the software and the hardware lock bits. The Finder shows a padlock in the window, and TeachText warns that the document cannot be saved.
 
-**Computed positions.** Mamba provides each file with the `fInited` bit and a position computed from its rank in the listing: a grid of 6 columns with a 64-point pitch. Each folder receives the icon view (`frView` = `$0100`) and a window rectangle. Flags coming from the server are filtered: only invisible, bundle and name locked are kept, since a position computed by another Finder has no meaning here.
+**Computed positions.** Mamba provides each file with the `fInited` bit and a position computed from its rank in the listing: a grid of 6 columns with a 64-point pitch. Each folder receives a window rectangle and the list view by name (`frView` = `$0200`; `$0100` gives icons, `$0300` the list by date), more readable for a folder of a hundred items. The positions are still provided in case the user switches back to icons through the "View" menu ([FN-05](../notes/fn-05-list-view-by-name.md)). Flags coming from the server are filtered: only invisible, bundle and name locked are kept, since a position computed by another Finder has no meaning here.
 
 **Icon.** The `.Mamba` driver returns an original network disk icon (see [`.Mamba` driver](driver.md)).
 
@@ -56,4 +56,5 @@ The following behaviours were observed under Snow with the System 6.0.8 Finder, 
 - [FN-02 · Unmounting from the Finder: `Eject` before `UnmountVol`](../notes/fn-02-eject-before-unmountvol.md)
 - [FN-03 · Folder opening performance](../notes/fn-03-folder-opening-performance.md)
 - [FN-04 · Document types and an application launched from the share](../notes/fn-04-document-types-and-applications.md)
+- [FN-05 · List view by name](../notes/fn-05-list-view-by-name.md)
 - [FS-05 · Tree and names](../notes/fs-05-tree-and-names.md)

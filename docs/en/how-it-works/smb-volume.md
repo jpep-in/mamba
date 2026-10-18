@@ -68,8 +68,10 @@ A transport error, or a request without a reply within its delay, declares the c
 ## Limits
 
 - Read-only: any modification returns `wPrErr`.
-- Message signing is not enforced. Enforcing it will require calling `smb2_set_sign()`: announcing `SIGNING_REQUIRED` through `smb2_set_security_mode` does not make libsmb2 sign ([libsmb2 probe](../notes/st-02-libsmb2-probe.md)).
-- Only Samba servers have been tried, with `vfs_fruit`, with named streams only and without named streams; a macOS share and a NAS remain to be tried.
+- Mamba does not enforce message signing. Enforcing it will require calling `smb2_set_sign()`: announcing `SIGNING_REQUIRED` through `smb2_set_security_mode` does not make libsmb2 sign ([libsmb2 probe](../notes/st-02-libsmb2-probe.md)). When the server requires it, as the macOS one does, libsmb2 signs every request ([SM-09](../notes/sm-09-macos-file-sharing.md)).
+- Servers tried: Samba with `vfs_fruit`, with named streams only and without named streams, and macOS file sharing. The latter accepts NTLMv2 only for a Standard account ticked for Windows sharing ([SM-09](../notes/sm-09-macos-file-sharing.md)). A NAS remains to be tried.
+- NTLMv2 authentication takes the timestamp of the server's challenge (libsmb2 patch 0003), because a Macintosh clock holds local time or is wrong. A server that does not send that timestamp would receive the Macintosh clock's.
+- An intermittent connection refusal (`STATUS_LOGON_FAILURE`) was observed twice on the Plus with the witness Samba, never on the SE/30; its cause is not established.
 - Only the combining accents that give a MacRoman letter are recomposed. For two colliding names, which one receives the suffix depends on the listing order.
 - The volume's capacity (32 MB, no free space) is fixed and does not reflect the server; a file size above 2 GB is reduced to `$7FFFFFFF`.
 - A request blocks the File Manager for its duration (see [Asynchronous calls](asynchronous-calls.md)).
@@ -85,5 +87,6 @@ A transport error, or a request without a reply within its delay, declares the c
 - [SM-06 · Disconnection, release of the libsmb2 block and network loss](../notes/sm-06-disconnection-and-network-loss.md)
 - [SM-07 · Server discovery through NBNS](../notes/sm-07-nbns-discovery-proposal.md)
 - [SM-08 · Macintosh names of the server's files](../notes/sm-08-mac-names.md)
+- [SM-09 · macOS file sharing](../notes/sm-09-macos-file-sharing.md)
 - [NT-02 · libsmb2 on MacTCP: first SMB session](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)

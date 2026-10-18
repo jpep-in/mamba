@@ -30,7 +30,7 @@ Les comportements suivants ont été constatés sous Snow avec le Finder du Syst
 
 **Volume verrouillé.** Le VCB du volume SMB porte le bit de verrouillage logiciel et matériel. Le Finder affiche un cadenas dans la fenêtre, et TeachText prévient que le document ne pourra pas être enregistré.
 
-**Positions calculées.** Mamba fournit pour chaque fichier le bit `fInited` et une position calculée d'après son rang dans le listage : une grille de 6 colonnes, au pas de 64 points. Chaque dossier reçoit la vue par icônes (`frView` = `$0100`) et un rectangle de fenêtre. Les flags venus du serveur sont filtrés : seuls l'invisibilité, le bundle et le verrouillage du nom sont conservés, la position calculée par un autre Finder n'ayant pas de sens ici.
+**Positions calculées.** Mamba fournit pour chaque fichier le bit `fInited` et une position calculée d'après son rang dans le listage : une grille de 6 colonnes, au pas de 64 points. Chaque dossier reçoit un rectangle de fenêtre et la vue en liste par nom (`frView` = `$0200` ; `$0100` donne les icônes, `$0300` la liste par date), plus lisible pour un dossier d'une centaine d'éléments. Les positions restent fournies pour le cas où l'utilisateur repasse en icônes par le menu « View » ([FN-05](../notes/fn-05-list-view-by-name.md)). Les flags venus du serveur sont filtrés : seuls l'invisibilité, le bundle et le verrouillage du nom sont conservés, la position calculée par un autre Finder n'ayant pas de sens ici.
 
 **Icône.** Le driver `.Mamba` rend une icône originale de disque réseau (voir [Driver `.Mamba`](driver.md)).
 
@@ -56,4 +56,5 @@ Les comportements suivants ont été constatés sous Snow avec le Finder du Syst
 - [FN-02 · Démontage depuis le Finder : `Eject` avant `UnmountVol`](../notes/fn-02-eject-before-unmountvol.md)
 - [FN-03 · Performances de l'ouverture d'un dossier](../notes/fn-03-folder-opening-performance.md)
 - [FN-04 · Types de documents et application lancée depuis le partage](../notes/fn-04-document-types-and-applications.md)
+- [FN-05 · Vue en liste par nom](../notes/fn-05-list-view-by-name.md)
 - [FS-05 · Arborescence et noms](../notes/fs-05-tree-and-names.md)

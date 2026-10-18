@@ -34,7 +34,11 @@ enum {
     kSmbVRefNum = -78,
     kSmbDesktopID = 3,
     kMaxSmbNodes = 512,
-    kMacEpochOffset = 2082844800UL     /* seconds from 1904 to 1970 */
+    kMacEpochOffset = 2082844800UL,    /* seconds from 1904 to 1970 */
+    /* afpAccessDenied, the error an AppleShare volume returns for a file
+     * the user may not open (Inside Macintosh: Files, File Manager result
+     * codes); absent from the Retro68 headers. */
+    kAccessDeniedErr = -5000
 };
 
 /* Time a request served in the hook may take, during which the Mac waits:

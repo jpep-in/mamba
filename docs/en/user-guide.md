@@ -13,7 +13,7 @@ This guide describes how to install Mamba on a classic Macintosh, connect to a s
 | Macintosh | Macintosh Plus or SE/30, 4 MB of memory |
 | System | System 6.0.8 |
 | Network | MacTCP 2.0.6, DaynaPORT SCSI Ethernet card with the SCSI/Link 1.2.2 driver, AppleTalk over EtherTalk |
-| Server | Samba 4.19: with the `vfs_fruit` module, with named streams only, or without named streams (AppleDouble `._name` files); SMB dialect 2.1, NTLM authentication, signing not required |
+| Server | Samba 4.19: with the `vfs_fruit` module, with named streams only, or without named streams (AppleDouble `._name` files); macOS file sharing, with an account ticked in "Options…", "Windows File Sharing"; SMB dialect 2.1, NTLMv2 authentication, signing accepted |
 
 MacTCP must be configured in its control panel: IP address, mask and gateway. The server must be reachable by its IPv4 address; Mamba does not resolve names.
 
@@ -47,6 +47,7 @@ Double-clicking MambaTest connects the extension to the share named `temoin` on 
 
 The volume bears the share's name and a network disk icon. It is locked: the window shows a padlock, and no file can be created, modified or deleted.
 
+- **Windows.** The volume's windows open as a list sorted by name. The "View" menu can switch to icons, but that choice is not kept: the volume is locked.
 - **Opening documents.** Double-clicking opens a document with its application. The type and creator come from the server when it keeps them; otherwise Mamba deduces them from the name's extension (`.txt` → TeachText, `.sit` → StuffIt…). An application usually warns that the document is locked, then opens it read-only. An application stored on the share can also be launched by a double-click.
 - **Resource forks.** Macintosh applications and documents copied to the share from a modern Mac keep their resource fork, if the server keeps it.
 - **Names.** Every file appears. A `:` in the server-side name is shown as `/`. A name that is too long, has characters absent from MacRoman or equals another one up to case is shortened and followed by `#` and a number specific to the file, for example `Un nom de fichier v#DF748D9.txt`.

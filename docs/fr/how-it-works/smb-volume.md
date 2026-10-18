@@ -68,8 +68,10 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 ## Limites
 
 - Lecture seule : toute modification rend `wPrErr`.
-- La signature des messages n'est pas imposée. Pour l'imposer, il faudra appeler `smb2_set_sign()` : annoncer `SIGNING_REQUIRED` par `smb2_set_security_mode` ne fait pas signer ([sonde de libsmb2](../notes/st-02-libsmb2-probe.md)).
-- Seuls des Samba ont été essayés, avec `vfs_fruit`, avec des flux nommés seuls et sans flux nommés ; un partage macOS et un NAS restent à essayer.
+- Mamba n'impose pas la signature des messages. Pour l'imposer, il faudra appeler `smb2_set_sign()` : annoncer `SIGNING_REQUIRED` par `smb2_set_security_mode` ne fait pas signer ([sonde de libsmb2](../notes/st-02-libsmb2-probe.md)). Quand le serveur l'exige, comme celui de macOS, libsmb2 signe chaque requête ([SM-09](../notes/sm-09-macos-file-sharing.md)).
+- Serveurs essayés : Samba avec `vfs_fruit`, avec des flux nommés seuls et sans flux nommés, et le partage de fichiers de macOS. Ce dernier n'accepte NTLMv2 que pour un compte Standard coché pour le partage Windows ([SM-09](../notes/sm-09-macos-file-sharing.md)). Un NAS reste à essayer.
+- L'authentification NTLMv2 reprend l'horodatage du challenge du serveur (patch 0003 de libsmb2), car l'horloge d'un Macintosh est à l'heure locale ou fausse. Un serveur qui n'envoie pas cet horodatage recevrait celui de l'horloge du Macintosh.
+- Un refus de connexion intermittent (`STATUS_LOGON_FAILURE`) a été observé deux fois sur le Plus avec le Samba témoin, jamais sur la SE/30 ; sa cause n'est pas établie.
 - Seuls les accents combinants qui donnent une lettre de MacRoman sont recomposés. Pour deux noms en collision, celui qui reçoit le suffixe dépend de l'ordre du listage.
 - La capacité du volume (32 Mo, aucune place libre) est fixe et ne reflète pas le serveur ; une taille de fichier supérieure à 2 Go est ramenée à `$7FFFFFFF`.
 - Une requête bloque le File Manager pendant sa durée (voir [Appels asynchrones](asynchronous-calls.md)).
@@ -85,5 +87,6 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 - [SM-06 · Déconnexion, libération du bloc de libsmb2 et perte réseau](../notes/sm-06-disconnection-and-network-loss.md)
 - [SM-07 · Découverte des serveurs par NBNS](../notes/sm-07-nbns-discovery-proposal.md)
 - [SM-08 · Noms Macintosh des fichiers du serveur](../notes/sm-08-mac-names.md)
+- [SM-09 · Partage de fichiers de macOS](../notes/sm-09-macos-file-sharing.md)
 - [NT-02 · libsmb2 sur MacTCP : première session SMB](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Sous-dossiers et métadonnées Macintosh](../notes/mf-01-subfolders-and-metadata.md)

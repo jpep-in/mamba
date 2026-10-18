@@ -10,7 +10,8 @@
 # MAMBA_SECONDS seconds (60 by default).
 # Variables: MAMBA_ROM, MAMBA_SYSTEM (original partitioned SCSI image, see
 # scripts/partition-image.py), MAMBA_APPLICATIONS, MAMBA_EXTENSIONS, MAMBA_REMOVE,
-# MAMBA_HOST, MAMBA_ACCOUNT, MAMBA_CONNECT, RETRO68_ROOT. SE/30: MAMBA_ROM on
+# MAMBA_HOST, MAMBA_ACCOUNT, MAMBA_SHARE, MAMBA_CONNECT, MAMBA_DATETIME (clock of the
+# emulated Macintosh, fixed by default), RETRO68_ROOT. SE/30: MAMBA_ROM on
 # the 97221136 ROM and the --model SE30 option.
 set -euo pipefail
 
@@ -82,6 +83,11 @@ fi
 if [ -n "${MAMBA_ACCOUNT:-}" ]; then
     hfs hcopy -t "$MAMBA_ACCOUNT" ":System Folder:Mamba Account" && echo "test account copied"
 fi
+# MAMBA_SHARE: share mounted in connect mode, left as "Mamba Share".
+if [ -n "${MAMBA_SHARE:-}" ]; then
+    printf '%s\n' "$MAMBA_SHARE" > "${SNOW}/bench/mamba-share.txt"
+    hfs hcopy -t "${SNOW}/bench/mamba-share.txt" ":System Folder:Mamba Share" && echo "share: $MAMBA_SHARE"
+fi
 # MAMBA_CONNECT=1: "Mamba Connect" file, MambaTest in connect-only mode.
 if [ "${MAMBA_CONNECT:-0}" = 1 ]; then
     : > "${SNOW}/bench/mamba-connect.txt"
@@ -100,7 +106,7 @@ status=0
 marker=(--until MAMBA-END)
 [ "$FINDER" = 1 ] && marker=()
 "$RUNNER" --rom "$MAMBA_ROM" --hdd "0=$disk" --work-dir "$run" \
-    --datetime "2026-10-16 12:00:00" ${marker[@]+"${marker[@]}"} --seconds "${MAMBA_SECONDS:-60}" \
+    --datetime "${MAMBA_DATETIME:-2026-10-16 12:00:00}" ${marker[@]+"${marker[@]}"} --seconds "${MAMBA_SECONDS:-60}" \
     --screenshot "${run}/screen.png" --traps "${run}/traps.txt" "$@" || status=$?
 # serie-a.log: name chosen by snow-runner for the modem port.
 printf '\n--- modem port (%s) ---\n' "${run}/serie-a.log"

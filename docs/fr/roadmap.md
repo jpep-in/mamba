@@ -23,7 +23,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 | M2 | Contrat File Manager et stabilité | en cours : arborescence, WDCB et async faits ; applications tierces et annulation ouvertes |
 | M3 | Transport MacTCP | **fait en émulation** (17 octobre 2026) ; MacIP et matériel ouverts |
 | M4 | Portage minimal de libsmb2 | en cours : session complète faite ; signature, 3.x et mesures ouvertes |
-| M5 | Volume SMB en lecture seule | en cours : volume monté, documents de plusieurs types et application ouverts depuis le Finder sur Plus et SE/30, trois configurations Samba ; partage macOS et matériel ouverts |
+| M5 | Volume SMB en lecture seule | en cours : volume monté, documents de plusieurs types et application ouverts depuis le Finder sur Plus et SE/30, trois configurations Samba et partage macOS ; NAS, `HSetVol` et matériel ouverts |
 | M6 | Écriture et métadonnées | non commencé côté SMB ; contrat d'écriture exercé sur le volume en mémoire |
 | M7 | Chooser et découverte | non commencé |
 | M8 | Performances, compatibilité et installation | non commencé ; premières mesures mémoire faites |
@@ -32,7 +32,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 
 Par ordre de priorité, au 18 octobre 2026 :
 
-1. **Clore M5** : essayer un partage macOS, dont le partage de fichiers est à activer par l'utilisateur ; servir `HSetVol`, que le Finder appelle au lancement d'une application du volume.
+1. **Clore M5** : servir `HSetVol`, que le Finder appelle au lancement d'une application du volume ; expliquer le refus de connexion intermittent observé sur le Plus ; essayer un NAS si l'un est disponible.
 2. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi.
 3. **Matériel** : établir le transfert vers un Plus et une SE/30 réels, puis valider M1, M3 et M5.
 
@@ -123,7 +123,8 @@ Par ordre de priorité, au 18 octobre 2026 :
 - [x] Document du partage ouvert par TeachText depuis le vrai Finder, sur Plus (18 octobre 2026, [réorganisation](notes/bn-03-english-reorganisation.md)).
 - [x] Plusieurs types de documents ouverts depuis le Finder, et TeachText lancé depuis le partage, sur Plus et SE/30 (18 octobre 2026, [FN-04](notes/fn-04-document-types-and-applications.md)).
 - [x] Samba sans AAPL (flux nommés seuls) et sans flux nommés, avec le repli AppleDouble (18 octobre 2026, [MF-03](notes/mf-03-streams-without-aapl-and-appledouble.md)).
-- [ ] Serveurs autres que Samba : partage macOS, NAS.
+- [x] Partage de fichiers de macOS : compte Standard coché pour le partage Windows, signature exigée, horodatage NTLMv2 du serveur (18 octobre 2026, [SM-09](notes/sm-09-macos-file-sharing.md)).
+- [ ] NAS.
 - [x] Noms : `:`, plus de 31 octets, Unicode décomposé (NFD), caractères absents de MacRoman, collisions ; aucun fichier masqué (18 octobre 2026, [SM-08](notes/sm-08-mac-names.md)).
 - [ ] Validé sur matériel.
 

@@ -21,7 +21,7 @@ void test_smb_negotiate(uint32_t host, uint16_t port, Ptr receive_buffer);
 void test_smb_session(uint32_t host, uint16_t port);
 /* Resident SMB client of the extension: connect, mount; with
  * run_volume_tests, the volume tests then the resilience tests. */
-void test_resident_smb(uint32_t host, uint16_t port, int run_volume_tests);
+void test_resident_smb(uint32_t host, uint16_t port, const char *share, int run_volume_tests);
 /* SMB volume (-78) through ordinary File Manager calls; ends unmounted. */
 void test_smb_volume(void);
 /* Release after disconnection, reconnection, network loss. */

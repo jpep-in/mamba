@@ -11,6 +11,7 @@
 
 #include <string.h>
 
+#include "driver_client.h"
 #include "system_files.h"
 #include "tcp_stream.h"
 #include "test_report.h"
@@ -271,6 +272,6 @@ void test_network(void)
     DisposePtr(receive_buffer);
     if (smb_port != 0) {
         test_smb_session(host, smb_port);
-        test_resident_smb(host, smb_port, 1);
+        test_resident_smb(host, smb_port, kWitnessShare, 1);
     }
 }

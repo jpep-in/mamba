@@ -10,6 +10,9 @@
 #include <Memory.h>
 #include <Multiverse.h>
 
+#include <string.h>
+
+#include "driver_client.h"
 #include "environment_report.h"
 #include "system_files.h"
 #include "test_report.h"
@@ -22,10 +25,13 @@ static void run_connect_mode(void)
 {
     uint32_t host;
     uint16_t echo_port, smb_port;
+    char share[32];
 
     line("connect mode: SMB volume left mounted for the Finder");
+    if (!read_bench_share(share, sizeof(share)))
+        strcpy(share, kWitnessShare);
     if (read_bench_host(&host, &echo_port, &smb_port) && smb_port != 0)
-        test_resident_smb(host, smb_port, 0);
+        test_resident_smb(host, smb_port, share, 0);
     else
         line("connect mode: no SMB server in \"Mamba Host\"");
 }

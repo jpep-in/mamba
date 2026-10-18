@@ -13,7 +13,7 @@ Ce guide décrit l'installation de Mamba sur un Macintosh classique, la connexio
 | Macintosh | Macintosh Plus ou SE/30, 4 Mo de mémoire |
 | Système | System 6.0.8 |
 | Réseau | MacTCP 2.0.6, carte Ethernet SCSI DaynaPORT avec le driver SCSI/Link 1.2.2, AppleTalk sur EtherTalk |
-| Serveur | Samba 4.19 : avec le module `vfs_fruit`, avec des flux nommés seuls, ou sans flux nommés (fichiers AppleDouble `._nom`) ; dialecte SMB 2.1, authentification NTLM, signature non exigée |
+| Serveur | Samba 4.19 : avec le module `vfs_fruit`, avec des flux nommés seuls, ou sans flux nommés (fichiers AppleDouble `._nom`) ; partage de fichiers de macOS, avec un compte coché dans « Options… », « Partage de fichiers Windows » ; dialecte SMB 2.1, authentification NTLMv2, signature acceptée |
 
 MacTCP doit être configuré dans son tableau de bord : adresse IP, masque et passerelle. Le serveur doit être joignable par son adresse IPv4 ; Mamba ne résout pas les noms.
 
@@ -47,6 +47,7 @@ Un double-clic sur MambaTest connecte l'extension au partage nommé `temoin` du 
 
 Le volume porte le nom du partage et une icône de disque réseau. Il est verrouillé : la fenêtre affiche un cadenas, et aucun fichier ne peut être créé, modifié ou supprimé.
 
+- **Fenêtres.** Les fenêtres du volume s'ouvrent en liste triée par nom. Le menu « View » permet de passer en icônes, mais ce choix n'est pas conservé : le volume est verrouillé.
 - **Ouverture des documents.** Un double-clic ouvre un document avec son application. Le type et le creator viennent du serveur lorsqu'il les conserve ; sinon, Mamba les déduit de l'extension du nom (`.txt` → TeachText, `.sit` → StuffIt…). Une application prévient en général que le document est verrouillé, puis l'ouvre en lecture seule. Une application rangée sur le partage se lance aussi par un double-clic.
 - **Resource forks.** Les applications et documents Macintosh copiés sur le partage depuis un Mac moderne conservent leur resource fork, si le serveur la garde.
 - **Noms.** Tous les fichiers apparaissent. Un `:` du nom côté serveur s'affiche `/`. Un nom trop long, comportant des caractères absents de MacRoman ou identique à un autre à la casse près est raccourci et suivi de `#` et d'un numéro propre au fichier, par exemple `Un nom de fichier v#DF748D9.txt`.

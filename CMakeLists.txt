@@ -18,27 +18,34 @@ add_link_options(-m68000)
 # built without modifying its sources: config.h and MacTCP sockets from
 # src/smb2port, newlib's integer printf family (experiments/libsmb2 probe).
 file(GLOB SMB2_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/external/libsmb2/lib/*.c)
-add_library(smb2mac STATIC ${SMB2_SOURCES})
 # Patches from patches/libsmb2 are applied to copies in the build directory,
-# placed before the submodule headers, which stay untouched.
+# which stays untouched: a patched header is placed before the submodule
+# headers, a patched source file replaces the original in the library.
 set(SMB2_PATCHED ${CMAKE_CURRENT_BINARY_DIR}/smb2-patched)
 file(MAKE_DIRECTORY ${SMB2_PATCHED})
 foreach(SMB2_PAIR
-        "0001-portable-endian-big-endian.patch:portable-endian.h"
-        "0002-max-vectors-configurable.patch:libsmb2-private.h")
+        "0001-portable-endian-big-endian.patch:include/portable-endian.h"
+        "0002-max-vectors-configurable.patch:include/libsmb2-private.h"
+        "0003-ntlmv2-server-timestamp.patch:lib/ntlmssp.c")
     string(REPLACE ":" ";" SMB2_PAIR "${SMB2_PAIR}")
     list(GET SMB2_PAIR 0 SMB2_PATCH_NAME)
-    list(GET SMB2_PAIR 1 SMB2_HEADER)
+    list(GET SMB2_PAIR 1 SMB2_FILE)
+    get_filename_component(SMB2_FILE_NAME ${SMB2_FILE} NAME)
     set(SMB2_PATCH ${CMAKE_CURRENT_SOURCE_DIR}/patches/libsmb2/${SMB2_PATCH_NAME})
+    set(SMB2_ORIGINAL ${CMAKE_CURRENT_SOURCE_DIR}/external/libsmb2/${SMB2_FILE})
     execute_process(
-        COMMAND patch -s -o ${SMB2_PATCHED}/${SMB2_HEADER}
-                ${CMAKE_CURRENT_SOURCE_DIR}/external/libsmb2/include/${SMB2_HEADER} ${SMB2_PATCH}
+        COMMAND patch -s -o ${SMB2_PATCHED}/${SMB2_FILE_NAME} ${SMB2_ORIGINAL} ${SMB2_PATCH}
         RESULT_VARIABLE SMB2_PATCH_RESULT)
     if(NOT SMB2_PATCH_RESULT EQUAL 0)
         message(FATAL_ERROR "libsmb2 patch does not apply: ${SMB2_PATCH}")
     endif()
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SMB2_PATCH})
+    if(SMB2_FILE MATCHES "\\.c$")
+        list(REMOVE_ITEM SMB2_SOURCES ${SMB2_ORIGINAL})
+        list(APPEND SMB2_SOURCES ${SMB2_PATCHED}/${SMB2_FILE_NAME})
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SMB2_PATCH} ${SMB2_ORIGINAL})
 endforeach()
+add_library(smb2mac STATIC ${SMB2_SOURCES})
 target_include_directories(smb2mac BEFORE PRIVATE ${SMB2_PATCHED})
 # SMB2_MAX_VECTORS: 32 instead of 256 (patch 0002); a Mamba compound request
 # (CREATE, READ, CLOSE) uses about ten.

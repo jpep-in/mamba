@@ -25,13 +25,15 @@ struct op {
     int done;
     int status;
     void *data;
+    char error[256];        /* libsmb2 error when the callback reports a failure */
 };
 
 static void op_cb(struct smb2_context *smb2, int status, void *command_data, void *cb_data)
 {
     struct op *op = cb_data;
 
-    (void)smb2;
+    if (status < 0)
+        snprintf(op->error, sizeof(op->error), "%s", smb2_get_error(smb2));
     op->status = status;
     op->data = command_data;
     op->done = 1;
@@ -51,6 +53,12 @@ static int wait_op(struct smb2_context *smb2, struct op *op)
             return -1;
         }
         if (smb2_service(smb2, pfd.revents) < 0) {
+            /* libsmb2 closes the socket before calling back with an error;
+             * the read that follows then masks that error. */
+            if (op->done && op->status < 0) {
+                fprintf(stderr, "Échec rapporté (%d) : %s\n", op->status, op->error);
+                return -1;
+            }
             fprintf(stderr, "smb2_service : %s\n", smb2_get_error(smb2));
             return -1;
         }

@@ -10,9 +10,13 @@
  * cannot record the positions found and starts again at every opening.
  * Observed under Snow (Plus): Dossier-200 took 80 to 100 emulated seconds
  * to open without any network traffic, and 8 to 15 s with fInited and a
- * grid. So Mamba gives fInited and a grid from the rank, plus an icon view
- * (frView $0100) and a window rectangle
- * (docs/en/notes/fn-03-folder-opening-performance.md).
+ * grid. So Mamba gives fInited and a grid from the rank, and a window
+ * rectangle (docs/en/notes/fn-03-folder-opening-performance.md).
+ * Folder view: frView $0200, the list by name, readable for folders of a
+ * hundred items; $0100 gives icons and $0300 the list by date (observed
+ * under Snow, System 6.0.8 Finder). The positions stay for a switch to
+ * icon view through the View menu
+ * (docs/en/notes/fn-05-list-view-by-name.md).
  */
 #include <Files.h>
 
@@ -23,7 +27,7 @@
 
 enum {
     kVolumeNameMax = 27,               /* vcbVN */
-    kFinderInited = 0x0100, kFinderIconView = 0x0100, kFinderInvisible = 0x4000,
+    kFinderInited = 0x0100, kFinderNameView = 0x0200, kFinderInvisible = 0x4000,
     kGridColumns = 6, kGridWidth = 64, kGridHeight = 64, kGridLeft = 24, kGridTop = 10
 };
 
@@ -197,7 +201,7 @@ static void fill_folder_info(char *pb, SmbNode *n, int enumerated)
     write16(pb + 38, 40 + kGridLeft + kGridColumns * kGridWidth);
     write16(pb + 40, kFinderInited);
     put_grid_position(pb + 42, n->rank);
-    write16(pb + 46, kFinderIconView);
+    write16(pb + 46, kFinderNameView);
     write32(pb + 48, n->id);
     write16(pb + 52, (int16_t)smb_child_count(n->id, 0));
     memset(pb + 54, 0, 18);

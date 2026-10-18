@@ -60,12 +60,13 @@ libsmb2 is the `external/libsmb2` submodule, pinned to revision `4cce769`. Its s
 
 - `src/smb2port/config.h` replaces the `config.h` usually produced by libsmb2's configuration;
 - `src/smb2port/socket_shim.h`, force-included, renames the socket functions to Mamba's implementation;
-- the patches in `patches/libsmb2/` are applied by CMake to copies of the headers concerned, placed in the build directory ahead of the submodule's.
+- the patches in `patches/libsmb2/` are applied by CMake to copies of the files concerned, in the build directory: a patched header comes ahead of the submodule's, a patched source file replaces the original in the library.
 
 | Patch | Effect |
 | --- | --- |
 | `0001-portable-endian-big-endian.patch` | Adds the big-endian branch of `portable-endian.h` |
 | `0002-max-vectors-configurable.patch` | Makes `SMB2_MAX_VECTORS` configurable; its value is set in `CMakeLists.txt`, for the reason given in [Macintosh files](../how-it-works/macintosh-files.md) |
+| `0003-ntlmv2-server-timestamp.patch` | NTLMv2 timestamp taken from the server's challenge rather than the client clock ([SMB volume](../how-it-works/smb-volume.md)) |
 
 libsmb2's `printf` family is redirected to newlib's integer versions, which avoids pulling in about 26 KB of floating-point code.
 

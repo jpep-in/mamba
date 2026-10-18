@@ -92,12 +92,16 @@ scripts/network-bench.sh
 | `MAMBA_FINDER` | `1`: real Finder, MambaTest at the root in connect mode |
 | `MAMBA_HOST_IP` | Host address as seen by Snow's NAT, if automatic detection fails |
 | `MAMBA_NO_SAMBA` | `1`: without Samba |
+| `MAMBA_SMB_PORT` | With `MAMBA_NO_SAMBA=1`: port of another SMB server of the host, `445` for macOS file sharing |
+| `MAMBA_SMB_ACCOUNT` | File defining `MAMBA_SMB_USER` and `MAMBA_SMB_PASSWORD`, never committed; `build/libsmb2/samba/test.env` by default |
+| `MAMBA_SHARE` | Share mounted in connect mode, left in the "Mamba Share" file of the System Folder; `temoin` by default |
+| `MAMBA_DATETIME` | Clock of the emulated Macintosh, fixed by default |
 
 > The relay makes the witness Samba reachable from the local network. It is active only during the run; do not leave it running.
 
 ## Tests in the real Finder
 
-With `--finder` or `MAMBA_FINDER=1`, snow-runner drives the interface at instants of emulated time: `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SEQUENCE`, and takes screenshots with `--screenshot-at MS`. TeachText 1.2 and MacPaint 1.5 serve as third-party applications; they are extracted into `build/snow/applications/` from the user's MacPack image and installed at the root of the startup disk by `MAMBA_APPLICATIONS`. When `build/snow/applications/TeachText-1.2.bin` exists, `samba-start` also copies TeachText onto the `temoin` share ([share-application.py](../../../experiments/libsmb2/samba/share-application.py)). The commands of the Finder tests and the icon coordinates are in the note [FN-04](../notes/fn-04-document-types-and-applications.md); they depend on the contents of the startup disk and of the share root.
+With `--finder` or `MAMBA_FINDER=1`, snow-runner drives the interface at instants of emulated time: `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SEQUENCE`, and takes screenshots with `--screenshot-at MS`. TeachText 1.2 and MacPaint 1.5 serve as third-party applications; they are extracted into `build/snow/applications/` from the user's MacPack image and installed at the root of the startup disk by `MAMBA_APPLICATIONS`. When `build/snow/applications/TeachText-1.2.bin` exists, `samba-start` also copies TeachText onto the `temoin` share ([share-application.py](../../../experiments/libsmb2/samba/share-application.py)). The commands of the Finder tests and the icon coordinates are in the note [FN-04](../notes/fn-04-document-types-and-applications.md); they depend on the contents of the startup disk and of the share root. The tests on macOS file sharing and their test account are described in the note [SM-09](../notes/sm-09-macos-file-sharing.md).
 
 ## Reading the trace log and memory
 
