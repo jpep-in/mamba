@@ -18,6 +18,7 @@ Chaque note porte un code `XX-NN` : deux lettres de sujet, puis un numéro d'ord
 | FS | File Manager, système de fichiers externe, volume en mémoire | `how-it-works/file-manager.md` |
 | AS | Appels asynchrones | `how-it-works/asynchronous-calls.md` |
 | DV | Driver `.Mamba` | `how-it-works/driver.md` |
+| CH | Chooser | `how-it-works/chooser.md` |
 | FN | Finder | `how-it-works/finder.md` |
 | SM | Volume SMB, session, catalogue | `how-it-works/smb-volume.md` |
 | MF | Fichiers Macintosh, métadonnées | `how-it-works/macintosh-files.md` |

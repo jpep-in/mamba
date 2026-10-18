@@ -100,3 +100,16 @@ function(mamba_init name)
 endfunction()
 mamba_init(MambaTrace)
 mamba_init(Mamba MAMBA_PRODUCTION)
+
+# Chooser entry: an RDEV file whose 'PACK' -4096 device package is a flat
+# code resource (src/chooser/chooser.c, Inside Macintosh IV-216); a pascal
+# function gets an upper-case symbol, hence the entry name.
+add_executable(MambaChooser src/chooser/chooser.c)
+set_target_properties(MambaChooser PROPERTIES OUTPUT_NAME MambaChooser.flt
+    LINK_FLAGS "-Wl,--mac-flat -Wl,-eMAMBA_CHOOSER")
+add_custom_command(
+    OUTPUT MambaChooser.bin
+    COMMAND ${REZ} -I${REZ_INCLUDE_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/src/chooser/mamba_chooser.r
+            -o MambaChooser.bin -t RDEV -c Mmbc
+    DEPENDS MambaChooser src/chooser/mamba_chooser.r)
+add_custom_target(MambaChooser_RDEV ALL DEPENDS MambaChooser.bin)

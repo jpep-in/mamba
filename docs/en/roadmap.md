@@ -145,7 +145,7 @@ In order of priority, as of 19 October 2026:
 
 ## M7 — Chooser and discovery
 
-- [ ] Conventions of a System 6 compatible Chooser module, without moving the client into it.
+- [x] Conventions of a System 6 compatible Chooser module, without moving the client into it: minimal `RDEV` entry under 6.0.8 and 7.0.1, in emulation (19 October 2026, [CH-01](notes/ch-01-chooser-device-package.md)).
 - [ ] Server, share and account entry; mount and unmount with understandable errors, no secret in the logs.
 - [ ] DNS resolution, DNS-SD `_smb._tcp`, share discovery; MacTCP multicast capabilities.
 - [ ] Unicast NBNS sweep of the subnet (proposed, [analysis](notes/sm-07-nbns-discovery-proposal.md); to check on Windows, macOS and Samba).

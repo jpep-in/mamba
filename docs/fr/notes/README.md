@@ -56,6 +56,14 @@ Page : [Driver `.Mamba`](../how-it-works/driver.md)
 | --- | --- | --- |
 | DV-01 | [Icône et informations du volume, driver `.Mamba`](dv-01-volume-icon-and-driver.md) | Driver `.Mamba`, `Control` 21 et 22, ressource `sysz` |
 
+## CH · Chooser
+
+Page : [Chooser](../how-it-works/chooser.md)
+
+| Code | Note | Objet |
+| --- | --- | --- |
+| CH-01 | [Entrée du Chooser : contrat et expérience minimale](ch-01-chooser-device-package.md) | Fichier `RDEV`, `PACK` -4096, messages, construction avec Retro68 |
+
 ## FN · Finder
 
 Page : [Finder](../how-it-works/finder.md)

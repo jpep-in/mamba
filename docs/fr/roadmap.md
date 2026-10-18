@@ -145,7 +145,7 @@ Par ordre de priorité, au 19 octobre 2026 :
 
 ## M7 — Chooser et découverte
 
-- [ ] Conventions d'un module Chooser compatible System 6, sans y déplacer le client.
+- [x] Conventions d'un module Chooser compatible System 6, sans y déplacer le client : entrée `RDEV` minimale sous 6.0.8 et 7.0.1, en émulation (19 octobre 2026, [CH-01](notes/ch-01-chooser-device-package.md)).
 - [ ] Saisie du serveur, du partage et du compte ; montage et démontage avec erreurs compréhensibles, sans secret dans les journaux.
 - [ ] Résolution DNS, DNS-SD `_smb._tcp`, découverte des partages ; possibilités multicast de MacTCP.
 - [ ] Balayage NBNS du sous-réseau en unicast (proposé, [analyse](notes/sm-07-nbns-discovery-proposal.md) ; à vérifier sur Windows, macOS et Samba).
