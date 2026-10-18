@@ -57,11 +57,11 @@ Le volume SMB sert aujourd'hui toutes les requêtes, synchrones et asynchrones, 
 
 ## Choix
 
-**Requêtes SMB servies dans le hook (option C).** Sans MultiFinder, aucune tâche de fond ne peut faire progresser le client. Un driver qui reçoit du temps par `accRun` ne tourne pas pendant qu'une application attend un `PBReadSync`, car elle boucle sur `ioResult` sans appeler `SystemTask`. Faire tourner tout libsmb2 au niveau d'interruption serait la seule manière de servir les appels asynchrones sans bloquer, mais imposerait une pile privée au niveau d'interruption et la neutralisation de tout trap interdit. Mamba commence donc par servir les requêtes dans le hook ([décision](../notes/2026-10-17-smb-client-placement.md)). À réexaminer si une requête synchrone tient le File Manager plusieurs secondes de façon visible dans le Finder, ou si les applications choisies exigent des appels asynchrones non bloquants.
+**Requêtes SMB servies dans le hook (option C).** Sans MultiFinder, aucune tâche de fond ne peut faire progresser le client. Un driver qui reçoit du temps par `accRun` ne tourne pas pendant qu'une application attend un `PBReadSync`, car elle boucle sur `ioResult` sans appeler `SystemTask`. Faire tourner tout libsmb2 au niveau d'interruption serait la seule manière de servir les appels asynchrones sans bloquer, mais imposerait une pile privée au niveau d'interruption et la neutralisation de tout trap interdit. Mamba commence donc par servir les requêtes dans le hook ([décision](../notes/sm-01-smb-client-placement.md)). À réexaminer si une requête synchrone tient le File Manager plusieurs secondes de façon visible dans le Finder, ou si les applications choisies exigent des appels asynchrones non bloquants.
 
-**Réveil par une tâche VBL à usage unique.** Une tâche laissée dans la VBL queue avec un compteur nul n'est pas dormante : son compteur passe à `$FFFF`. La tâche est donc installée pour chaque attente et retirée par le système après son exécution ([lecture asynchrone](../notes/2026-10-16-asynchronous-read.md)).
+**Réveil par une tâche VBL à usage unique.** Une tâche laissée dans la VBL queue avec un compteur nul n'est pas dormante : son compteur passe à `$FFFF`. La tâche est donc installée pour chaque attente et retirée par le système après son exécution ([lecture asynchrone](../notes/as-01-asynchronous-read.md)).
 
-**Remise en FSQueue plutôt que réveil répété.** Quand le File Manager est occupé au réveil, reporter le réveil de tick en tick a conduit à des attentes de 155 ticks avec AppleShare. Ajouter le parameter block en queue de la FSQueue laisse le File Manager l'exécuter à son tour, sans aucun traitement périodique. Les deux branches sont vérifiées séparément ([essai déterministe](../notes/2026-10-17-deterministic-async-test.md)).
+**Remise en FSQueue plutôt que réveil répété.** Quand le File Manager est occupé au réveil, reporter le réveil de tick en tick a conduit à des attentes de 155 ticks avec AppleShare. Ajouter le parameter block en queue de la FSQueue laisse le File Manager l'exécuter à son tour, sans aucun traitement périodique. Les deux branches sont vérifiées séparément ([essai déterministe](../notes/as-02-deterministic-async-test.md)).
 
 ## Limites
 
@@ -69,3 +69,10 @@ Le volume SMB sert aujourd'hui toutes les requêtes, synchrones et asynchrones, 
 - Les requêtes du volume SMB bloquent le File Manager pendant leur durée, jusqu'à 15 secondes en cas de perte de connexion.
 - Aucune annulation n'est prévue.
 - Le passage par la FSQueue n'est éprouvé que par simulation de `FSBusy` ; sur le banc, le driver SCSI synchrone ne permet pas de le garantir sous charge réelle.
+
+
+## Notes
+
+- [AS-01 · Lecture asynchrone et CmdDone différé](../notes/as-01-asynchronous-read.md)
+- [AS-02 · Essai déterministe de la remise en FSQueue](../notes/as-02-deterministic-async-test.md)
+- [SM-01 · Où et quand faire tourner le client SMB](../notes/sm-01-smb-client-placement.md)

@@ -53,21 +53,34 @@ A transport error, or a request without a reply within its delay, declares the c
 
 ## Choices
 
-**A bounded table with eviction.** A fixed table, reserved at startup, bounds the catalog's memory whatever the size of the share; eviction allows walking folders larger than the table. Test: 609 entries for 512 nodes, an open file stays readable and the numbers stay stable ([E6](../notes/2026-10-17-e6-node-eviction.md)). To be reconsidered if folders of more than 512 files must be displayed in full.
+**A bounded table with eviction.** A fixed table, reserved at startup, bounds the catalog's memory whatever the size of the share; eviction allows walking folders larger than the table. Test: 609 entries for 512 nodes, an open file stays readable and the numbers stay stable ([SM-05](../notes/sm-05-node-eviction.md)). To be reconsidered if folders of more than 512 files must be displayed in full.
 
-**Chunked listing.** `smb2_opendir` asks for 64 KB replies and keeps the whole folder in memory: a 110 KB peak for 200 entries. Chunked listing brings the peak down to 73 KB and lets the node table bound the size of a folder ([E3 bis](../notes/2026-10-17-e3b-chunked-listing-and-read-ahead.md)).
+**Chunked listing.** `smb2_opendir` asks for 64 KB replies and keeps the whole folder in memory: a 110 KB peak for 200 entries. Chunked listing brings the peak down to 73 KB and lets the node table bound the size of a folder ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
 
-**AAPL `readdirattr`.** Without this extension, the Finder opening a folder costs two requests per file. With it, the number of requests of a test series goes from 40 to 18 and opening a folder of 200 files no longer causes any traffic ([E5](../notes/2026-10-17-e5-folder-opening-performance.md)).
+**AAPL `readdirattr`.** Without this extension, the Finder opening a folder costs two requests per file. With it, the number of requests of a test series goes from 40 to 18 and opening a folder of 200 files no longer causes any traffic ([FN-03](../notes/fn-03-folder-opening-performance.md)).
 
-**16 KB read-ahead.** The Finder and applications often read in blocks of 4 KB. Read-ahead brings the reading of a 64 KB file from 4,180 to 1,483 ticks on the Plus, from 1,926 to 896 on the SE/30, and reduces the number of requests ([E3 bis](../notes/2026-10-17-e3b-chunked-listing-and-read-ahead.md)).
+**16 KB read-ahead.** The Finder and applications often read in blocks of 4 KB. Read-ahead brings the reading of a 64 KB file from 4,180 to 1,483 ticks on the Plus, from 1,926 to 896 on the SE/30, and reduces the number of requests ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
 
-**No automatic reconnection.** The password is wiped after connecting; it is therefore kept nowhere in memory. After a loss, the user unmounts and connects again ([E7](../notes/2026-10-17-e7-disconnection-and-network-loss.md)).
+**No automatic reconnection.** The password is wiped after connecting; it is therefore kept nowhere in memory. After a loss, the user unmounts and connects again ([SM-06](../notes/sm-06-disconnection-and-network-loss.md)).
 
 ## Limits
 
 - Read-only: any modification returns `wPrErr`.
-- Message signing is not enforced. Enforcing it will require calling `smb2_set_sign()`: announcing `SIGNING_REQUIRED` through `smb2_set_security_mode` does not make libsmb2 sign ([libsmb2 probe](../notes/2026-10-16-libsmb2-probe.md)).
+- Message signing is not enforced. Enforcing it will require calling `smb2_set_sign()`: announcing `SIGNING_REQUIRED` through `smb2_set_security_mode` does not make libsmb2 sign ([libsmb2 probe](../notes/st-02-libsmb2-probe.md)).
 - Only Samba with `vfs_fruit` has been tried; a macOS share, a server without AAPL and a NAS remain to be tried.
 - Decomposed names (NFD) are not recomposed; names longer than 31 bytes and those containing `:` are hidden rather than adapted.
 - The volume's capacity (32 MB, no free space) is fixed and does not reflect the server; a file size above 2 GB is reduced to `$7FFFFFFF`.
 - A request blocks the File Manager for its duration (see [Asynchronous calls](asynchronous-calls.md)).
+
+
+## Notes
+
+- [SM-01 · Where and when to run the SMB client](../notes/sm-01-smb-client-placement.md)
+- [SM-02 · Resident SMB client](../notes/sm-02-resident-client.md)
+- [SM-03 · SMB volume](../notes/sm-03-smb-volume.md)
+- [SM-04 · Chunked listing and read-ahead](../notes/sm-04-chunked-listing-and-read-ahead.md)
+- [SM-05 · Node table eviction](../notes/sm-05-node-eviction.md)
+- [SM-06 · Disconnection, release of the libsmb2 block and network loss](../notes/sm-06-disconnection-and-network-loss.md)
+- [SM-07 · Server discovery through NBNS](../notes/sm-07-nbns-discovery-proposal.md)
+- [NT-02 · libsmb2 on MacTCP: first SMB session](../notes/nt-02-libsmb2-on-mactcp.md)
+- [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)

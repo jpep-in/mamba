@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * ToExtFS hook. Contract from period sources
- * (docs/en/notes/2026-10-16-external-file-system-contract.md): called from CmdDone with D0 = extFSErr or the _HFSDispatch
- * selector, A0 = the caller's parameter block, D1 = a free FCB for Open; the
- * target volume is in ReqstVol. Result in D0; extFSErr (-58) means "not for
+ * (docs/en/notes/fs-02-external-file-system-contract.md): called from
+ * CmdDone with D0 = extFSErr or the _HFSDispatch selector, A0 = the
+ * caller's parameter block, D1 = a free FCB for Open; the target volume is
+ * in ReqstVol. Result in D0; extFSErr (-58) means "not for
  * me". All other registers are preserved. No File Manager call and no
  * Memory Manager call inside the hook.
  */

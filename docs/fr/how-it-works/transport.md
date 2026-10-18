@@ -25,7 +25,7 @@ flowchart LR
     Stream --> IPP["MacTCP<br/>driver .IPP"]
 ```
 
-**Déclarations propres.** [mactcp_defs.h](../../../src/net/mactcp_defs.h) déclare les `csCode`, les offsets et les codes d'erreur employés. Le parameter block est un tableau d'octets, lu et écrit champ par champ. Ces valeurs ont été validées par des échanges réels, puis recoupées avec les en-têtes d'Apple, qui n'ont pas été copiés ([MacTCP sous Snow](../notes/2026-10-17-mactcp-under-snow.md)).
+**Déclarations propres.** [mactcp_defs.h](../../../src/net/mactcp_defs.h) déclare les `csCode`, les offsets et les codes d'erreur employés. Le parameter block est un tableau d'octets, lu et écrit champ par champ. Ces valeurs ont été validées par des échanges réels, puis recoupées avec les en-têtes d'Apple, qui n'ont pas été copiés ([MacTCP sous Snow](../notes/nt-01-mactcp-under-snow.md)).
 
 **Appels bornés.** [tcp_stream.c](../../../src/net/tcp_stream.c) lance chaque commande par `PBControlAsync`. Une structure `TcpCall` porte le parameter block en premier champ et un indicateur de fin, que la routine de fin pose sans rien toucher d'autre. Toute attente est bornée par `TickCount` ; au-delà du délai, `TCPAbort` termine la connexion et l'appel en cours, dont la fin est attendue avant que le tampon ne soit rendu.
 
@@ -46,11 +46,11 @@ Le tampon de flux de chaque socket mesure 32 Ko. La boucle qui fait progresser l
 
 ## Choix
 
-**Adapter libsmb2 sous l'interface de sockets.** Ses fonctions de transport sont regroupées en une dizaine d'appels ; les remplacer laisse le protocole intact et les sources amont inchangées. Remplacer seulement `poll` n'aurait pas suffi : libsmb2 emploie aussi l'ouverture non bloquante, les entrées-sorties vectorisées et la résolution d'adresses ([étude initiale](../notes/2026-10-16-initial-study.md), [libsmb2 sur MacTCP](../notes/2026-10-17-libsmb2-on-mactcp.md)).
+**Adapter libsmb2 sous l'interface de sockets.** Ses fonctions de transport sont regroupées en une dizaine d'appels ; les remplacer laisse le protocole intact et les sources amont inchangées. Remplacer seulement `poll` n'aurait pas suffi : libsmb2 emploie aussi l'ouverture non bloquante, les entrées-sorties vectorisées et la résolution d'adresses ([étude initiale](../notes/st-01-initial-study.md), [libsmb2 sur MacTCP](../notes/nt-02-libsmb2-on-mactcp.md)).
 
-**Tampon de flux de 32 Ko.** Sous Snow, 64 Ko bruts passent en 1 032 ticks avec un tampon de 8 Ko, en 369 ticks avec 32 Ko et en 306 avec 64 Ko, sur le Plus. 32 Ko donne l'essentiel du gain pour la moitié de la mémoire ([libsmb2 sur MacTCP](../notes/2026-10-17-libsmb2-on-mactcp.md#durées--ce-que-snow-fausse)).
+**Tampon de flux de 32 Ko.** Sous Snow, 64 Ko bruts passent en 1 032 ticks avec un tampon de 8 Ko, en 369 ticks avec 32 Ko et en 306 avec 64 Ko, sur le Plus. 32 Ko donne l'essentiel du gain pour la moitié de la mémoire ([libsmb2 sur MacTCP](../notes/nt-02-libsmb2-on-mactcp.md#durées--ce-que-snow-fausse)).
 
-**Second tampon d'envoi.** Comme MacTCP ne termine un envoi qu'à l'acquittement, un seul tampon limitait l'adaptateur à une requête par aller-retour. Le second tampon permet d'envoyer un lot de requêtes de métadonnées en une seule rafale d'environ 5 Ko ([E4](../notes/2026-10-17-e4-subfolders-and-metadata.md)).
+**Second tampon d'envoi.** Comme MacTCP ne termine un envoi qu'à l'acquittement, un seul tampon limitait l'adaptateur à une requête par aller-retour. Le second tampon permet d'envoyer un lot de requêtes de métadonnées en une seule rafale d'environ 5 Ko ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
 
 **Déclarations écrites pour Mamba.** Les Universal Interfaces d'Apple ne sont pas redistribuables ; des déclarations propres, limitées à ce que Mamba emploie et vérifiées par l'essai, évitent toute dépendance non libre.
 
@@ -60,3 +60,10 @@ Le tampon de flux de chaque socket mesure 32 Ko. La boucle qui fait progresser l
 - Aucune résolution de noms : le serveur est désigné par son adresse IPv4.
 - `EGetInfo` sur le driver Ethernet rend une adresse nulle sous Snow, sans explication à ce jour.
 - Le transport n'a été essayé que sur la carte DaynaPORT émulée ; MacIP sur LocalTalk ne l'a pas été.
+
+
+## Notes
+
+- [NT-01 · MacTCP sous Snow : DaynaPORT, configuration et premiers échanges](../notes/nt-01-mactcp-under-snow.md)
+- [NT-02 · libsmb2 sur MacTCP : première session SMB](../notes/nt-02-libsmb2-on-mactcp.md)
+- [MF-01 · Sous-dossiers et métadonnées Macintosh](../notes/mf-01-subfolders-and-metadata.md)

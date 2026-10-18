@@ -17,7 +17,7 @@ Mamba is tested in the Snow emulator, driven without a window, on a Macintosh Pl
 | Network image | `build/snow/reseau/system608-reseau.hda`, PRAM `pram-reseau.bin` | System 6.0.8 with DaynaPORT SCSI/Link 1.2.2, AppleTalk and a configured MacTCP 2.0.6 |
 | Podman | 5.4.1 | Container of the witness Samba |
 
-ROMs, system images, MacTCP and the DaynaPORT driver are provided by the user and stay outside Git. Preparing the network image is described in the note [MacTCP under Snow](../notes/2026-10-17-mactcp-under-snow.md).
+ROMs, system images, MacTCP and the DaynaPORT driver are provided by the user and stay outside Git. Preparing the network image is described in the note [MacTCP under Snow](../notes/nt-01-mactcp-under-snow.md).
 
 ## Rebuilding what is outside Git
 
@@ -97,7 +97,7 @@ scripts/network-bench.sh
 
 ## Tests in the real Finder
 
-With `--finder` or `MAMBA_FINDER=1`, snow-runner drives the interface at instants of emulated time: `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SEQUENCE`, and takes screenshots with `--screenshot-at MS`. TeachText 1.2 serves as the third-party application; it is extracted into `build/snow/applications/` from the user's MacPack image and installed by `MAMBA_APPLICATIONS`. The command for the complete test of the SMB volume is in the note [E3](../notes/2026-10-17-e3-smb-volume.md).
+With `--finder` or `MAMBA_FINDER=1`, snow-runner drives the interface at instants of emulated time: `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SEQUENCE`, and takes screenshots with `--screenshot-at MS`. TeachText 1.2 serves as the third-party application; it is extracted into `build/snow/applications/` from the user's MacPack image and installed by `MAMBA_APPLICATIONS`. The command for the complete test of the SMB volume is in the note [SM-03](../notes/sm-03-smb-volume.md).
 
 ## Reading the trace log and memory
 
@@ -124,3 +124,10 @@ LC_ALL=C python3 -I scripts/trace-log.py build/snow/bench/run/memoire-deref-0003
 - **Mini vMac** does not emulate 68000 address errors, according to its sources: alignment defects do not show there.
 - **Snow warnings.** An illegal instruction in ROM (`$00400594`) and an unimplemented SCC register are reported at startup, with no effect observed.
 - **Coordinates.** Click positions depend on the content of the share; an item added to the witness Samba can shift the icons targeted.
+
+
+## Notes
+
+- [BN-01 · Snow bench and MambaTest diagnostic](../notes/bn-01-snow-bench-and-diagnostic.md)
+- [BN-02 · Other systems and the SE/30](../notes/bn-02-other-systems-and-se30.md)
+- [BN-03 · Reorganising the code in English](../notes/bn-03-english-reorganisation.md)

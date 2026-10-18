@@ -78,16 +78,24 @@ The diagnostic profile's RAM volume serves as a test bench for the File Manager 
 
 ## Choices
 
-**A native external file system rather than a gateway.** The Macintosh talks to the SMB server itself. An AFP ↔ SMB gateway would have moved the work to a third machine and changed the nature of the project. Reasons and options set aside: [initial study](../notes/2026-10-16-initial-study.md). To be reconsidered if the File Manager's external interface proved unusable on hardware.
+**A native external file system rather than a gateway.** The Macintosh talks to the SMB server itself. An AFP ↔ SMB gateway would have moved the work to a third machine and changed the nature of the project. Reasons and options set aside: [initial study](../notes/st-01-initial-study.md). To be reconsidered if the File Manager's external interface proved unusable on hardware.
 
-**libsmb2 adapted rather than rewritten.** Its encoders, NTLMSSP, signing and compound requests are tested against real servers; its linked size is compatible with a 4 MB Plus. Measurements: [libsmb2 probe](../notes/2026-10-16-libsmb2-probe.md). To be reconsidered if resident memory exceeded the budget on hardware.
+**libsmb2 adapted rather than rewritten.** Its encoders, NTLMSSP, signing and compound requests are tested against real servers; its linked size is compatible with a 4 MB Plus. Measurements: [libsmb2 probe](../notes/st-02-libsmb2-probe.md). To be reconsidered if resident memory exceeded the budget on hardware.
 
-**A resident client, served in the hook.** With no background task, libsmb2 lives in the extension and progresses during the File Manager call. Decision and options: [where to run the SMB client](../notes/2026-10-17-smb-client-placement.md).
+**A resident client, served in the hook.** With no background task, libsmb2 lives in the extension and progresses during the File Manager call. Decision and options: [where to run the SMB client](../notes/sm-01-smb-client-placement.md).
 
-**Two profiles.** The RAM volume and a large trace log cost applications about 150 KB of memory; they stay out of the production profile. Measurement: [production profile](../notes/2026-10-17-e9-production-profile.md).
+**Two profiles.** The RAM volume and a large trace log cost applications about 150 KB of memory; they stay out of the production profile. Measurement: [production profile](../notes/mm-03-production-profile.md).
 
 ## Limits
 
 - All results were obtained in emulation (Snow, Plus and SE/30); no test has yet been run on hardware.
 - The SMB volume is read-only.
 - There is no Chooser module: the connection goes through the test application.
+
+
+## Notes
+
+- [ST-01 · Initial study of the options](../notes/st-01-initial-study.md)
+- [ST-02 · Libsmb2 compilation probe](../notes/st-02-libsmb2-probe.md)
+- [SM-01 · Where and when to run the SMB client](../notes/sm-01-smb-client-placement.md)
+- [MM-03 · Production profile](../notes/mm-03-production-profile.md)

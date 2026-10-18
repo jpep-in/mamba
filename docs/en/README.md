@@ -37,15 +37,15 @@ Each page covers one component of Mamba. It first presents the Macintosh mechani
 | [Building](contributing/build.md) | Retro68 toolchain, configuration, targets, libsmb2 and its patches, host tests |
 | [Test bench](contributing/test-bench.md) | Snow and snow-runner, images, bench scripts, network bench, reading the trace log, pitfalls |
 
-## [Dated notes](notes/README.md)
+## [Notes](notes/README.md)
 
-Reports of studies, experiments and measurements, filed by date. A note is not modified once written; a result that contradicts it is recorded in a later note that refers to it.
+Reports of studies, experiments and measurements, filed by topic. Each note carries a code, such as `FS-01` or `SM-05`, whose two letters designate the topic and the "how it works" page that cites it. A note may be corrected or completed; each revision is recorded in the log that ends it.
 
 ## Organisation of the information
 
 Information is distributed according to its nature, and any given piece of information is written in one place only.
 
-A measurement or an observed behaviour is recorded in a [dated note](notes/README.md). The note gives the exact command, the revision, the emulated or real machine, the system, the memory, the expected result and the observed result.
+A measurement or an observed behaviour is recorded in a [note](notes/README.md), filed by topic. The note gives the exact command, the revision, the emulated or real machine, the system, the memory, the expected result and the observed result.
 
 A design choice appears in the page describing the component concerned, under the heading "Choices". It is stated there with its justification, the note containing the measurement, its consequence, and what would lead to reconsidering it.
 

@@ -37,11 +37,11 @@ Le profil de diagnostic y ajoute le volume en mémoire et un trace log de 400 en
 
 ## Choix
 
-**Un bloc sous-alloué plutôt que le Memory Manager.** C'est la seule manière d'allouer pendant un appel du File Manager sans déplacer la mémoire. Une session complète tient dans le bloc : 136 allocations, 136 libérations, aucun échec ([E1](../notes/2026-10-17-e1-libsmb2-block.md)).
+**Un bloc sous-alloué plutôt que le Memory Manager.** C'est la seule manière d'allouer pendant un appel du File Manager sans déplacer la mémoire. Une session complète tient dans le bloc : 136 allocations, 136 libérations, aucun échec ([MM-01](../notes/mm-01-libsmb2-block.md)).
 
-**Tailles fixées sur les mesures.** Avec l'extension AAPL, le pic du bloc est de 73 Ko ; sans elle, de 98 Ko. La pile privée atteint 2,3 Ko. Le profil de production retient 112 Ko et 12 Ko, ce qui laisse une marge dans les deux cas ([E9](../notes/2026-10-17-e9-production-profile.md)). À réexaminer après les essais sur d'autres serveurs, dont les listages peuvent être plus gros.
+**Tailles fixées sur les mesures.** Avec l'extension AAPL, le pic du bloc est de 73 Ko ; sans elle, de 98 Ko. La pile privée atteint 2,3 Ko. Le profil de production retient 112 Ko et 12 Ko, ce qui laisse une marge dans les deux cas ([MM-03](../notes/mm-03-production-profile.md)). À réexaminer après les essais sur d'autres serveurs, dont les listages peuvent être plus gros.
 
-**Coût pour les applications.** Sur un Plus de 4 Mo avec MacTCP, le profil de production prend environ 346 Ko aux applications, contre 496 Ko pour le profil de diagnostic. Après le démarrage, le system heap garde exactement la place libre qu'il avait sans Mamba ([E8](../notes/2026-10-17-e8-memory-on-4mb-plus.md), [E9](../notes/2026-10-17-e9-production-profile.md)).
+**Coût pour les applications.** Sur un Plus de 4 Mo avec MacTCP, le profil de production prend environ 346 Ko aux applications, contre 496 Ko pour le profil de diagnostic. Après le démarrage, le system heap garde exactement la place libre qu'il avait sans Mamba ([MM-02](../notes/mm-02-memory-on-4mb-plus.md), [MM-03](../notes/mm-03-production-profile.md)).
 
 **Pas de mémoire temporaire.** Sous System 6, elle dépend de MultiFinder, alors que Mamba doit fonctionner sans. À réexaminer pour un profil System 7, où elle fait partie du système.
 
@@ -50,3 +50,11 @@ Le profil de diagnostic y ajoute le volume en mémoire et un trace log de 400 en
 - La place rendue au system heap après une déconnexion, environ 125 Ko pour le profil de production, ne revient pas aux applications : sous System 6, le system heap ne rétrécit pas.
 - Après une reconnexion, il reste environ 2 Ko de moins qu'au démarrage, sans explication établie ; à surveiller sur plusieurs cycles.
 - Les tailles ont été mesurées contre un seul serveur, Samba ; elles devront être confirmées sur matériel et sur d'autres serveurs.
+
+
+## Notes
+
+- [MM-01 · Bloc de libsmb2](../notes/mm-01-libsmb2-block.md)
+- [MM-02 · Mémoire sur un Plus de 4 Mo](../notes/mm-02-memory-on-4mb-plus.md)
+- [MM-03 · Profil de production](../notes/mm-03-production-profile.md)
+- [SM-02 · Client SMB résident](../notes/sm-02-resident-client.md)

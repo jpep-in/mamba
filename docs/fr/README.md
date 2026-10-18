@@ -37,15 +37,15 @@ Chaque page traite un composant de Mamba. Elle présente d'abord les mécanismes
 | [Construction](contributing/build.md) | Toolchain Retro68, configuration, cibles, libsmb2 et ses patches, tests sur l'hôte |
 | [Banc d'essai](contributing/test-bench.md) | Snow et snow-runner, images, scripts du banc, banc réseau, lecture du trace log, pièges |
 
-## [Notes datées](notes/README.md)
+## [Notes](notes/README.md)
 
-Comptes rendus d'études, d'expériences et de mesures, classés par date. Une note n'est pas modifiée après sa rédaction ; un résultat qui la contredit fait l'objet d'une note ultérieure qui y renvoie.
+Comptes rendus d'études, d'expériences et de mesures, classés par sujet. Chaque note porte un code, comme `FS-01` ou `SM-05`, dont les deux lettres désignent le sujet et la page de fonctionnement qui la cite. Une note peut être corrigée ou complétée ; chaque révision est consignée dans le journal qui la termine.
 
 ## Organisation des informations
 
 Les informations sont réparties selon leur nature, et une même information n'est rédigée qu'à un seul endroit.
 
-Une mesure ou l'observation d'un comportement est consignée dans une [note datée](notes/README.md). La note indique la commande exacte, la révision, la machine émulée ou réelle, le système, la mémoire, le résultat attendu et le résultat observé.
+Une mesure ou l'observation d'un comportement est consignée dans une [note](notes/README.md), classée par sujet. La note indique la commande exacte, la révision, la machine émulée ou réelle, le système, la mémoire, le résultat attendu et le résultat observé.
 
 Un choix de conception figure dans la page de fonctionnement du composant concerné, sous l'intitulé « Choix ». Il y est énoncé avec sa justification, la note qui contient la mesure, sa conséquence et les éléments qui conduiraient à le réexaminer.
 

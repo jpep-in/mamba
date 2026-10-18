@@ -14,14 +14,14 @@ Le Finder est le premier client d'un volume Mamba. Il ne se contente pas de lire
 
 ## Ce que le Finder demande, observé
 
-Les comportements suivants ont été constatés sous Snow avec le Finder du System 6.0.8, sur un Plus ([Finder réel](../notes/2026-10-16-real-finder.md), [arborescence et noms](../notes/2026-10-16-tree-and-names.md)) :
+Les comportements suivants ont été constatés sous Snow avec le Finder du System 6.0.8, sur un Plus ([Finder réel](../notes/fn-01-real-finder.md), [arborescence et noms](../notes/fs-05-tree-and-names.md)) :
 
 - **Desktop obligatoire.** Sans fichier Desktop sur un volume verrouillé, le Finder demande de déverrouiller le disque. Avec un fichier de ressources vide, il juge le volume « à réparer ». Il accepte le volume dès que la resource fork du Desktop contient la ressource `'STR '` 0, « Finder 1.0 ».
 - **Écritures tentées.** Le Finder essaie d'agrandir le Desktop (`SetEOF`, `Allocate`) et tolère le refus `wPrErr` d'un volume verrouillé.
 - **Signature du volume.** Avec la signature HFS `$4244` dans le VCB, le Finder demande `GetVolInfo`, énumère par `GetCatInfo` et voit les dossiers. Avec une autre signature, il traite le volume comme plat et n'affiche que les fichiers de la racine.
 - **Positions des icônes.** Sans le bit `fInited`, le Finder place lui-même les icônes. Sur un volume verrouillé, il ne peut pas enregistrer ces positions et recommence le calcul à chaque ouverture de la fenêtre.
 - **Icône du volume.** Le Finder demande l'icône au driver du drive (`Control` 21 et 22) ; sans driver, il affiche une disquette.
-- **Démontage.** Quand le volume est glissé vers la corbeille, le Finder ferme le Desktop, appelle `Eject`, puis `UnmountVol` seulement si `Eject` a réussi ([démontage](../notes/2026-10-17-eject-before-unmountvol.md)).
+- **Démontage.** Quand le volume est glissé vers la corbeille, le Finder ferme le Desktop, appelle `Eject`, puis `UnmountVol` seulement si `Eject` a réussi ([démontage](../notes/fn-02-eject-before-unmountvol.md)).
 
 ## Conception de Mamba
 
@@ -37,7 +37,7 @@ Les comportements suivants ont été constatés sous Snow avec le Finder du Syst
 
 ## Choix
 
-**Positions fournies par Mamba.** L'ouverture d'un dossier de 200 fichiers durait 80 à 100 secondes émulées sans aucun trafic réseau ; avec `fInited` et la grille, elle tombe à 8 à 15 secondes. La capture réseau et la mesure avec et sans positions montrent que le temps restant était le calcul des positions par le Finder ([E5](../notes/2026-10-17-e5-folder-opening-performance.md)). À réexaminer si le volume devient inscriptible : le Finder pourrait alors enregistrer ses propres positions.
+**Positions fournies par Mamba.** L'ouverture d'un dossier de 200 fichiers durait 80 à 100 secondes émulées sans aucun trafic réseau ; avec `fInited` et la grille, elle tombe à 8 à 15 secondes. La capture réseau et la mesure avec et sans positions montrent que le temps restant était le calcul des positions par le Finder ([FN-03](../notes/fn-03-folder-opening-performance.md)). À réexaminer si le volume devient inscriptible : le Finder pourrait alors enregistrer ses propres positions.
 
 **Desktop minimal en mémoire.** Le volume étant verrouillé, le Finder ne peut pas créer son Desktop ; un fichier synthétisé de 322 octets suffit et ne coûte aucune requête au serveur.
 
@@ -46,3 +46,11 @@ Les comportements suivants ont été constatés sous Snow avec le Finder du Syst
 - Les essais dans le vrai Finder ont été menés sous System 6.0.8 sur un Plus ; le Finder de System 7.0.1 a seulement été vu afficher le volume en mémoire.
 - Le Desktop synthétisé ne contient pas les `BNDL`, `FREF` et icônes des applications du partage : une application présente sur le volume SMB n'y montre pas son icône propre.
 - Les commentaires saisis dans la fenêtre d'informations du Finder ne peuvent pas être enregistrés : ils résident dans le Desktop, ici synthétisé et verrouillé.
+
+
+## Notes
+
+- [FN-01 · Le volume dans le vrai Finder](../notes/fn-01-real-finder.md)
+- [FN-02 · Démontage depuis le Finder : `Eject` avant `UnmountVol`](../notes/fn-02-eject-before-unmountvol.md)
+- [FN-03 · Performances de l'ouverture d'un dossier](../notes/fn-03-folder-opening-performance.md)
+- [FS-05 · Arborescence et noms](../notes/fs-05-tree-and-names.md)

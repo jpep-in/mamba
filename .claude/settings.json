@@ -1,0 +1,42 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PROJECT_DIR}/.claude/hooks/docs_hook.py\" edited"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PROJECT_DIR}/.claude/hooks/docs_hook.py\" stop"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git commit*)",
+            "command": "python3 -I \"${CLAUDE_PROJECT_DIR}/.claude/hooks/docs_hook.py\" commit"
+          },
+          {
+            "type": "command",
+            "if": "Bash(rtk git commit*)",
+            "command": "python3 -I \"${CLAUDE_PROJECT_DIR}/.claude/hooks/docs_hook.py\" commit"
+          }
+        ]
+      }
+    ]
+  }
+}

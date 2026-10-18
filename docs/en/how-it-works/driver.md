@@ -41,12 +41,19 @@ Codes 128 and 129 and the structures they exchange are declared in [mamba_api.h]
 
 **A driver rather than an application or a trap patch as the interface.** The Device Manager offers a stable entry point, reachable by name from any application, and the Finder already queries it for the volume's icon. The same driver therefore carries the icon, the commands and the periodic time. The connection thus follows the model of AppleShare, whose client is commanded by the Chooser.
 
-**Releasing memory in `accRun`.** Unmounting takes place in the hook, where the Memory Manager is forbidden. The hook empties the node table, ends the session and asks for periodic time; the block and the stack are released later, by `accRun`, in application context ([E7](../notes/2026-10-17-e7-disconnection-and-network-loss.md)).
+**Releasing memory in `accRun`.** Unmounting takes place in the hook, where the Memory Manager is forbidden. The hook empties the node table, ends the session and asks for periodic time; the block and the stack are released later, by `accRun`, in application context ([SM-06](../notes/sm-06-disconnection-and-network-loss.md)).
 
-**`Eject` accepted.** The Finder calls `Eject` before `UnmountVol` when the volume is dragged to the Trash. Answering `paramErr` stopped the unmount; Mamba therefore accepts the call with no effect ([unmounting](../notes/2026-10-17-eject-before-unmountvol.md)).
+**`Eject` accepted.** The Finder calls `Eject` before `UnmountVol` when the volume is dragged to the Trash. Answering `paramErr` stopped the unmount; Mamba therefore accepts the call with no effect ([unmounting](../notes/fn-02-eject-before-unmountvol.md)).
 
 ## Limits
 
 - The icon is the same for every Mamba volume, and the "Where:" string does not name the server.
 - The driver has no user interface: connecting requires an application that fills `MambaConnect`, currently MambaTest.
 - The password is not kept: after a connection loss, the user must unmount and connect again.
+
+
+## Notes
+
+- [DV-01 · Volume icon and information, `.Mamba` driver](../notes/dv-01-volume-icon-and-driver.md)
+- [FN-02 · Unmounting from the Finder: `Eject` before `UnmountVol`](../notes/fn-02-eject-before-unmountvol.md)
+- [SM-06 · Disconnection, release of the libsmb2 block and network loss](../notes/sm-06-disconnection-and-network-loss.md)

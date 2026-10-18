@@ -40,6 +40,6 @@ Ordre de lecture conseillé pour la preuve du volume : **IV → III pour les rap
 
 ## Références encore à obtenir
 
-Le dossier source ne contient pas de PDF intitulé **Inside Macintosh II**, **Inside Macintosh: Files**, **MacTCP Programmer's Guide**, **MacTCP Cookbook**, ni de document spécifiquement identifié comme le complément externe mentionné en IV-182. Les pistes Web déjà réunies restent dans [la planification](../../fr/notes/2026-10-16-initial-study.md#sources-analysées--apport-et-limites).
+Le dossier source ne contient pas de PDF intitulé **Inside Macintosh II**, **Inside Macintosh: Files**, **MacTCP Programmer's Guide**, **MacTCP Cookbook**, ni de document spécifiquement identifié comme le complément externe mentionné en IV-182. Les pistes Web déjà réunies restent dans [la planification](../../fr/notes/st-01-initial-study.md#sources-analysées--apport-et-limites).
 
 La copie locale du volume IV résout son indisponibilité précédente par l'outil Web. Sa page IV-182 a été lue intégralement et vérifiée visuellement ; elle confirme la nécessité de rechercher le complément Apple. La présence de ces manuels ne valide encore ni l'installation d'un hook, ni le montage d'un volume Mamba sous System 6.0.7.

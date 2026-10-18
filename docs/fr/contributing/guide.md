@@ -2,7 +2,7 @@
 
 [English](../../en/contributing/guide.md)
 
-Ce guide résume la méthode de travail de Mamba : comment établir un résultat, où le consigner, et quelles conventions suivent le code et la documentation. Les règles complètes, destinées aussi aux agents, figurent dans [AGENTS.md](../../../AGENTS.md).
+Ce guide résume la méthode de travail de Mamba : comment établir un résultat, où le consigner, et quelles conventions suivent le code et la documentation. Les consignes communes aux agents figurent dans [AGENTS.md](../../../AGENTS.md) ; les règles détaillées par domaine, dans `.claude/rules/`, et les procédures de rédaction et d'essai, dans `.claude/skills/`.
 
 ## Priorités
 
@@ -26,7 +26,7 @@ Un essai significatif est consigné avec la commande exacte, son code de sortie,
 
 | Information | Emplacement |
 | --- | --- |
-| Mesure, essai, comportement observé | Une [note datée](../notes/README.md), `notes/AAAA-MM-JJ-sujet.md`, qui n'est plus modifiée ensuite |
+| Mesure, essai, comportement observé | Une [note](../notes/README.md), `notes/xx-nn-sujet.md`, codée par sujet et terminée par le journal de ses révisions |
 | Choix de conception | La section « Choix » de la page de [fonctionnement](../README.md#fonctionnement-de-mamba) du composant, avec un lien vers la note qui contient la mesure |
 | Description du fonctionnement | La même page, mise à jour dans le même changement que le code |
 | Avancement | La [roadmap](../roadmap.md) : une case n'est cochée qu'avec un lien vers sa preuve |

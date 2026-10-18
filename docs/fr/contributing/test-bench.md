@@ -17,7 +17,7 @@ Mamba s'essaie dans l'émulateur Snow, piloté sans fenêtre, sur un Macintosh P
 | Image réseau | `build/snow/reseau/system608-reseau.hda`, PRAM `pram-reseau.bin` | System 6.0.8 avec DaynaPORT SCSI/Link 1.2.2, AppleTalk et MacTCP 2.0.6 configuré |
 | Podman | 5.4.1 | Conteneur du Samba témoin |
 
-Les ROM, les images système, MacTCP et le driver DaynaPORT sont fournis par l'utilisateur et restent hors Git. La préparation de l'image réseau est décrite dans la note [MacTCP sous Snow](../notes/2026-10-17-mactcp-under-snow.md).
+Les ROM, les images système, MacTCP et le driver DaynaPORT sont fournis par l'utilisateur et restent hors Git. La préparation de l'image réseau est décrite dans la note [MacTCP sous Snow](../notes/nt-01-mactcp-under-snow.md).
 
 ## Reconstruire ce qui est hors Git
 
@@ -97,7 +97,7 @@ scripts/network-bench.sh
 
 ## Essais dans le vrai Finder
 
-Avec `--finder` ou `MAMBA_FINDER=1`, snow-runner pilote l'interface à des instants de temps émulé : `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SÉQUENCE`, et photographie l'écran avec `--screenshot-at MS`. TeachText 1.2 sert d'application tierce ; il est extrait dans `build/snow/applications/` depuis l'image MacPack de l'utilisateur et installé par `MAMBA_APPLICATIONS`. La commande de l'essai complet du volume SMB figure dans la note [E3](../notes/2026-10-17-e3-smb-volume.md).
+Avec `--finder` ou `MAMBA_FINDER=1`, snow-runner pilote l'interface à des instants de temps émulé : `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SÉQUENCE`, et photographie l'écran avec `--screenshot-at MS`. TeachText 1.2 sert d'application tierce ; il est extrait dans `build/snow/applications/` depuis l'image MacPack de l'utilisateur et installé par `MAMBA_APPLICATIONS`. La commande de l'essai complet du volume SMB figure dans la note [SM-03](../notes/sm-03-smb-volume.md).
 
 ## Lire le trace log et la mémoire
 
@@ -124,3 +124,10 @@ LC_ALL=C python3 -I scripts/trace-log.py build/snow/bench/run/memoire-deref-0003
 - **Mini vMac** n'émule pas, d'après ses sources, les erreurs d'adresse du 68000 : les défauts d'alignement ne s'y voient pas.
 - **Avertissements de Snow.** Une instruction illégale en ROM (`$00400594`) et un registre du SCC non implémenté sont signalés au démarrage, sans effet constaté.
 - **Coordonnées.** Les positions des clics dépendent du contenu du partage ; un élément ajouté au Samba témoin peut décaler les icônes visées.
+
+
+## Notes
+
+- [BN-01 · Banc Snow et diagnostic MambaTest](../notes/bn-01-snow-bench-and-diagnostic.md)
+- [BN-02 · Autres systèmes et SE/30](../notes/bn-02-other-systems-and-se30.md)
+- [BN-03 · Réorganisation du code en anglais](../notes/bn-03-english-reorganisation.md)

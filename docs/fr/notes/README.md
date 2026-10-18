@@ -1,52 +1,107 @@
-# Notes datées
+# Notes
 
 [English](../../en/notes/README.md)
 
-Les notes consignent les études, les expériences et les mesures, dans l'ordre où elles ont été menées. Chacune précise sa date, le banc employé et le degré de certitude de ses résultats. Une note n'est pas modifiée après sa rédaction : un résultat ultérieur qui la complète ou la contredit fait l'objet d'une nouvelle note.
+Les notes consignent les études, les expériences et les mesures sur lesquelles reposent les pages de fonctionnement et la roadmap. Chaque note porte un code de sujet, `XX-NN`, précise le banc employé et le degré de certitude de ses résultats, et se termine par le journal de ses révisions. Une note peut être corrigée ou complétée ; chaque révision y est datée.
 
-## 16 octobre 2026
+## ST · Études et décisions d'ensemble
 
-| Note | Objet |
-| --- | --- |
-| [Étude initiale des pistes](2026-10-16-initial-study.md) | Sources, précédents, hypothèses et matrice de validation, avant le premier code |
-| [Sonde de compilation de libsmb2](2026-10-16-libsmb2-probe.md) | Taille, dépendances et alignement de libsmb2 ; choix de l'adapter plutôt que de la réécrire |
-| [Banc Snow et diagnostic MambaTest](2026-10-16-snow-bench-and-diagnostic.md) | Choix de l'émulateur, premier rapport de MambaTest |
-| [Observation de `ToExtFS`](2026-10-16-toextfs-observation.md) | Ce que le File Manager transmet à un external file system, observé sous Snow |
-| [Contrat d'un external file system](2026-10-16-external-file-system-contract.md) | Registres, résultats, drives, VCB et FCB d'après les sources ROM |
-| [Blocage du montage par `NoMacDskErr`](2026-10-16-mount-hang-nomacdskerr.md) | Échec de la première approche, abandonnée au profit d'un drive propre |
-| [Volume en mémoire servi en lecture seule](2026-10-16-ram-volume-read-only.md) | Premier volume Mamba monté et lu (M1) |
-| [Le volume dans le vrai Finder](2026-10-16-real-finder.md) | Fichier Desktop, énumération par le Finder, lecture par TeachText |
-| [Icône et informations du volume](2026-10-16-volume-icon-and-driver.md) | Driver `.Mamba`, `Control` 21 et 22, ressource `sysz` |
-| [Lecture asynchrone et CmdDone différé](2026-10-16-asynchronous-read.md) | Attente d'une réponse sans bloquer le File Manager, à la manière d'AppleShare |
-| [Uninstall et coexistence avec AppleShare](2026-10-16-uninstall-and-appleshare.md) | Chaînage des hooks, désinstallation en tête ou sous un autre hook |
-| [Arborescence et noms](2026-10-16-tree-and-names.md) | WDCB, chemins, noms MacRoman, signature du volume, Finder Info |
-| [Autres systèmes et SE/30](2026-10-16-other-systems-and-se30.md) | Matrice 6.0.8, 6.0.7, 7.0.1 sur Plus et SE/30 ; défaut révélé par la SE/30 |
-| [Écriture sur le volume en mémoire](2026-10-16-writing-on-ram-volume.md) | Contrat des opérations de modification, essais dans le vrai Finder |
+Page : [Vue d'ensemble](../how-it-works/overview.md)
 
-## 17 octobre 2026
+| Code | Note | Objet |
+| --- | --- | --- |
+| ST-01 | [Étude initiale des pistes](st-01-initial-study.md) | Sources, précédents, hypothèses et matrice de validation, avant le premier code |
+| ST-02 | [Sonde de compilation de libsmb2](st-02-libsmb2-probe.md) | Taille, dépendances et alignement de libsmb2 ; choix de l'adapter plutôt que de la réécrire |
 
-| Note | Objet |
-| --- | --- |
-| [Essai déterministe de la remise en FSQueue](2026-10-17-deterministic-async-test.md) | Les deux branches du réveil vérifiées séparément |
-| [Démontage depuis le Finder](2026-10-17-eject-before-unmountvol.md) | `Eject` avant `UnmountVol` |
-| [MacTCP sous Snow](2026-10-17-mactcp-under-snow.md) | DaynaPORT, configuration du réseau, transport asynchrone |
-| [libsmb2 sur MacTCP](2026-10-17-libsmb2-on-mactcp.md) | Première session SMB depuis le Macintosh émulé |
-| [Où et quand faire tourner le client SMB](2026-10-17-smb-client-placement.md) | Décision : client résident, pompé dans le hook ; expériences E1 à E9 |
-| [E1 : bloc de libsmb2](2026-10-17-e1-libsmb2-block.md) | Allocateur sur un bloc fixe |
-| [E2 : client SMB résident](2026-10-17-e2-resident-client.md) | libsmb2 dans l'extension, pile privée |
-| [E3 : volume SMB](2026-10-17-e3-smb-volume.md) | Volume monté et lu par SMB, ouvert dans le Finder |
-| [E3 bis : listage par morceaux et lecture anticipée](2026-10-17-e3b-chunked-listing-and-read-ahead.md) | Mémoire du listage, nombre de requêtes |
-| [E4 : sous-dossiers et métadonnées](2026-10-17-e4-subfolders-and-metadata.md) | WDCB, Finder Info et resource forks lus sur Samba |
-| [E4 bis : table d'extensions](2026-10-17-e4b-extension-table.md) | Type et creator d'après l'extension, règle de Basilisk II |
-| [E5 : ouverture d'un dossier](2026-10-17-e5-folder-opening-performance.md) | AAPL `readdirattr`, positions d'icônes |
-| [E6 : éviction des nœuds](2026-10-17-e6-node-eviction.md) | Table bornée, identifiants stables |
-| [E7 : déconnexion et perte réseau](2026-10-17-e7-disconnection-and-network-loss.md) | Libération du bloc, comportement après une coupure |
-| [E8 : mémoire sur un Plus de 4 Mo](2026-10-17-e8-memory-on-4mb-plus.md) | Coût de Mamba pour les applications |
-| [E9 : profil de production](2026-10-17-e9-production-profile.md) | Extension réduite à 360 Ko de `sysz` |
-| [Découverte des serveurs par NBNS](2026-10-17-nbns-discovery-proposal.md) | Proposition pour le jalon M7 |
+## BN · Banc d'essai et vérifications globales
 
-## 18 octobre 2026
+Page : [Banc d'essai](../contributing/test-bench.md)
 
-| Note | Objet |
-| --- | --- |
-| [Réorganisation du code en anglais](2026-10-18-english-reorganisation.md) | Nouvelle organisation des sources et vérification complète |
+| Code | Note | Objet |
+| --- | --- | --- |
+| BN-01 | [Banc Snow et diagnostic MambaTest](bn-01-snow-bench-and-diagnostic.md) | Choix de l'émulateur, premier rapport de MambaTest |
+| BN-02 | [Autres systèmes et SE/30](bn-02-other-systems-and-se30.md) | Matrice 6.0.8, 6.0.7, 7.0.1 sur Plus et SE/30 ; défaut révélé par la SE/30 |
+| BN-03 | [Réorganisation du code en anglais](bn-03-english-reorganisation.md) | Nouvelle organisation des sources et vérification complète |
+
+## FS · File Manager et volume en mémoire
+
+Page : [Volume et File Manager](../how-it-works/file-manager.md)
+
+| Code | Note | Objet |
+| --- | --- | --- |
+| FS-01 | [Observation de `ToExtFS` sous System 6](fs-01-toextfs-observation.md) | Ce que le File Manager transmet à un external file system, observé sous Snow |
+| FS-02 | [Contrat d'un external file system d'après les sources](fs-02-external-file-system-contract.md) | Registres, résultats, drives, VCB et FCB d'après les sources ROM |
+| FS-03 | [Blocage du montage par `NoMacDskErr`](fs-03-mount-hang-nomacdskerr.md) | Échec de la première approche, abandonnée au profit d'un drive propre |
+| FS-04 | [Volume en mémoire servi en lecture seule (M1)](fs-04-ram-volume-read-only.md) | Premier volume Mamba monté et lu (M1) |
+| FS-05 | [Arborescence et noms](fs-05-tree-and-names.md) | WDCB, chemins, noms MacRoman, signature du volume, Finder Info |
+| FS-06 | [Écriture sur le volume en mémoire](fs-06-writing-on-ram-volume.md) | Contrat des opérations de modification, essais dans le vrai Finder |
+| FS-07 | [Uninstall et coexistence avec AppleShare](fs-07-uninstall-and-appleshare.md) | Chaînage des hooks, désinstallation en tête ou sous un autre hook |
+
+## AS · Appels asynchrones
+
+Page : [Appels asynchrones](../how-it-works/asynchronous-calls.md)
+
+| Code | Note | Objet |
+| --- | --- | --- |
+| AS-01 | [Lecture asynchrone et CmdDone différé](as-01-asynchronous-read.md) | Attente d'une réponse sans bloquer le File Manager, à la manière d'AppleShare |
+| AS-02 | [Essai déterministe de la remise en FSQueue](as-02-deterministic-async-test.md) | Les deux branches du réveil vérifiées séparément |
+
+## DV · Driver .Mamba
+
+Page : [Driver `.Mamba`](../how-it-works/driver.md)
+
+| Code | Note | Objet |
+| --- | --- | --- |
+| DV-01 | [Icône et informations du volume, driver `.Mamba`](dv-01-volume-icon-and-driver.md) | Driver `.Mamba`, `Control` 21 et 22, ressource `sysz` |
+
+## FN · Finder
+
+Page : [Finder](../how-it-works/finder.md)
+
+| Code | Note | Objet |
+| --- | --- | --- |
+| FN-01 | [Le volume dans le vrai Finder](fn-01-real-finder.md) | Fichier Desktop, énumération par le Finder, lecture par TeachText |
+| FN-02 | [Démontage depuis le Finder : `Eject` avant `UnmountVol`](fn-02-eject-before-unmountvol.md) | `Eject` avant `UnmountVol` |
+| FN-03 | [Performances de l'ouverture d'un dossier](fn-03-folder-opening-performance.md) | AAPL `readdirattr`, positions d'icônes |
+
+## SM · Volume SMB
+
+Page : [Volume SMB](../how-it-works/smb-volume.md)
+
+| Code | Note | Objet |
+| --- | --- | --- |
+| SM-01 | [Où et quand faire tourner le client SMB](sm-01-smb-client-placement.md) | Décision : client résident, servi dans le hook |
+| SM-02 | [Client SMB résident](sm-02-resident-client.md) | libsmb2 dans l'extension, pile privée |
+| SM-03 | [Volume SMB](sm-03-smb-volume.md) | Volume monté et lu par SMB, ouvert dans le Finder |
+| SM-04 | [Listage par morceaux et lecture anticipée](sm-04-chunked-listing-and-read-ahead.md) | Mémoire du listage, nombre de requêtes |
+| SM-05 | [Éviction dans la table des nœuds](sm-05-node-eviction.md) | Table bornée, identifiants stables |
+| SM-06 | [Déconnexion, libération du bloc de libsmb2 et perte réseau](sm-06-disconnection-and-network-loss.md) | Libération du bloc, comportement après une coupure |
+| SM-07 | [Découverte des serveurs par NBNS](sm-07-nbns-discovery-proposal.md) | Proposition pour le jalon M7 |
+
+## MF · Fichiers Macintosh
+
+Page : [Fichiers Macintosh](../how-it-works/macintosh-files.md)
+
+| Code | Note | Objet |
+| --- | --- | --- |
+| MF-01 | [Sous-dossiers et métadonnées Macintosh](mf-01-subfolders-and-metadata.md) | WDCB, Finder Info et resource forks lus sur Samba |
+| MF-02 | [Table d'extensions](mf-02-extension-table.md) | Type et creator d'après l'extension, règle de Basilisk II |
+
+## NT · Transport
+
+Page : [Transport](../how-it-works/transport.md)
+
+| Code | Note | Objet |
+| --- | --- | --- |
+| NT-01 | [MacTCP sous Snow : DaynaPORT, configuration et premiers échanges](nt-01-mactcp-under-snow.md) | DaynaPORT, configuration du réseau, transport asynchrone |
+| NT-02 | [libsmb2 sur MacTCP : première session SMB](nt-02-libsmb2-on-mactcp.md) | Première session SMB depuis le Macintosh émulé |
+
+## MM · Mémoire
+
+Page : [Mémoire](../how-it-works/memory.md)
+
+| Code | Note | Objet |
+| --- | --- | --- |
+| MM-01 | [Bloc de libsmb2](mm-01-libsmb2-block.md) | Allocateur sur un bloc fixe |
+| MM-02 | [Mémoire sur un Plus de 4 Mo](mm-02-memory-on-4mb-plus.md) | Coût de Mamba pour les applications |
+| MM-03 | [Profil de production](mm-03-production-profile.md) | Extension réduite à 360 Ko de `sysz` |

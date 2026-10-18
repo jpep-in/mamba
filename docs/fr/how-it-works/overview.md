@@ -78,16 +78,24 @@ Le volume en mémoire du profil de diagnostic sert de banc d'essai du contrat du
 
 ## Choix
 
-**Système de fichiers externe natif plutôt que passerelle.** Le Macintosh dialogue lui-même avec le serveur SMB. Une passerelle AFP ↔ SMB aurait reporté le travail sur une machine tierce et changé la nature du projet. Justification et options écartées : [étude initiale](../notes/2026-10-16-initial-study.md). À réexaminer si l'interface externe du File Manager se révélait inutilisable sur matériel.
+**Système de fichiers externe natif plutôt que passerelle.** Le Macintosh dialogue lui-même avec le serveur SMB. Une passerelle AFP ↔ SMB aurait reporté le travail sur une machine tierce et changé la nature du projet. Justification et options écartées : [étude initiale](../notes/st-01-initial-study.md). À réexaminer si l'interface externe du File Manager se révélait inutilisable sur matériel.
 
-**libsmb2 adaptée plutôt que réécrite.** Ses encodeurs, NTLMSSP, la signature et les requêtes composées sont éprouvés contre des serveurs réels ; sa taille liée est compatible avec un Plus de 4 Mo. Mesures : [sonde de libsmb2](../notes/2026-10-16-libsmb2-probe.md). À réexaminer si la mémoire résidente dépassait le budget sur matériel.
+**libsmb2 adaptée plutôt que réécrite.** Ses encodeurs, NTLMSSP, la signature et les requêtes composées sont éprouvés contre des serveurs réels ; sa taille liée est compatible avec un Plus de 4 Mo. Mesures : [sonde de libsmb2](../notes/st-02-libsmb2-probe.md). À réexaminer si la mémoire résidente dépassait le budget sur matériel.
 
-**Client résident, servi dans le hook.** Faute de tâche de fond, libsmb2 vit dans l'extension et progresse pendant l'appel du File Manager. Décision et options : [où faire tourner le client SMB](../notes/2026-10-17-smb-client-placement.md).
+**Client résident, servi dans le hook.** Faute de tâche de fond, libsmb2 vit dans l'extension et progresse pendant l'appel du File Manager. Décision et options : [où faire tourner le client SMB](../notes/sm-01-smb-client-placement.md).
 
-**Deux profils.** Le volume en mémoire et un grand trace log coûtent environ 150 Ko de mémoire aux applications ; ils restent hors du profil de production. Mesure : [profil de production](../notes/2026-10-17-e9-production-profile.md).
+**Deux profils.** Le volume en mémoire et un grand trace log coûtent environ 150 Ko de mémoire aux applications ; ils restent hors du profil de production. Mesure : [profil de production](../notes/mm-03-production-profile.md).
 
 ## Limites
 
 - Tous les résultats sont obtenus en émulation (Snow, Plus et SE/30) ; aucun essai sur matériel n'a encore eu lieu.
 - Le volume SMB est en lecture seule.
 - Il n'existe pas de module Chooser : la connexion passe par l'application de test.
+
+
+## Notes
+
+- [ST-01 · Étude initiale des pistes](../notes/st-01-initial-study.md)
+- [ST-02 · Sonde de compilation de libsmb2](../notes/st-02-libsmb2-probe.md)
+- [SM-01 · Où et quand faire tourner le client SMB](../notes/sm-01-smb-client-placement.md)
+- [MM-03 · Profil de production](../notes/mm-03-production-profile.md)

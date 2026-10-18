@@ -14,7 +14,7 @@ This page describes the contract that binds an external file system to the Syste
 
 **Routing to an external file system.** A drive whose `dQFSID` field is non-zero does not belong to HFS: `MountVol` on this drive is not handled by HFS. Likewise, any request aimed at a volume whose `vcbFSID` is non-zero, or at a file open on such a volume, fails in HFS with `extFSErr`. In that case, `CmdDone` calls the routine designated by `ToExtFS` before ending the request. The File Manager has stored the target VCB in `ReqstVol` (`$3EE`).
 
-**What the hook receives** (ROM sources and Inside Macintosh II, [contract](../notes/2026-10-16-external-file-system-contract.md)):
+**What the hook receives** (ROM sources and Inside Macintosh II, [contract](../notes/fs-02-external-file-system-contract.md)):
 
 | Register | Content |
 | --- | --- |
@@ -46,28 +46,39 @@ flowchart TD
 
 **Recognising requests.** Each Mamba volume has its own drive (`dQFSID` = `'MM'`) and VCB (`vcbFSID` = `'MM'`). A request belongs to it if it is a `MountVol` on its drive, or if `ReqstVol` designates its VCB. Calls by refnum (`Read`, `Close`, `GetEOF`…) carry `ioVRefNum` 0: only `ReqstVol`, filled from the FCB, then designates the volume.
 
-**Mounting.** Mounting performs no disk read: the volume prepares its VCB and inserts it into the VCB queue. The VCB carries the HFS signature `$4244`: with another signature, the Finder treats the volume as flat and does not see its folders ([tree and names](../notes/2026-10-16-tree-and-names.md)).
+**Mounting.** Mounting performs no disk read: the volume prepares its VCB and inserts it into the VCB queue. The VCB carries the HFS signature `$4244`: with another signature, the Finder treats the volume as flat and does not see its folders ([tree and names](../notes/fs-05-tree-and-names.md)).
 
 **Opening.** For `Open` and `OpenRF`, the File Manager has chosen a free FCB and passed it in D1. Mamba writes the file number, the VCB, the size and the access rights into it, then places the offset of that FCB in `ioRefNum`.
 
 **Working directories.** `OpenWD` creates or reuses a WDCB through the `SetupWDCB` call (selector `$0D` of `_HFSDispatch`), added in 1985 for external file systems; this call does not go through the FSQueue and can therefore be made from the hook. `CloseWD` clears the WDCB received in D1. `GetVolInfo` on a working directory returns the folder's valence, which the File Manager does not compute for an external volume.
 
-**Checks left to the volume.** For an external volume, the File Manager checks neither the FCB's write rights nor the volume lock: it passes the request on before these tests ([writing](../notes/2026-10-16-writing-on-ram-volume.md)). Mamba itself returns `wrPermErr`, `wPrErr` or `vLckdErr`. It also writes 0 into `ioACUser`, the AppleShare privileges byte returned by `GetCatInfo`: left untouched, the caller's byte greyed out Standard File's Save button. The SMB volume, being read-only, returns `wPrErr` to every modifying operation.
+**Checks left to the volume.** For an external volume, the File Manager checks neither the FCB's write rights nor the volume lock: it passes the request on before these tests ([writing](../notes/fs-06-writing-on-ram-volume.md)). Mamba itself returns `wrPermErr`, `wPrErr` or `vLckdErr`. It also writes 0 into `ioACUser`, the AppleShare privileges byte returned by `GetCatInfo`: left untouched, the caller's byte greyed out Standard File's Save button. The SMB volume, being read-only, returns `wPrErr` to every modifying operation.
 
-**Calls served by the File Manager alone.** Some requests never reach the hook: `GetVInfo` is served from the VCB, and an unmount refused because a file is open is decided by the File Manager. The VCB fields are therefore part of the interface ([observation](../notes/2026-10-16-toextfs-observation.md)).
+**Calls served by the File Manager alone.** Some requests never reach the hook: `GetVInfo` is served from the VCB, and an unmount refused because a file is open is decided by the File Manager. The VCB fields are therefore part of the interface ([observation](../notes/fs-01-toextfs-observation.md)).
 
 ## Choices
 
-**A drive of its own rather than taking over a non-Macintosh disk.** The first approach claimed a floppy refused by HFS (`noMacDskErr`) and read its block 0 from the hook. The Macintosh then hung in ROM, probably because the nested read overwrote a File Manager return address ([hang](../notes/2026-10-16-mount-hang-nomacdskerr.md)). Mamba now enters its own drive, with a non-zero `dQFSID`: `MountVol` reaches the hook without any I/O. This design need not be reconsidered as long as mounting requires no read.
+**A drive of its own rather than taking over a non-Macintosh disk.** The first approach claimed a floppy refused by HFS (`noMacDskErr`) and read its block 0 from the hook. The Macintosh then hung in ROM, probably because the nested read overwrote a File Manager return address ([hang](../notes/fs-03-mount-hang-nomacdskerr.md)). Mamba now enters its own drive, with a non-zero `dQFSID`: `MountVol` reaches the hook without any I/O. This design need not be reconsidered as long as mounting requires no read.
 
 **No File Manager I/O from the hook.** The hook runs during `CmdDone`; a nested request is forbidden there. The only exceptions are the "raw" calls provided for this purpose, such as `SetupWDCB`.
 
-**A jump rather than a call to the old hook.** Passing on leaves the next hook exactly the stack and registers it would have received from the File Manager. Checked with AppleShare present and with a test hook chained above Mamba ([coexistence](../notes/2026-10-16-uninstall-and-appleshare.md)).
+**A jump rather than a call to the old hook.** Passing on leaves the next hook exactly the stack and registers it would have received from the File Manager. Checked with AppleShare present and with a test hook chained above Mamba ([coexistence](../notes/fs-07-uninstall-and-appleshare.md)).
 
-**Early refusal of writing.** On a locked HFS volume, `Open` for writing succeeds and the error appears only at the write. The SMB volume refuses as soon as the file is opened, which informs the application earlier; TeachText then opens the document read-only ([real Finder](../notes/2026-10-16-real-finder.md)).
+**Early refusal of writing.** On a locked HFS volume, `Open` for writing succeeds and the error appears only at the write. The SMB volume refuses as soon as the file is opened, which informs the application earlier; TeachText then opens the document read-only ([real Finder](../notes/fn-01-real-finder.md)).
 
 ## Limits
 
 - The expected preserved registers and the dispatch behaviour have been checked only on the Plus and SE/30 ROMs, under emulation.
 - Coexistence with an AFP volume actually mounted by AppleShare has not been tried yet.
 - The full list of calls the File Manager serves without going through the hook remains to be established.
+
+
+## Notes
+
+- [FS-01 · Observing `ToExtFS` under System 6](../notes/fs-01-toextfs-observation.md)
+- [FS-02 · The external file system contract, from the sources](../notes/fs-02-external-file-system-contract.md)
+- [FS-03 · Mount hang through `NoMacDskErr`](../notes/fs-03-mount-hang-nomacdskerr.md)
+- [FS-04 · RAM volume served read-only (M1)](../notes/fs-04-ram-volume-read-only.md)
+- [FS-05 · Tree and names](../notes/fs-05-tree-and-names.md)
+- [FS-06 · Writing on the RAM volume](../notes/fs-06-writing-on-ram-volume.md)
+- [FS-07 · Uninstall and coexistence with AppleShare](../notes/fs-07-uninstall-and-appleshare.md)

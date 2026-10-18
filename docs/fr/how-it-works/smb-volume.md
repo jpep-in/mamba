@@ -53,21 +53,34 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 
 ## Choix
 
-**Table bornée avec éviction.** Une table fixe, réservée au démarrage, borne la mémoire du catalogue quelle que soit la taille du partage ; l'éviction permet de parcourir des dossiers plus grands qu'elle. Essai : 609 entrées pour 512 nœuds, un fichier ouvert reste lisible et les numéros restent stables ([E6](../notes/2026-10-17-e6-node-eviction.md)). À réexaminer si des dossiers de plus de 512 fichiers doivent être affichés en entier.
+**Table bornée avec éviction.** Une table fixe, réservée au démarrage, borne la mémoire du catalogue quelle que soit la taille du partage ; l'éviction permet de parcourir des dossiers plus grands qu'elle. Essai : 609 entrées pour 512 nœuds, un fichier ouvert reste lisible et les numéros restent stables ([SM-05](../notes/sm-05-node-eviction.md)). À réexaminer si des dossiers de plus de 512 fichiers doivent être affichés en entier.
 
-**Listage par morceaux.** `smb2_opendir` demande des réponses de 64 Ko et garde tout le dossier en mémoire : 110 Ko de pic pour 200 entrées. Le listage par morceaux ramène le pic à 73 Ko et laisse la table des nœuds borner la taille d'un dossier ([E3 bis](../notes/2026-10-17-e3b-chunked-listing-and-read-ahead.md)).
+**Listage par morceaux.** `smb2_opendir` demande des réponses de 64 Ko et garde tout le dossier en mémoire : 110 Ko de pic pour 200 entrées. Le listage par morceaux ramène le pic à 73 Ko et laisse la table des nœuds borner la taille d'un dossier ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
 
-**AAPL `readdirattr`.** Sans cette extension, le Finder qui ouvre un dossier coûte deux requêtes par fichier. Avec elle, le nombre de requêtes d'une série d'essais passe de 40 à 18 et l'ouverture d'un dossier de 200 fichiers ne provoque plus aucun trafic ([E5](../notes/2026-10-17-e5-folder-opening-performance.md)).
+**AAPL `readdirattr`.** Sans cette extension, le Finder qui ouvre un dossier coûte deux requêtes par fichier. Avec elle, le nombre de requêtes d'une série d'essais passe de 40 à 18 et l'ouverture d'un dossier de 200 fichiers ne provoque plus aucun trafic ([FN-03](../notes/fn-03-folder-opening-performance.md)).
 
-**Lecture anticipée de 16 Ko.** Le Finder et les applications lisent souvent par blocs de 4 Ko. La lecture anticipée ramène la lecture d'un fichier de 64 Ko de 4 180 à 1 483 ticks sur le Plus, de 1 926 à 896 sur la SE/30, et réduit le nombre de requêtes ([E3 bis](../notes/2026-10-17-e3b-chunked-listing-and-read-ahead.md)).
+**Lecture anticipée de 16 Ko.** Le Finder et les applications lisent souvent par blocs de 4 Ko. La lecture anticipée ramène la lecture d'un fichier de 64 Ko de 4 180 à 1 483 ticks sur le Plus, de 1 926 à 896 sur la SE/30, et réduit le nombre de requêtes ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
 
-**Pas de reconnexion automatique.** Le mot de passe est effacé après la connexion ; il n'est donc conservé nulle part en mémoire. Après une perte, l'utilisateur démonte et se reconnecte ([E7](../notes/2026-10-17-e7-disconnection-and-network-loss.md)).
+**Pas de reconnexion automatique.** Le mot de passe est effacé après la connexion ; il n'est donc conservé nulle part en mémoire. Après une perte, l'utilisateur démonte et se reconnecte ([SM-06](../notes/sm-06-disconnection-and-network-loss.md)).
 
 ## Limites
 
 - Lecture seule : toute modification rend `wPrErr`.
-- La signature des messages n'est pas imposée. Pour l'imposer, il faudra appeler `smb2_set_sign()` : annoncer `SIGNING_REQUIRED` par `smb2_set_security_mode` ne fait pas signer ([sonde de libsmb2](../notes/2026-10-16-libsmb2-probe.md)).
+- La signature des messages n'est pas imposée. Pour l'imposer, il faudra appeler `smb2_set_sign()` : annoncer `SIGNING_REQUIRED` par `smb2_set_security_mode` ne fait pas signer ([sonde de libsmb2](../notes/st-02-libsmb2-probe.md)).
 - Seul Samba avec `vfs_fruit` a été essayé ; un partage macOS, un serveur sans AAPL et un NAS restent à essayer.
 - Les noms décomposés (NFD) ne sont pas recomposés ; les noms de plus de 31 octets et ceux qui contiennent `:` sont masqués plutôt qu'adaptés.
 - La capacité du volume (32 Mo, aucune place libre) est fixe et ne reflète pas le serveur ; une taille de fichier supérieure à 2 Go est ramenée à `$7FFFFFFF`.
 - Une requête bloque le File Manager pendant sa durée (voir [Appels asynchrones](asynchronous-calls.md)).
+
+
+## Notes
+
+- [SM-01 · Où et quand faire tourner le client SMB](../notes/sm-01-smb-client-placement.md)
+- [SM-02 · Client SMB résident](../notes/sm-02-resident-client.md)
+- [SM-03 · Volume SMB](../notes/sm-03-smb-volume.md)
+- [SM-04 · Listage par morceaux et lecture anticipée](../notes/sm-04-chunked-listing-and-read-ahead.md)
+- [SM-05 · Éviction dans la table des nœuds](../notes/sm-05-node-eviction.md)
+- [SM-06 · Déconnexion, libération du bloc de libsmb2 et perte réseau](../notes/sm-06-disconnection-and-network-loss.md)
+- [SM-07 · Découverte des serveurs par NBNS](../notes/sm-07-nbns-discovery-proposal.md)
+- [NT-02 · libsmb2 sur MacTCP : première session SMB](../notes/nt-02-libsmb2-on-mactcp.md)
+- [MF-01 · Sous-dossiers et métadonnées Macintosh](../notes/mf-01-subfolders-and-metadata.md)

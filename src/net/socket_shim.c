@@ -31,7 +31,7 @@ enum {
     kMaxSockets = 2,
     /* MacTCP stream buffer, which bounds the receive window. Under Snow,
      * 64 KB raw: 3.7 KB/s with 8 KB, 10.5 KB/s with 32 KB, 12.8 KB/s with
-     * 64 KB (docs/en/notes/2026-10-17-libsmb2-on-mactcp.md). */
+     * 64 KB (docs/en/notes/nt-02-libsmb2-on-mactcp.md). */
     kStreamBufferSize = 32768,
     kReceiveBufferSize = 4096,
     kSendBufferSize = 8192

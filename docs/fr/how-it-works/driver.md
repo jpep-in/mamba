@@ -41,12 +41,19 @@ Les codes 128 et 129 et les structures qu'ils échangent sont déclarés dans [m
 
 **Un driver plutôt qu'une application ou un patch de trap comme interface.** Le Device Manager offre un point d'entrée stable, accessible par son nom depuis n'importe quelle application, et le Finder l'interroge déjà pour l'icône du volume. Le même driver porte donc l'icône, les commandes et le temps périodique. La connexion suit ainsi le modèle d'AppleShare, dont le Chooser commande le client.
 
-**Libération de la mémoire dans `accRun`.** Le démontage a lieu dans le hook, où le Memory Manager est interdit. Le hook vide la table des nœuds, termine la session et demande du temps périodique ; la libération du bloc et de la pile est faite plus tard, par `accRun`, en contexte application ([E7](../notes/2026-10-17-e7-disconnection-and-network-loss.md)).
+**Libération de la mémoire dans `accRun`.** Le démontage a lieu dans le hook, où le Memory Manager est interdit. Le hook vide la table des nœuds, termine la session et demande du temps périodique ; la libération du bloc et de la pile est faite plus tard, par `accRun`, en contexte application ([SM-06](../notes/sm-06-disconnection-and-network-loss.md)).
 
-**`Eject` accepté.** Le Finder appelle `Eject` avant `UnmountVol` quand le volume est glissé vers la corbeille. Répondre `paramErr` arrêtait le démontage ; Mamba accepte donc l'appel sans effet ([démontage](../notes/2026-10-17-eject-before-unmountvol.md)).
+**`Eject` accepté.** Le Finder appelle `Eject` avant `UnmountVol` quand le volume est glissé vers la corbeille. Répondre `paramErr` arrêtait le démontage ; Mamba accepte donc l'appel sans effet ([démontage](../notes/fn-02-eject-before-unmountvol.md)).
 
 ## Limites
 
 - L'icône est la même pour tous les volumes Mamba, et la chaîne « Where: » ne nomme pas le serveur.
 - Le driver n'a pas d'interface d'utilisateur : la connexion exige une application qui remplit `MambaConnect`, aujourd'hui MambaTest.
 - Le mot de passe n'est pas conservé : après une perte de connexion, il faut démonter puis se reconnecter.
+
+
+## Notes
+
+- [DV-01 · Icône et informations du volume, driver `.Mamba`](../notes/dv-01-volume-icon-and-driver.md)
+- [FN-02 · Démontage depuis le Finder : `Eject` avant `UnmountVol`](../notes/fn-02-eject-before-unmountvol.md)
+- [SM-06 · Déconnexion, libération du bloc de libsmb2 et perte réseau](../notes/sm-06-disconnection-and-network-loss.md)

@@ -25,7 +25,7 @@ flowchart LR
     Stream --> IPP["MacTCP<br/>.IPP driver"]
 ```
 
-**Declarations of its own.** [mactcp_defs.h](../../../src/net/mactcp_defs.h) declares the `csCode`s, offsets and error codes used. The parameter block is a byte array, read and written field by field. These values were validated by real exchanges, then cross-checked against Apple's headers, which were not copied ([MacTCP under Snow](../notes/2026-10-17-mactcp-under-snow.md)).
+**Declarations of its own.** [mactcp_defs.h](../../../src/net/mactcp_defs.h) declares the `csCode`s, offsets and error codes used. The parameter block is a byte array, read and written field by field. These values were validated by real exchanges, then cross-checked against Apple's headers, which were not copied ([MacTCP under Snow](../notes/nt-01-mactcp-under-snow.md)).
 
 **Bounded calls.** [tcp_stream.c](../../../src/net/tcp_stream.c) starts every command with `PBControlAsync`. A `TcpCall` structure carries the parameter block as its first field and a completion flag, which the completion routine sets without touching anything else. Every wait is bounded by `TickCount`; past the delay, `TCPAbort` ends the connection and the call in progress, whose completion is awaited before the buffer is given back.
 
@@ -46,11 +46,11 @@ Each socket's stream buffer is 32 KB. The loop that drives libsmb2 belongs to th
 
 ## Choices
 
-**Adapting libsmb2 below the socket interface.** Its transport functions come down to about ten calls; replacing them leaves the protocol intact and the upstream sources unchanged. Replacing `poll` alone would not have been enough: libsmb2 also uses non-blocking connects, vectored I/O and address resolution ([initial study](../notes/2026-10-16-initial-study.md), [libsmb2 on MacTCP](../notes/2026-10-17-libsmb2-on-mactcp.md)).
+**Adapting libsmb2 below the socket interface.** Its transport functions come down to about ten calls; replacing them leaves the protocol intact and the upstream sources unchanged. Replacing `poll` alone would not have been enough: libsmb2 also uses non-blocking connects, vectored I/O and address resolution ([initial study](../notes/st-01-initial-study.md), [libsmb2 on MacTCP](../notes/nt-02-libsmb2-on-mactcp.md)).
 
-**A 32 KB stream buffer.** Under Snow, 64 KB of raw data take 1,032 ticks with an 8 KB buffer, 369 ticks with 32 KB and 306 with 64 KB, on the Plus. 32 KB gives most of the gain for half the memory ([libsmb2 on MacTCP](../notes/2026-10-17-libsmb2-on-mactcp.md#durations-what-snow-distorts)).
+**A 32 KB stream buffer.** Under Snow, 64 KB of raw data take 1,032 ticks with an 8 KB buffer, 369 ticks with 32 KB and 306 with 64 KB, on the Plus. 32 KB gives most of the gain for half the memory ([libsmb2 on MacTCP](../notes/nt-02-libsmb2-on-mactcp.md#durations-what-snow-distorts)).
 
-**A second send buffer.** Since MacTCP completes a send only on acknowledgement, a single buffer limited the adapter to one request per round trip. The second buffer lets a batch of metadata requests go out in a single burst of about 5 KB ([E4](../notes/2026-10-17-e4-subfolders-and-metadata.md)).
+**A second send buffer.** Since MacTCP completes a send only on acknowledgement, a single buffer limited the adapter to one request per round trip. The second buffer lets a batch of metadata requests go out in a single burst of about 5 KB ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
 
 **Declarations written for Mamba.** Apple's Universal Interfaces are not redistributable; declarations of Mamba's own, limited to what it uses and checked by testing, avoid any non-free dependency.
 
@@ -60,3 +60,10 @@ Each socket's stream buffer is 32 KB. The loop that drives libsmb2 belongs to th
 - No name resolution: the server is designated by its IPv4 address.
 - `EGetInfo` on the Ethernet driver returns a zero address under Snow, unexplained so far.
 - The transport has only been tried on the emulated DaynaPORT card; MacIP over LocalTalk has not.
+
+
+## Notes
+
+- [NT-01 · MacTCP under Snow: DaynaPORT, configuration and first exchanges](../notes/nt-01-mactcp-under-snow.md)
+- [NT-02 · libsmb2 on MacTCP: first SMB session](../notes/nt-02-libsmb2-on-mactcp.md)
+- [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)

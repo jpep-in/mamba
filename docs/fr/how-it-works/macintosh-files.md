@@ -45,11 +45,11 @@ La table reprend les 57 entrées de Basilisk II dans le même ordre, en ignorant
 
 ## Choix
 
-**Flux nommés de `vfs_fruit` d'abord.** C'est la représentation du client SMB de macOS, la plus répandue sur les serveurs qui gardent des métadonnées Macintosh. Le repli AppleDouble viendra lorsqu'un serveur sans flux nommés sera essayé ([E4](../notes/2026-10-17-e4-subfolders-and-metadata.md)).
+**Flux nommés de `vfs_fruit` d'abord.** C'est la représentation du client SMB de macOS, la plus répandue sur les serveurs qui gardent des métadonnées Macintosh. Le repli AppleDouble viendra lorsqu'un serveur sans flux nommés sera essayé ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
 
-**Lots de huit requêtes.** Une requête par fichier, attendue l'une après l'autre, coûterait un aller-retour réseau par fichier affiché. Les lots envoient toutes les requêtes ensemble ; leur taille est bornée par la mémoire du bloc de libsmb2. Pour tenir huit fichiers en vol, le nombre de vecteurs d'E/S par requête de libsmb2 a été ramené de 256 à 32 par un patch, et l'adaptateur de sockets a reçu un second tampon d'envoi ([E4](../notes/2026-10-17-e4-subfolders-and-metadata.md)).
+**Lots de huit requêtes.** Une requête par fichier, attendue l'une après l'autre, coûterait un aller-retour réseau par fichier affiché. Les lots envoient toutes les requêtes ensemble ; leur taille est bornée par la mémoire du bloc de libsmb2. Pour tenir huit fichiers en vol, le nombre de vecteurs d'E/S par requête de libsmb2 a été ramené de 256 à 32 par un patch, et l'adaptateur de sockets a reçu un second tampon d'envoi ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
 
-**Table d'extensions de Basilisk II.** Elle est éprouvée depuis des années par les utilisateurs de Basilisk II et couvre les formats que l'on trouve sur un partage. Reprendre sa règle et son ordre donne le même résultat qu'un émulateur courant ([E4 bis](../notes/2026-10-17-e4b-extension-table.md)).
+**Table d'extensions de Basilisk II.** Elle est éprouvée depuis des années par les utilisateurs de Basilisk II et couvre les formats que l'on trouve sur un partage. Reprendre sa règle et son ordre donne le même résultat qu'un émulateur courant ([MF-02](../notes/mf-02-extension-table.md)).
 
 ## Limites
 
@@ -57,3 +57,9 @@ La table reprend les 57 entrées de Basilisk II dans le même ordre, en ignorant
 - Le repli AppleDouble n'est pas implémenté.
 - Les fins de ligne ne sont pas converties : un fichier texte en LF s'affiche sur une seule ligne dans TeachText.
 - Un lot dont le délai expire est abandonné ; ses fichiers gardent le type déduit de leur extension.
+
+
+## Notes
+
+- [MF-01 · Sous-dossiers et métadonnées Macintosh](../notes/mf-01-subfolders-and-metadata.md)
+- [MF-02 · Table d'extensions](../notes/mf-02-extension-table.md)

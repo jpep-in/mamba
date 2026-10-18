@@ -14,7 +14,7 @@
 #ifdef MAMBA_PRODUCTION
 enum { kRamVolumeEnabled = 0 };
 #define kSmbBlockSize (112 * 1024L)    /* measured peak: 73 KB with AAPL, 98 KB without */
-#define kSmbStackSize (12 * 1024L)     /* 2.3 KB used (E5) */
+#define kSmbStackSize (12 * 1024L)     /* 2.3 KB used (note MF-01) */
 #else
 enum { kRamVolumeEnabled = 1 };
 #define kSmbBlockSize (128 * 1024L)

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Read-only volume served over SMB by the resident client
- * (docs/en/notes/2026-10-17-smb-client-placement.md, option C): libsmb2 runs on a private stack
+ * (docs/en/notes/sm-01-smb-client-placement.md, option C): libsmb2 runs on a private stack
  * and allocates from its own block; every wait is a bounded pump of MacTCP
  * and libsmb2 inside the hook.
  */

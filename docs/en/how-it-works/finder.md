@@ -14,14 +14,14 @@ The Finder is a Mamba volume's first client. It does more than read files: it re
 
 ## What the Finder asks for, as observed
 
-The following behaviours were observed under Snow with the System 6.0.8 Finder, on a Plus ([real Finder](../notes/2026-10-16-real-finder.md), [tree and names](../notes/2026-10-16-tree-and-names.md)):
+The following behaviours were observed under Snow with the System 6.0.8 Finder, on a Plus ([real Finder](../notes/fn-01-real-finder.md), [tree and names](../notes/fs-05-tree-and-names.md)):
 
 - **Desktop required.** Without a Desktop file on a locked volume, the Finder asks for the disk to be unlocked. With an empty resource file, it considers the volume "in need of repair". It accepts the volume as soon as the Desktop's resource fork contains the `'STR '` 0 resource, "Finder 1.0".
 - **Writes attempted.** The Finder tries to enlarge the Desktop (`SetEOF`, `Allocate`) and tolerates the `wPrErr` refusal of a locked volume.
 - **Volume signature.** With the HFS signature `$4244` in the VCB, the Finder asks for `GetVolInfo`, enumerates with `GetCatInfo` and sees the folders. With another signature, it treats the volume as flat and shows only the files of the root.
 - **Icon positions.** Without the `fInited` bit, the Finder places the icons itself. On a locked volume, it cannot record these positions and recomputes them every time the window opens.
 - **Volume icon.** The Finder asks the drive's driver for the icon (`Control` 21 and 22); without a driver, it shows a floppy.
-- **Unmounting.** When the volume is dragged to the Trash, the Finder closes the Desktop, calls `Eject`, then `UnmountVol` only if `Eject` succeeded ([unmounting](../notes/2026-10-17-eject-before-unmountvol.md)).
+- **Unmounting.** When the volume is dragged to the Trash, the Finder closes the Desktop, calls `Eject`, then `UnmountVol` only if `Eject` succeeded ([unmounting](../notes/fn-02-eject-before-unmountvol.md)).
 
 ## Mamba's design
 
@@ -37,7 +37,7 @@ The following behaviours were observed under Snow with the System 6.0.8 Finder, 
 
 ## Choices
 
-**Positions provided by Mamba.** Opening a folder of 200 files took 80 to 100 emulated seconds without any network traffic; with `fInited` and the grid, it drops to 8 to 15 seconds. The network capture and the measurement with and without positions show that the remaining time was the Finder computing positions ([E5](../notes/2026-10-17-e5-folder-opening-performance.md)). To be reconsidered if the volume becomes writable: the Finder could then record its own positions.
+**Positions provided by Mamba.** Opening a folder of 200 files took 80 to 100 emulated seconds without any network traffic; with `fInited` and the grid, it drops to 8 to 15 seconds. The network capture and the measurement with and without positions show that the remaining time was the Finder computing positions ([FN-03](../notes/fn-03-folder-opening-performance.md)). To be reconsidered if the volume becomes writable: the Finder could then record its own positions.
 
 **A minimal Desktop in memory.** Since the volume is locked, the Finder cannot create its Desktop; a synthesised 322-byte file is enough and costs no request to the server.
 
@@ -46,3 +46,11 @@ The following behaviours were observed under Snow with the System 6.0.8 Finder, 
 - Tests in the real Finder were run under System 6.0.8 on a Plus; the System 7.0.1 Finder has only been seen displaying the RAM volume.
 - The synthesised Desktop does not contain the `BNDL`, `FREF` and icons of the applications on the share: an application on the SMB volume does not show its own icon there.
 - Comments entered in the Finder's information window cannot be saved: they live in the Desktop, here synthesised and locked.
+
+
+## Notes
+
+- [FN-01 · The volume in the real Finder](../notes/fn-01-real-finder.md)
+- [FN-02 · Unmounting from the Finder: `Eject` before `UnmountVol`](../notes/fn-02-eject-before-unmountvol.md)
+- [FN-03 · Folder opening performance](../notes/fn-03-folder-opening-performance.md)
+- [FS-05 · Tree and names](../notes/fs-05-tree-and-names.md)

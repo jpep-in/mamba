@@ -14,7 +14,7 @@ Cette page décrit le contrat qui lie un système de fichiers externe au File Ma
 
 **Routage vers un système de fichiers externe.** Un drive dont le champ `dQFSID` est non nul n'appartient pas à HFS : `MountVol` sur ce drive n'est pas traité par HFS. De même, toute requête qui vise un volume dont `vcbFSID` est non nul, ou un fichier ouvert sur un tel volume, échoue dans HFS avec `extFSErr`. Dans ce cas, `CmdDone` appelle la routine désignée par `ToExtFS` avant de terminer la requête. Le File Manager a rangé le VCB visé dans `ReqstVol` (`$3EE`).
 
-**Ce que reçoit le hook** (sources ROM et Inside Macintosh II, [contrat](../notes/2026-10-16-external-file-system-contract.md)) :
+**Ce que reçoit le hook** (sources ROM et Inside Macintosh II, [contrat](../notes/fs-02-external-file-system-contract.md)) :
 
 | Registre | Contenu |
 | --- | --- |
@@ -46,28 +46,39 @@ flowchart TD
 
 **Reconnaissance des requêtes.** Chaque volume Mamba possède son drive (`dQFSID` = `'MM'`) et son VCB (`vcbFSID` = `'MM'`). Une requête lui revient si c'est un `MountVol` sur son drive, ou si `ReqstVol` désigne son VCB. Les appels par refnum (`Read`, `Close`, `GetEOF`…) portent `ioVRefNum` 0 : seul `ReqstVol`, rempli d'après le FCB, désigne alors le volume.
 
-**Montage.** Le montage n'effectue aucune lecture de disque : le volume prépare son VCB et l'insère dans la VCB queue. Le VCB porte la signature HFS `$4244` : avec une autre signature, le Finder traite le volume comme plat et n'en voit pas les dossiers ([arborescence et noms](../notes/2026-10-16-tree-and-names.md)).
+**Montage.** Le montage n'effectue aucune lecture de disque : le volume prépare son VCB et l'insère dans la VCB queue. Le VCB porte la signature HFS `$4244` : avec une autre signature, le Finder traite le volume comme plat et n'en voit pas les dossiers ([arborescence et noms](../notes/fs-05-tree-and-names.md)).
 
 **Ouverture.** Pour `Open` et `OpenRF`, le File Manager a choisi un FCB libre et l'a passé dans D1. Mamba y écrit le numéro de fichier, le VCB, la taille et les droits d'accès, puis place dans `ioRefNum` l'offset de ce FCB.
 
 **Working directories.** `OpenWD` crée ou réutilise un WDCB par l'appel `SetupWDCB` (selector `$0D` de `_HFSDispatch`), ajouté en 1985 pour les systèmes de fichiers externes ; cet appel ne passe pas par la FSQueue et peut donc être fait depuis le hook. `CloseWD` efface le WDCB reçu dans D1. `GetVolInfo` sur un working directory rend la valence du dossier, que le File Manager ne calcule pas pour un volume externe.
 
-**Contrôles à la charge du volume.** Pour un volume externe, le File Manager ne vérifie ni les droits d'écriture du FCB, ni le verrouillage du volume : il transmet la requête avant ces tests ([écriture](../notes/2026-10-16-writing-on-ram-volume.md)). Mamba rend lui-même `wrPermErr`, `wPrErr` ou `vLckdErr`. Il écrit aussi 0 dans `ioACUser`, l'octet des privilèges AppleShare que rend `GetCatInfo` : laissé tel quel, l'octet de l'appelant a grisé le bouton Save de Standard File. Le volume SMB, en lecture seule, rend `wPrErr` à toute opération de modification.
+**Contrôles à la charge du volume.** Pour un volume externe, le File Manager ne vérifie ni les droits d'écriture du FCB, ni le verrouillage du volume : il transmet la requête avant ces tests ([écriture](../notes/fs-06-writing-on-ram-volume.md)). Mamba rend lui-même `wrPermErr`, `wPrErr` ou `vLckdErr`. Il écrit aussi 0 dans `ioACUser`, l'octet des privilèges AppleShare que rend `GetCatInfo` : laissé tel quel, l'octet de l'appelant a grisé le bouton Save de Standard File. Le volume SMB, en lecture seule, rend `wPrErr` à toute opération de modification.
 
-**Appels servis par le File Manager seul.** Certaines requêtes n'atteignent jamais le hook : `GetVInfo` est servi depuis le VCB, et un démontage refusé pour fichier ouvert est décidé par le File Manager. Les champs du VCB font donc partie de l'interface ([observation](../notes/2026-10-16-toextfs-observation.md)).
+**Appels servis par le File Manager seul.** Certaines requêtes n'atteignent jamais le hook : `GetVInfo` est servi depuis le VCB, et un démontage refusé pour fichier ouvert est décidé par le File Manager. Les champs du VCB font donc partie de l'interface ([observation](../notes/fs-01-toextfs-observation.md)).
 
 ## Choix
 
-**Un drive propre plutôt que la reprise d'un disque non Macintosh.** La première approche réclamait une disquette refusée par HFS (`noMacDskErr`) et lisait son bloc 0 depuis le hook. Le Macintosh se bloquait ensuite en ROM, vraisemblablement parce que la lecture imbriquée écrasait une adresse de retour du File Manager ([blocage](../notes/2026-10-16-mount-hang-nomacdskerr.md)). Mamba inscrit désormais son propre drive, à `dQFSID` non nul : `MountVol` arrive au hook sans aucune entrée-sortie. Cette conception n'a pas à être réexaminée tant que le montage n'exige aucune lecture.
+**Un drive propre plutôt que la reprise d'un disque non Macintosh.** La première approche réclamait une disquette refusée par HFS (`noMacDskErr`) et lisait son bloc 0 depuis le hook. Le Macintosh se bloquait ensuite en ROM, vraisemblablement parce que la lecture imbriquée écrasait une adresse de retour du File Manager ([blocage](../notes/fs-03-mount-hang-nomacdskerr.md)). Mamba inscrit désormais son propre drive, à `dQFSID` non nul : `MountVol` arrive au hook sans aucune entrée-sortie. Cette conception n'a pas à être réexaminée tant que le montage n'exige aucune lecture.
 
 **Aucune entrée-sortie du File Manager depuis le hook.** Le hook s'exécute pendant `CmdDone` ; une requête imbriquée y est interdite. Les seules exceptions sont les appels « raw » prévus pour cet usage, comme `SetupWDCB`.
 
-**Saut plutôt qu'appel vers l'ancien hook.** La transmission laisse au hook suivant exactement la pile et les registres qu'il aurait reçus du File Manager. Vérifié avec AppleShare présent et avec un hook de test chaîné au-dessus de Mamba ([coexistence](../notes/2026-10-16-uninstall-and-appleshare.md)).
+**Saut plutôt qu'appel vers l'ancien hook.** La transmission laisse au hook suivant exactement la pile et les registres qu'il aurait reçus du File Manager. Vérifié avec AppleShare présent et avec un hook de test chaîné au-dessus de Mamba ([coexistence](../notes/fs-07-uninstall-and-appleshare.md)).
 
-**Refus précoce de l'écriture.** Sur un volume HFS verrouillé, `Open` en écriture réussit et l'erreur n'apparaît qu'à l'écriture. Le volume SMB refuse dès l'ouverture, ce qui informe l'application plus tôt ; TeachText ouvre alors le document en lecture seule ([Finder réel](../notes/2026-10-16-real-finder.md)).
+**Refus précoce de l'écriture.** Sur un volume HFS verrouillé, `Open` en écriture réussit et l'erreur n'apparaît qu'à l'écriture. Le volume SMB refuse dès l'ouverture, ce qui informe l'application plus tôt ; TeachText ouvre alors le document en lecture seule ([Finder réel](../notes/fn-01-real-finder.md)).
 
 ## Limites
 
 - Les registres préservés attendus et le comportement du dispatch n'ont été vérifiés que sur les ROM du Plus et de la SE/30, sous émulation.
 - La coexistence avec un volume AFP effectivement monté par AppleShare n'est pas encore essayée.
 - La liste complète des appels servis par le File Manager sans passer par le hook reste à établir.
+
+
+## Notes
+
+- [FS-01 · Observation de `ToExtFS` sous System 6](../notes/fs-01-toextfs-observation.md)
+- [FS-02 · Contrat d'un external file system d'après les sources](../notes/fs-02-external-file-system-contract.md)
+- [FS-03 · Blocage du montage par `NoMacDskErr`](../notes/fs-03-mount-hang-nomacdskerr.md)
+- [FS-04 · Volume en mémoire servi en lecture seule (M1)](../notes/fs-04-ram-volume-read-only.md)
+- [FS-05 · Arborescence et noms](../notes/fs-05-tree-and-names.md)
+- [FS-06 · Écriture sur le volume en mémoire](../notes/fs-06-writing-on-ram-volume.md)
+- [FS-07 · Uninstall et coexistence avec AppleShare](../notes/fs-07-uninstall-and-appleshare.md)

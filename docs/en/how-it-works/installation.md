@@ -8,11 +8,11 @@ This page describes what the Mamba extension does when the Macintosh starts up, 
 
 **Loading extensions.** At startup, after the system has loaded, the Macintosh scans the System Folder and runs every file of type `INIT`. For each one, it loads the code resource into the system heap, calls it, then releases it, unless the extension has detached it from its file with `DetachResource`. An extension that wants to stay resident must therefore detach its resource and keep it locked.
 
-**System heap.** The system heap is the system's heap zone, at the bottom of memory. It holds the system's structures, drivers, desk accessories and the resident code of extensions. Under System 6, its size is set at startup and it never shrinks afterwards; on a 4 MB Plus, it has only about 16 KB free once the system has loaded ([finding](../notes/2026-10-16-snow-bench-and-diagnostic.md)).
+**System heap.** The system heap is the system's heap zone, at the bottom of memory. It holds the system's structures, drivers, desk accessories and the resident code of extensions. Under System 6, its size is set at startup and it never shrinks afterwards; on a 4 MB Plus, it has only about 16 KB free once the system has loaded ([finding](../notes/bn-01-snow-bench-and-diagnostic.md)).
 
 **`sysz` resource.** An extension can ask for the system heap to be enlarged before it runs. It carries a `sysz` resource with ID 0, holding a long integer: the free space to guarantee. The extension loader has honoured this resource since January 1987 (`Boot3.a` of the SuperMario ROM sources). The space granted is taken from the applications' memory.
 
-**Reservation at the top of memory.** Another method lowers `BufPtr` to reserve an area above the applications' memory. AppleShare does this: on the bench, `BufPtr` goes from `$3FA700` to `$3F7E82` and AppleShare's code resides there ([observation](../notes/2026-10-16-toextfs-observation.md)).
+**Reservation at the top of memory.** Another method lowers `BufPtr` to reserve an area above the applications' memory. AppleShare does this: on the bench, `BufPtr` goes from `$3FA700` to `$3F7E82` and AppleShare's code resides there ([observation](../notes/fs-01-toextfs-observation.md)).
 
 ## Mamba's design
 
@@ -35,15 +35,15 @@ The `sysz` resource of [mamba_init.r](../../../src/extension/mamba_init.r) cover
 
 Uninstalling is requested through `Control` 128 of the driver. It is refused with `fBsyErr` while a Mamba volume is mounted or an asynchronous call is pending. Otherwise the drives are removed from the drive queue and the hook becomes transparent: it passes every request on without serving it.
 
-A hook knows only its predecessor; no system mechanism removes a hook from the middle of the chain. Mamba therefore gives the old value back to `ToExtFS` only if `ToExtFS` still designates it. If another hook has chained itself above, Mamba stays in the chain, transparent. In both cases, the code and the driver stay resident, since other parts of the system may still refer to them ([tests](../notes/2026-10-16-uninstall-and-appleshare.md)).
+A hook knows only its predecessor; no system mechanism removes a hook from the middle of the chain. Mamba therefore gives the old value back to `ToExtFS` only if `ToExtFS` still designates it. If another hook has chained itself above, Mamba stays in the chain, transparent. In both cases, the code and the driver stay resident, since other parts of the system may still refer to them ([tests](../notes/fs-07-uninstall-and-appleshare.md)).
 
 ## Choices
 
-**`sysz` rather than a reservation at the top of memory.** The `sysz` resource is the mechanism documented by the extension loader and requires no manipulation of `BufPtr`. It places the libsmb2 block in the system heap, where it can be given back after a disconnection. Cost measured: about 346 KB taken from applications for the production profile on a 4 MB Plus ([E9](../notes/2026-10-17-e9-production-profile.md)). To be reconsidered if fragmentation of the system heap prevented reserving the block again after a disconnection.
+**`sysz` rather than a reservation at the top of memory.** The `sysz` resource is the mechanism documented by the extension loader and requires no manipulation of `BufPtr`. It places the libsmb2 block in the system heap, where it can be given back after a disconnection. Cost measured: about 346 KB taken from applications for the production profile on a 4 MB Plus ([MM-03](../notes/mm-03-production-profile.md)). To be reconsidered if fragmentation of the system heap prevented reserving the block again after a disconnection.
 
-**Reservation outside the hook.** The hook must never call the Memory Manager: an application may pass a dereferenced handle to the File Manager as a buffer, which a memory move would invalidate. The libsmb2 block and the private stack are therefore reserved at startup, then again at each connection, always in application context. The space they free after a disconnection remains available in the system heap for the next connection ([E8](../notes/2026-10-17-e8-memory-on-4mb-plus.md)).
+**Reservation outside the hook.** The hook must never call the Memory Manager: an application may pass a dereferenced handle to the File Manager as a buffer, which a memory move would invalidate. The libsmb2 block and the private stack are therefore reserved at startup, then again at each connection, always in application context. The space they free after a disconnection remains available in the system heap for the next connection ([MM-02](../notes/mm-02-memory-on-4mb-plus.md)).
 
-**BSS check.** Without a `sysz` resource, allocating the BSS once failed: Retro68 placed it at address 0, the globals overwrote low memory and the Macintosh stopped ([icon and driver](../notes/2026-10-16-volume-icon-and-driver.md)). The extension now checks the address of its BSS before writing anything.
+**BSS check.** Without a `sysz` resource, allocating the BSS once failed: Retro68 placed it at address 0, the globals overwrote low memory and the Macintosh stopped ([icon and driver](../notes/dv-01-volume-icon-and-driver.md)). The extension now checks the address of its BSS before writing anything.
 
 ## Limits
 

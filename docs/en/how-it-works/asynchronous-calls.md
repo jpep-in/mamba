@@ -57,11 +57,11 @@ The SMB volume currently serves every request, synchronous or asynchronous, duri
 
 ## Choices
 
-**SMB requests served in the hook (option C).** Without MultiFinder, no background task can drive the client. A driver that receives time through `accRun` does not run while an application waits for a `PBReadSync`, since it loops on `ioResult` without calling `SystemTask`. Running all of libsmb2 at interrupt level would be the only way to serve asynchronous calls without blocking, but would require a private stack at interrupt level and neutralising every forbidden trap. Mamba therefore starts by serving requests in the hook ([decision](../notes/2026-10-17-smb-client-placement.md)). To be reconsidered if a synchronous request holds the File Manager for several seconds in a way visible in the Finder, or if the chosen applications require non-blocking asynchronous calls.
+**SMB requests served in the hook (option C).** Without MultiFinder, no background task can drive the client. A driver that receives time through `accRun` does not run while an application waits for a `PBReadSync`, since it loops on `ioResult` without calling `SystemTask`. Running all of libsmb2 at interrupt level would be the only way to serve asynchronous calls without blocking, but would require a private stack at interrupt level and neutralising every forbidden trap. Mamba therefore starts by serving requests in the hook ([decision](../notes/sm-01-smb-client-placement.md)). To be reconsidered if a synchronous request holds the File Manager for several seconds in a way visible in the Finder, or if the chosen applications require non-blocking asynchronous calls.
 
-**Wake-up through a single-use VBL task.** A task left in the VBL queue with a zero counter is not dormant: its counter becomes `$FFFF`. The task is therefore installed for each wait and removed by the system after it has run ([asynchronous read](../notes/2026-10-16-asynchronous-read.md)).
+**Wake-up through a single-use VBL task.** A task left in the VBL queue with a zero counter is not dormant: its counter becomes `$FFFF`. The task is therefore installed for each wait and removed by the system after it has run ([asynchronous read](../notes/as-01-asynchronous-read.md)).
 
-**Back into the FSQueue rather than repeated wake-ups.** When the File Manager is busy at wake-up, postponing the wake-up from tick to tick led to waits of 155 ticks with AppleShare. Appending the parameter block to the FSQueue lets the File Manager run it in turn, without any periodic processing. Both branches are checked separately ([deterministic test](../notes/2026-10-17-deterministic-async-test.md)).
+**Back into the FSQueue rather than repeated wake-ups.** When the File Manager is busy at wake-up, postponing the wake-up from tick to tick led to waits of 155 ticks with AppleShare. Appending the parameter block to the FSQueue lets the File Manager run it in turn, without any periodic processing. Both branches are checked separately ([deterministic test](../notes/as-02-deterministic-async-test.md)).
 
 ## Limits
 
@@ -69,3 +69,10 @@ The SMB volume currently serves every request, synchronous or asynchronous, duri
 - SMB volume requests block the File Manager for their duration, up to 15 seconds when the connection is lost.
 - No cancellation is provided.
 - Going through the FSQueue is tested only by simulating `FSBusy`; on the bench, the synchronous SCSI driver does not allow it to be guaranteed under real load.
+
+
+## Notes
+
+- [AS-01 · Asynchronous read and deferred CmdDone](../notes/as-01-asynchronous-read.md)
+- [AS-02 · Deterministic test of the FSQueue path](../notes/as-02-deterministic-async-test.md)
+- [SM-01 · Where and when to run the SMB client](../notes/sm-01-smb-client-placement.md)

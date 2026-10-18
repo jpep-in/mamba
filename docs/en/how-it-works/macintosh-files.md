@@ -45,11 +45,11 @@ The table takes Basilisk II's 57 entries in the same order, ignoring ASCII case,
 
 ## Choices
 
-**`vfs_fruit` named streams first.** This is the representation of the macOS SMB client, the most common on servers that keep Macintosh metadata. The AppleDouble fallback will come when a server without named streams is tried ([E4](../notes/2026-10-17-e4-subfolders-and-metadata.md)).
+**`vfs_fruit` named streams first.** This is the representation of the macOS SMB client, the most common on servers that keep Macintosh metadata. The AppleDouble fallback will come when a server without named streams is tried ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
 
-**Batches of eight.** One request per file, each awaited in turn, would cost one network round trip per file displayed. Batches send all their requests together; their size is bounded by the memory of the libsmb2 block. To keep eight files in flight, the number of I/O vectors per libsmb2 request was reduced from 256 to 32 by a patch, and the socket adapter received a second send buffer ([E4](../notes/2026-10-17-e4-subfolders-and-metadata.md)).
+**Batches of eight.** One request per file, each awaited in turn, would cost one network round trip per file displayed. Batches send all their requests together; their size is bounded by the memory of the libsmb2 block. To keep eight files in flight, the number of I/O vectors per libsmb2 request was reduced from 256 to 32 by a patch, and the socket adapter received a second send buffer ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
 
-**Basilisk II's extension table.** It has been tested for years by Basilisk II users and covers the formats found on a share. Adopting its rule and order gives the same result as a widely used emulator ([E4 bis](../notes/2026-10-17-e4b-extension-table.md)).
+**Basilisk II's extension table.** It has been tested for years by Basilisk II users and covers the formats found on a share. Adopting its rule and order gives the same result as a widely used emulator ([MF-02](../notes/mf-02-extension-table.md)).
 
 ## Limits
 
@@ -57,3 +57,9 @@ The table takes Basilisk II's 57 entries in the same order, ignoring ASCII case,
 - The AppleDouble fallback is not implemented.
 - Line ends are not converted: a text file with LF line ends is shown on a single line in TeachText.
 - A batch whose delay expires is abandoned; its files keep the type deduced from their extension.
+
+
+## Notes
+
+- [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)
+- [MF-02 · Extension table](../notes/mf-02-extension-table.md)

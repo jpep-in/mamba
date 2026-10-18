@@ -37,11 +37,11 @@ The diagnostic profile adds the RAM volume and a 400-entry trace log, for a 512 
 
 ## Choices
 
-**A sub-allocated block rather than the Memory Manager.** It is the only way to allocate during a File Manager call without moving memory. A complete session fits in the block: 136 allocations, 136 frees, no failure ([E1](../notes/2026-10-17-e1-libsmb2-block.md)).
+**A sub-allocated block rather than the Memory Manager.** It is the only way to allocate during a File Manager call without moving memory. A complete session fits in the block: 136 allocations, 136 frees, no failure ([MM-01](../notes/mm-01-libsmb2-block.md)).
 
-**Sizes set from measurements.** With the AAPL extension, the block's peak is 73 KB; without it, 98 KB. The private stack reaches 2.3 KB. The production profile uses 112 KB and 12 KB, which leaves a margin in both cases ([E9](../notes/2026-10-17-e9-production-profile.md)). To be reconsidered after tests on other servers, whose listings may be larger.
+**Sizes set from measurements.** With the AAPL extension, the block's peak is 73 KB; without it, 98 KB. The private stack reaches 2.3 KB. The production profile uses 112 KB and 12 KB, which leaves a margin in both cases ([MM-03](../notes/mm-03-production-profile.md)). To be reconsidered after tests on other servers, whose listings may be larger.
 
-**Cost for applications.** On a 4 MB Plus with MacTCP, the production profile takes about 346 KB from applications, against 496 KB for the diagnostic profile. After startup, the system heap keeps exactly the free space it had without Mamba ([E8](../notes/2026-10-17-e8-memory-on-4mb-plus.md), [E9](../notes/2026-10-17-e9-production-profile.md)).
+**Cost for applications.** On a 4 MB Plus with MacTCP, the production profile takes about 346 KB from applications, against 496 KB for the diagnostic profile. After startup, the system heap keeps exactly the free space it had without Mamba ([MM-02](../notes/mm-02-memory-on-4mb-plus.md), [MM-03](../notes/mm-03-production-profile.md)).
 
 **No temporary memory.** Under System 6 it depends on MultiFinder, whereas Mamba must work without it. To be reconsidered for a System 7 profile, where it is part of the system.
 
@@ -50,3 +50,11 @@ The diagnostic profile adds the RAM volume and a 400-entry trace log, for a 512 
 - The space given back to the system heap after a disconnection, about 125 KB for the production profile, does not return to applications: under System 6, the system heap does not shrink.
 - After a reconnection, about 2 KB less remain than at startup, for reasons not established; to be watched over several cycles.
 - The sizes were measured against a single server, Samba; they will have to be confirmed on hardware and on other servers.
+
+
+## Notes
+
+- [MM-01 · Libsmb2 block](../notes/mm-01-libsmb2-block.md)
+- [MM-02 · Memory on a 4 MB Plus](../notes/mm-02-memory-on-4mb-plus.md)
+- [MM-03 · Production profile](../notes/mm-03-production-profile.md)
+- [SM-02 · Resident SMB client](../notes/sm-02-resident-client.md)

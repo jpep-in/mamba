@@ -7,7 +7,7 @@
  * (Apple, 1989) and "MacTCP Cookbook", develop issue 6 (spring 1991). They
  * were validated under Snow by a real TCP exchange, then checked against
  * Apple's TCPPB.h and MacTCPCommonTypes.h (1993): csCode values, mac68k
- * offsets and error codes match (docs/en/notes/2026-10-17-mactcp-under-snow.md). Those Apple
+ * offsets and error codes match (docs/en/notes/nt-01-mactcp-under-snow.md). Those Apple
  * files are not copied. The parameter block is a byte array: every field is
  * read and written at its offset, big-endian, independent of C struct
  * alignment.

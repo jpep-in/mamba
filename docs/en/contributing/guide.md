@@ -2,7 +2,7 @@
 
 [Français](../../fr/contributing/guide.md)
 
-This guide summarises Mamba's working method: how to establish a result, where to record it, and which conventions the code and the documentation follow. The complete rules, also intended for agents, are in [AGENTS.md](../../../AGENTS.md).
+This guide summarises Mamba's working method: how to establish a result, where to record it, and which conventions the code and the documentation follow. The instructions shared by agents are in [AGENTS.md](../../../AGENTS.md); the detailed rules by area, in `.claude/rules/`, and the writing and testing procedures, in `.claude/skills/`.
 
 ## Priorities
 
@@ -26,7 +26,7 @@ A significant test is recorded with the exact command, its exit code, the revisi
 
 | Information | Place |
 | --- | --- |
-| Measurement, test, observed behaviour | A [dated note](../notes/README.md), `notes/YYYY-MM-DD-subject.md`, not modified afterwards |
+| Measurement, test, observed behaviour | A [note](../notes/README.md), `notes/xx-nn-subject.md`, coded by topic and ending with the log of its revisions |
 | Design choice | The "Choices" section of the component's [how it works](../README.md#how-mamba-works) page, with a link to the note holding the measurement |
 | Description of the behaviour | The same page, updated in the same change as the code |
 | Progress | The [roadmap](../roadmap.md): a box is ticked only with a link to its evidence |
