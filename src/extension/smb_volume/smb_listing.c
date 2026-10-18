@@ -142,6 +142,30 @@ static void take_aapl_metadata(SmbNode *n, const uint8_t *aapl)
     n->has_metadata = 1;                                    /* nothing more to ask */
 }
 
+/* Macintosh name of a new node (mac_names.h). A name that lost characters,
+ * is longer than 31 bytes or equals a sibling's, case ignored, gets '#' and
+ * the node's ID before its extension; nothing is hidden. The UTF-8 name is
+ * kept, in the libsmb2 block, when it differs from the Macintosh name.
+ * Returns 0 if the block is full. */
+static int set_mac_name(SmbNode *n, int32_t folder, const char *server_name)
+{
+    unsigned char name[256];
+    int replaced = mac_name_from_utf8(server_name, name);
+
+    if (replaced || name[0] > kMacNameMax || smb_child_named(folder, name + 1, name[0]) != NULL) {
+        mac_name_mangle(name, (uint32_t)n->id, kMacNameMax);
+        gStats.mangled++;
+    }
+    memcpy(n->name, name, (size_t)name[0] + 1);
+    n->name[name[0] + 1] = 0;
+    if (strcmp(server_name, (const char *)n->name + 1) != 0) {
+        if ((n->server_name = malloc(strlen(server_name) + 1)) == NULL)
+            return 0;
+        strcpy(n->server_name, server_name);
+    }
+    return 1;
+}
+
 /* Adds an entry to the folder being listed; 0 if the table or block is full. */
 static int add_entry(Listing *l, const ListEntry *e)
 {
@@ -156,18 +180,10 @@ static int add_entry(Listing *l, const ListEntry *e)
             n = smb_node_new();
         if (n == NULL)
             return 0;
-        if (!smb_to_macroman(e->name, n->name, 31)) {
-            gStats.skipped++;
-            return 1;                                       /* node left free */
-        }
-        n->name[n->name[0] + 1] = 0;
-        if (strcmp(e->name, (const char *)n->name + 1) != 0) {
-            if ((n->server_name = malloc(strlen(e->name) + 1)) == NULL)
-                return 0;
-            strcpy(n->server_name, e->name);
-        }
         n->fileid = e->fileid;
         smb_node_set_id(n, smb_stable_id(e->fileid, l->folder->id, e->name));
+        if (!set_mac_name(n, l->folder->id, e->name))
+            return 0;
         n->parent = l->folder->id;
     }
     n->rank = l->count++;
@@ -312,8 +328,7 @@ static void drop_listed_files(int32_t dir)
     }
 }
 
-/* Fills a folder's children once. Names not representable in MacRoman are
- * skipped and counted (gStats.skipped); if the node table or the block is
+/* Fills a folder's children once. Names are converted by set_mac_name; if the node table or the block is
  * full, the partial list is removed and the folder gives memFullErr. */
 int smb_list_folder(SmbNode *folder)
 {

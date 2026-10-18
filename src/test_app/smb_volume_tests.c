@@ -221,18 +221,72 @@ static void test_read_witness(void)
     }
 }
 
+/* Server names that HFS cannot hold as they are (folder "Noms" of the share):
+ * decomposed accents are recomposed, ':' (U+F022 on the wire) becomes '/', and a name
+ * that lost characters, is too long or collides gets '#' and its ID. Every
+ * file stays visible and readable under its Macintosh name. */
+static void test_name_mapping(void)
+{
+    static const char *const exact[2] = { "temoin:Noms:\x8Et\x8E.txt", "temoin:Noms:a/b.txt" };
+    static unsigned char buf[16];
+    char text[40], path[64];
+    unsigned char name[64];
+    CInfoPBRec cpb;
+    OSErr err = noErr;
+    int i, found = 0, mangled = 0, readable = 0, too_long = 0;
+    short count;
+
+    long dir;
+
+    for (i = 0; i < 2; i++)
+        found += catalog_info(kSmbVRefNum, 0, exact[i], &cpb) == noErr && cpb.hFileInfo.ioFlLgLen == 6;
+    check(found == 2, "smb volume: NFD and ':' (U+F022 on the wire) names mapped without loss", noErr);
+    err = catalog_info(kSmbVRefNum, 0, "temoin:Noms", &cpb);
+    dir = cpb.dirInfo.ioDrDirID;
+    for (count = 1; err == noErr && count <= 16; count++) {
+        short refnum;
+        long n = sizeof(buf);
+
+        memset(&cpb, 0, sizeof(cpb));
+        name[0] = 0;
+        cpb.hFileInfo.ioNamePtr = name;
+        cpb.hFileInfo.ioVRefNum = kSmbVRefNum;
+        cpb.hFileInfo.ioFDirIndex = count;
+        cpb.hFileInfo.ioDirID = dir;
+        if ((err = PBGetCatInfoSync(&cpb)) != noErr)
+            break;
+        p2c(text, name, sizeof(text));
+        line("smb volume: Noms %d \"%s\" (%d bytes)", count, text, name[0]);
+        too_long += name[0] > 31;
+        if (strchr(text, '#') == NULL)
+            continue;
+        mangled++;
+        strcpy(path, "temoin:Noms:");
+        strcat(path, text);
+        if (open_data_fork(kSmbVRefNum, path, fsRdPerm, &refnum) == noErr) {
+            err = FSRead(refnum, &n, buf);                 /* 6 bytes: eofErr expected */
+            readable += (err == noErr || err == eofErr) && n == 6 && memcmp(buf, "Nom ", 4) == 0;
+            err = noErr;
+            FSClose(refnum);
+        }
+    }
+    line("smb volume: Noms %d entries, %d with '#', %d of them read", count - 1, mangled, readable);
+    check(count - 1 == 6 && err == fnfErr && too_long == 0 && mangled == 3 && readable == 3,
+          "smb volume: long, non-MacRoman and colliding names shortened with their ID", err);
+}
+
 static void report_client_stats(void)
 {
     const MambaSmbStats *st = mamba_smb_stats();
 
     if (st != NULL) {
         line("smb volume: %lu calls, %lu SMB requests, %lu bytes, read ahead %lu, longest wait "
-             "%lu ticks, stack %lu/%lu, block peak %lu/%lu, names skipped %lu, overflows %lu",
+             "%lu ticks, stack %lu/%lu, block peak %lu/%lu, names mangled %lu, overflows %lu",
              (unsigned long)st->calls, (unsigned long)st->requests, (unsigned long)st->bytes,
              (unsigned long)st->cached, (unsigned long)st->max_ticks,
              (unsigned long)st->stack_used, (unsigned long)st->stack_size,
              (unsigned long)st->block_peak, (unsigned long)st->block_size,
-             (unsigned long)st->skipped, (unsigned long)st->overflows);
+             (unsigned long)st->mangled, (unsigned long)st->overflows);
         line("smb volume: Finder Info kept %lu, AAPL readdirattr %ld",
              (unsigned long)st->finder_infos, (long)st->aapl);
     }
@@ -317,6 +371,7 @@ void test_smb_volume(void)
     test_file_types();
     test_resource_fork();
     test_read_witness();
+    test_name_mapping();
     report_client_stats();
     test_eviction();
     test_unmount();

@@ -5,9 +5,8 @@
  * SMB volume internals, shared by its source files.
  *
  * Second drive and second VCB, read-only. The catalog is a node table filled
- * folder by folder. UTF-8 names become MacRoman (ASCII and Latin-1); a name
- * that cannot be converted, holds ":" or is longer than 31 bytes is skipped
- * and counted, never truncated. The Desktop the Finder needs on a locked
+ * folder by folder. UTF-8 names become MacRoman names (mac_names.h); a name
+ * that loses characters, is too long or collides gets '#' and its ID. The Desktop the Finder needs on a locked
  * volume is synthesized at the root.
  */
 #ifndef MAMBA_SMB_VOLUME_INTERNAL_H
@@ -18,6 +17,7 @@
 #include <stdint.h>
 
 #include "../file_manager.h"
+#include "../mac_names.h"
 #include "../mamba_api.h"
 
 #include <stddef.h>
@@ -91,7 +91,6 @@ void smb_node_set_id(SmbNode *n, int32_t id);
 int32_t smb_stable_id(uint64_t fileid, int32_t parent, const char *server_name);
 const char *smb_server_name(const SmbNode *n);
 void smb_server_path(const SmbNode *n, char *out, size_t max);
-int smb_to_macroman(const char *utf8, unsigned char *out, int max);
 int smb_child_count(int32_t dir, int files_only);
 SmbNode *smb_child_at(int32_t dir, int index, int files_only);
 SmbNode *smb_child_named(int32_t dir, const unsigned char *s, int len);

@@ -168,41 +168,6 @@ void smb_server_path(const SmbNode *n, char *out, size_t max)
     }
 }
 
-/* UTF-8 to MacRoman: ASCII, then U+00A0 to U+00FF; 0 if impossible. */
-int smb_to_macroman(const char *utf8, unsigned char *out, int max)
-{
-    static const unsigned char latin1[96] = {
-        0xCA, 0xC1, 0xA2, 0xA3, 0x00, 0xB4, 0x00, 0xA4, 0xAC, 0xA9, 0xBB, 0xC7, 0xC2, 0x00, 0xA8, 0xF8,
-        0xA1, 0xB1, 0x00, 0x00, 0xAB, 0xB5, 0xA6, 0xE1, 0xFC, 0x00, 0xBC, 0xC8, 0x00, 0x00, 0x00, 0xC0,
-        0xCB, 0xE7, 0xE5, 0xCC, 0x80, 0x81, 0xAE, 0x82, 0xE9, 0x83, 0xE6, 0xE8, 0xED, 0xEA, 0xEB, 0xEC,
-        0x00, 0x84, 0xF1, 0xEE, 0xEF, 0xCD, 0x85, 0x00, 0xAF, 0xF4, 0xF2, 0xF3, 0x86, 0x00, 0x00, 0xA7,
-        0x88, 0x87, 0x89, 0x8B, 0x8A, 0x8C, 0xBE, 0x8D, 0x8F, 0x8E, 0x90, 0x91, 0x93, 0x92, 0x94, 0x95,
-        0x00, 0x96, 0x98, 0x97, 0x99, 0x9B, 0x9A, 0xD6, 0xBF, 0x9D, 0x9C, 0x9E, 0x9F, 0x00, 0x00, 0xD8,
-    };
-    const unsigned char *s = (const unsigned char *)utf8;
-    int n = 0;
-
-    while (*s) {
-        unsigned c = *s++;
-
-        if (c >= 0x80) {
-            if ((c & 0xE0) != 0xC0 || (*s & 0xC0) != 0x80)
-                return 0;
-            c = (c & 0x1F) << 6 | (*s++ & 0x3F);
-            if (c < 0xA0 || c > 0xFF || latin1[c - 0xA0] == 0)
-                return 0;
-            c = latin1[c - 0xA0];
-        } else if (c == ':' || c < 0x20) {
-            return 0;
-        }
-        if (n >= max)
-            return 0;
-        out[1 + n++] = (unsigned char)c;
-    }
-    out[0] = (unsigned char)n;
-    return n > 0;
-}
-
 int smb_child_count(int32_t dir, int files_only)
 {
     int i, n = 0;
@@ -236,20 +201,14 @@ SmbNode *smb_child_at(int32_t dir, int index, int files_only)
     return NULL;
 }
 
-static unsigned char ascii_upper(unsigned char c) { return c >= 'a' && c <= 'z' ? c - 32 : c; }
-
 SmbNode *smb_child_named(int32_t dir, const unsigned char *s, int len)
 {
-    int i, j;
+    int i;
 
     for (i = 0; i < kMaxSmbNodes; i++) {
         SmbNode *n = &gSmbNodes[i];
 
-        if (n->id == 0 || n->id == kRootDirID || n->parent != dir || n->name[0] != len)
-            continue;
-        for (j = 0; j < len && ascii_upper(s[j]) == ascii_upper(n->name[j + 1]); j++)
-            ;
-        if (j == len)
+        if (n->id != 0 && n->id != kRootDirID && n->parent == dir && mac_names_equal(n->name, s, len))
             return n;
     }
     return NULL;

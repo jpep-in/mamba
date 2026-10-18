@@ -77,6 +77,7 @@ Page: [SMB volume](../how-it-works/smb-volume.md)
 | SM-05 | [Node table eviction](sm-05-node-eviction.md) | Bounded table, stable identifiers |
 | SM-06 | [Disconnection, release of the libsmb2 block and network loss](sm-06-disconnection-and-network-loss.md) | Releasing the block, behaviour after a cut |
 | SM-07 | [Server discovery through NBNS](sm-07-nbns-discovery-proposal.md) | Proposal for milestone M7 |
+| SM-08 | [Macintosh names of the server's files](sm-08-mac-names.md) | NFD, `:`, long names, characters absent from MacRoman, collisions |
 
 ## MF · Macintosh files
 

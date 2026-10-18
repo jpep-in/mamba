@@ -28,7 +28,7 @@ Le catalogue est une table de 512 nœuds réservée dans le BSS de l'extension. 
 
 - **Numéros stables.** Un numéro est dérivé de l'identifiant de fichier de 64 bits que donne le serveur. Samba rend des identifiants nuls à un client qui négocie l'extension AAPL ; le numéro est alors un hachage FNV-1a de 32 bits du dirID parent et du nom côté serveur, stable d'un listage à l'autre tant que le fichier n'est pas renommé. Une collision est résolue par une numérotation de repli au-delà de `$40000000`, et comptée.
 - **Index.** Une table de hachage de 256 chaînes retrouve un nœud par son numéro sans parcourir la table.
-- **Noms.** Les noms UTF-8 du serveur sont convertis en MacRoman (ASCII et Latin-1). Un nom qui ne peut pas être converti, qui contient `:` ou qui dépasse 31 octets est écarté et compté ; il n'est jamais tronqué. Le nom UTF-8 n'est conservé, dans le bloc de libsmb2, que s'il diffère du nom MacRoman.
+- **Noms.** Les noms UTF-8 du serveur sont convertis en MacRoman par [mac_names.c](../../../src/extension/mac_names.c) : les accents décomposés (NFD) sont recomposés, U+F022, forme sous laquelle un serveur transmet `:`, devient `/`, et un caractère absent de MacRoman devient `?`. Un nom qui a perdu des caractères, dépasse 31 octets ou égale celui d'un autre élément du dossier, casse ignorée, reçoit `#` et l'identifiant du fichier avant son extension : `Un nom de fichier v#DF748D9.txt`. Aucun fichier n'est masqué. Le nom UTF-8 est conservé, dans le bloc de libsmb2, quand il diffère du nom Macintosh, et sert aux requêtes vers le serveur.
 - **Énumération.** Le Finder demande les éléments 1, 2, 3… d'un même dossier. Un curseur reprend après le dernier élément servi, ce qui rend l'énumération linéaire.
 
 ### Listage d'un dossier
@@ -61,6 +61,8 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 
 **Lecture anticipée de 16 Ko.** Le Finder et les applications lisent souvent par blocs de 4 Ko. La lecture anticipée ramène la lecture d'un fichier de 64 Ko de 4 180 à 1 483 ticks sur le Plus, de 1 926 à 896 sur la SE/30, et réduit le nombre de requêtes ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
 
+**Noms raccourcis plutôt que masqués.** Masquer un fichier dont le nom ne tient pas dans HFS le rendait inaccessible depuis le Macintosh. Le suffixe `#` suivi de l'identifiant reprend le format de Netatalk pour ses clients AFP 2 ; comme les identifiants de Mamba sont stables et uniques, le nom raccourci reste le même d'un listage à l'autre et ne se confond avec aucun autre ([SM-08](../notes/sm-08-mac-names.md)). À réexaminer avec l'écriture : un nom saisi sur le Macintosh devra être traduit dans l'autre sens.
+
 **Pas de reconnexion automatique.** Le mot de passe est effacé après la connexion ; il n'est donc conservé nulle part en mémoire. Après une perte, l'utilisateur démonte et se reconnecte ([SM-06](../notes/sm-06-disconnection-and-network-loss.md)).
 
 ## Limites
@@ -68,7 +70,7 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 - Lecture seule : toute modification rend `wPrErr`.
 - La signature des messages n'est pas imposée. Pour l'imposer, il faudra appeler `smb2_set_sign()` : annoncer `SIGNING_REQUIRED` par `smb2_set_security_mode` ne fait pas signer ([sonde de libsmb2](../notes/st-02-libsmb2-probe.md)).
 - Seul Samba avec `vfs_fruit` a été essayé ; un partage macOS, un serveur sans AAPL et un NAS restent à essayer.
-- Les noms décomposés (NFD) ne sont pas recomposés ; les noms de plus de 31 octets et ceux qui contiennent `:` sont masqués plutôt qu'adaptés.
+- Seuls les accents combinants qui donnent une lettre de MacRoman sont recomposés. Pour deux noms en collision, celui qui reçoit le suffixe dépend de l'ordre du listage.
 - La capacité du volume (32 Mo, aucune place libre) est fixe et ne reflète pas le serveur ; une taille de fichier supérieure à 2 Go est ramenée à `$7FFFFFFF`.
 - Une requête bloque le File Manager pendant sa durée (voir [Appels asynchrones](asynchronous-calls.md)).
 
@@ -82,5 +84,6 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 - [SM-05 · Éviction dans la table des nœuds](../notes/sm-05-node-eviction.md)
 - [SM-06 · Déconnexion, libération du bloc de libsmb2 et perte réseau](../notes/sm-06-disconnection-and-network-loss.md)
 - [SM-07 · Découverte des serveurs par NBNS](../notes/sm-07-nbns-discovery-proposal.md)
+- [SM-08 · Noms Macintosh des fichiers du serveur](../notes/sm-08-mac-names.md)
 - [NT-02 · libsmb2 sur MacTCP : première session SMB](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Sous-dossiers et métadonnées Macintosh](../notes/mf-01-subfolders-and-metadata.md)

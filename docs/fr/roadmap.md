@@ -32,7 +32,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 
 Par ordre de priorité, au 18 octobre 2026 :
 
-1. **Clore M5** : essayer un second serveur (Samba sans l'extension AAPL, partage macOS), puis implémenter le repli AppleDouble ; traiter les noms qui contiennent `:`, dépassent 31 octets ou sont décomposés (NFD).
+1. **Clore M5** : essayer un second serveur (Samba sans l'extension AAPL, partage macOS), puis implémenter le repli AppleDouble ; ouvrir plusieurs types de documents depuis le Finder.
 2. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi.
 3. **Matériel** : établir le transfert vers un Plus et une SE/30 réels, puis valider M1, M3 et M5.
 
@@ -123,7 +123,7 @@ Par ordre de priorité, au 18 octobre 2026 :
 - [x] Document du partage ouvert par TeachText depuis le vrai Finder, sur Plus (18 octobre 2026, [réorganisation](notes/bn-03-english-reorganisation.md)).
 - [ ] Plusieurs types de documents ouverts depuis le Finder, sur Plus et SE/30.
 - [ ] Autres serveurs que Samba : partage macOS, Samba sans AAPL, NAS ; repli AppleDouble.
-- [ ] Noms : `:`, plus de 31 octets, Unicode décomposé (NFD), collisions.
+- [x] Noms : `:`, plus de 31 octets, Unicode décomposé (NFD), caractères absents de MacRoman, collisions ; aucun fichier masqué (18 octobre 2026, [SM-08](notes/sm-08-mac-names.md)).
 - [ ] Validé sur matériel.
 
 **Acceptation :** document du partage SMB ouvert sous System 6.0.8 par une application autre que Mamba, sur Plus et SE/30 ; limites de métadonnées et serveurs testés documentés, sans généraliser à tous les NAS.

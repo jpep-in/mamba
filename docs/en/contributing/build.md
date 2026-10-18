@@ -81,6 +81,7 @@ tests/host/run.sh
 | --- | --- |
 | `test_block_allocator.c` | Allocator of the libsmb2 block: alignment, coalescing, clean failure, a thousand random operations |
 | `test_file_types.c` | Extension → type and creator table |
+| `test_mac_names.c` | Conversion of UTF-8 names to Macintosh names, shortening, comparison |
 
 ## Pitfalls
 

@@ -28,7 +28,7 @@ The catalog is a table of 512 nodes reserved in the extension's BSS. Each node c
 
 - **Stable numbers.** A number is derived from the 64-bit file identifier given by the server. Samba returns zero identifiers to a client that negotiates the AAPL extension; the number is then a 32-bit FNV-1a hash of the parent dirID and the server-side name, stable from one listing to the next as long as the file is not renamed. A collision is resolved by a fallback numbering above `$40000000`, and counted.
 - **Index.** A hash table of 256 chains finds a node by its number without walking the table.
-- **Names.** The server's UTF-8 names are converted to MacRoman (ASCII and Latin-1). A name that cannot be converted, contains `:` or exceeds 31 bytes is skipped and counted; it is never truncated. The UTF-8 name is kept, in the libsmb2 block, only if it differs from the MacRoman name.
+- **Names.** The server's UTF-8 names are converted to MacRoman by [mac_names.c](../../../src/extension/mac_names.c): decomposed accents (NFD) are recomposed, U+F022, the form in which a server transmits `:`, becomes `/`, and a character absent from MacRoman becomes `?`. A name that lost characters, exceeds 31 bytes or equals another item's in the folder, case ignored, receives `#` and the file's identifier before its extension: `Un nom de fichier v#DF748D9.txt`. No file is hidden. The UTF-8 name is kept, in the libsmb2 block, when it differs from the Macintosh name, and is used for requests to the server.
 - **Enumeration.** The Finder asks for items 1, 2, 3… of the same folder. A cursor resumes after the last item served, which makes enumeration linear.
 
 ### Listing a folder
@@ -61,6 +61,8 @@ A transport error, or a request without a reply within its delay, declares the c
 
 **16 KB read-ahead.** The Finder and applications often read in blocks of 4 KB. Read-ahead brings the reading of a 64 KB file from 4,180 to 1,483 ticks on the Plus, from 1,926 to 896 on the SE/30, and reduces the number of requests ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
 
+**Shortened rather than hidden names.** Hiding a file whose name does not fit HFS made it unreachable from the Macintosh. The `#` suffix followed by the identifier takes Netatalk's format for its AFP 2 clients; since Mamba's identifiers are stable and unique, the shortened name stays the same from one listing to the next and is never confused with another ([SM-08](../notes/sm-08-mac-names.md)). To be reconsidered with writing: a name typed on the Macintosh will have to be translated the other way.
+
 **No automatic reconnection.** The password is wiped after connecting; it is therefore kept nowhere in memory. After a loss, the user unmounts and connects again ([SM-06](../notes/sm-06-disconnection-and-network-loss.md)).
 
 ## Limits
@@ -68,7 +70,7 @@ A transport error, or a request without a reply within its delay, declares the c
 - Read-only: any modification returns `wPrErr`.
 - Message signing is not enforced. Enforcing it will require calling `smb2_set_sign()`: announcing `SIGNING_REQUIRED` through `smb2_set_security_mode` does not make libsmb2 sign ([libsmb2 probe](../notes/st-02-libsmb2-probe.md)).
 - Only Samba with `vfs_fruit` has been tried; a macOS share, a server without AAPL and a NAS remain to be tried.
-- Decomposed names (NFD) are not recomposed; names longer than 31 bytes and those containing `:` are hidden rather than adapted.
+- Only the combining accents that give a MacRoman letter are recomposed. For two colliding names, which one receives the suffix depends on the listing order.
 - The volume's capacity (32 MB, no free space) is fixed and does not reflect the server; a file size above 2 GB is reduced to `$7FFFFFFF`.
 - A request blocks the File Manager for its duration (see [Asynchronous calls](asynchronous-calls.md)).
 
@@ -82,5 +84,6 @@ A transport error, or a request without a reply within its delay, declares the c
 - [SM-05 · Node table eviction](../notes/sm-05-node-eviction.md)
 - [SM-06 · Disconnection, release of the libsmb2 block and network loss](../notes/sm-06-disconnection-and-network-loss.md)
 - [SM-07 · Server discovery through NBNS](../notes/sm-07-nbns-discovery-proposal.md)
+- [SM-08 · Macintosh names of the server's files](../notes/sm-08-mac-names.md)
 - [NT-02 · libsmb2 on MacTCP: first SMB session](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)

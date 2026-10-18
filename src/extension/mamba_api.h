@@ -58,7 +58,7 @@ typedef struct MambaSmbStats {
     uint32_t requests;    /* SMB requests */
     uint32_t bytes;       /* bytes received from the server */
     uint32_t cached;      /* bytes served by read-ahead */
-    uint32_t skipped;     /* names not representable in MacRoman */
+    uint32_t mangled;     /* names shortened with '#' and the ID (mac_names.h) */
     uint32_t overflows;   /* directory listings refused, table full */
     uint32_t finder_infos; /* Finder Info kept (AFP_AfpInfo or AAPL) */
     int32_t aapl;         /* 1 AAPL readdirattr, -1 refused, 0 not tried */

@@ -77,6 +77,7 @@ Page : [Volume SMB](../how-it-works/smb-volume.md)
 | SM-05 | [Éviction dans la table des nœuds](sm-05-node-eviction.md) | Table bornée, identifiants stables |
 | SM-06 | [Déconnexion, libération du bloc de libsmb2 et perte réseau](sm-06-disconnection-and-network-loss.md) | Libération du bloc, comportement après une coupure |
 | SM-07 | [Découverte des serveurs par NBNS](sm-07-nbns-discovery-proposal.md) | Proposition pour le jalon M7 |
+| SM-08 | [Noms Macintosh des fichiers du serveur](sm-08-mac-names.md) | NFD, `:`, noms longs, caractères absents de MacRoman, collisions |
 
 ## MF · Fichiers Macintosh
 

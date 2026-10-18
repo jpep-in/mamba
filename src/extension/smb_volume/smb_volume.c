@@ -22,6 +22,7 @@
 #include "smb_volume_internal.h"
 
 enum {
+    kVolumeNameMax = 27,               /* vcbVN */
     kFinderInited = 0x0100, kFinderIconView = 0x0100, kFinderInvisible = 0x4000,
     kGridColumns = 6, kGridWidth = 64, kGridHeight = 64, kGridLeft = 24, kGridTop = 10
 };
@@ -83,7 +84,7 @@ static void count_root_entries(void)
 static short mount(void)
 {
     SmbNode *root, *desktop;
-    unsigned char volume_name[28];
+    unsigned char volume_name[256];
 
     if (gSmb == NULL)
         return nsvErr;
@@ -95,8 +96,9 @@ static short mount(void)
     smb_node_set_id(root, kRootDirID);
     root->parent = 1;
     root->dir = 1;
-    if (!smb_to_macroman(smb_share_name(), volume_name, 27))
-        memcpy(volume_name, "\pSMB", 4);
+    mac_name_from_utf8(smb_share_name(), volume_name);
+    if (volume_name[0] > kVolumeNameMax)
+        volume_name[0] = kVolumeNameMax;
     memcpy(root->name, volume_name, (size_t)volume_name[0] + 1);
     desktop = smb_node_new();
     smb_node_set_id(desktop, kSmbDesktopID);

@@ -49,7 +49,7 @@ The volume bears the share's name and a network disk icon. It is locked: the win
 
 - **Opening documents.** Double-clicking opens a document with its application. The type and creator come from the server when it keeps them; otherwise Mamba deduces them from the name's extension (`.txt` → TeachText, `.sit` → StuffIt…). An application usually warns that the document is locked, then opens it read-only.
 - **Resource forks.** Macintosh applications and documents copied to the share from a modern Mac keep their resource fork, if the server keeps it.
-- **Names.** A file whose name exceeds 31 bytes, contains `:` or has characters absent from MacRoman does not appear in the volume.
+- **Names.** Every file appears. A `:` in the server-side name is shown as `/`. A name that is too long, has characters absent from MacRoman or equals another one up to case is shortened and followed by `#` and a number specific to the file, for example `Un nom de fichier v#DF748D9.txt`.
 - **Text files.** Mamba does not convert line ends. A text file coming from a modern system is shown on a single line in TeachText, which is also limited to 32 KB of text.
 - **Large folders.** A folder of several hundred files opens normally; Mamba reads again, when needed, the files it forgot to make room.
 - **Capacity shown.** The volume's size and free space do not reflect the server's capacity.

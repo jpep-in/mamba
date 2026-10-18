@@ -18,6 +18,12 @@ RUN mkdir -p /srv/temoin/Dossier-200 /srv/temoin/Dossier-400 \
  && printf 'SIT!' > /srv/temoin/Archive.sit && printf '\377\330\377' > /srv/temoin/PHOTO.JPG \
  && for i in $(seq 1 200); do printf 'Fichier %03d\r' "$i" > "/srv/temoin/Dossier-200/Fichier-$i.txt"; done \
  && for i in $(seq 1 400); do printf 'Element %03d\r' "$i" > "/srv/temoin/Dossier-400/Element-$i.txt"; done \
+ && mkdir -p /srv/temoin/Noms && cd /srv/temoin/Noms \
+ && printf 'Nom 1\r' > "$(printf 'e\314\201te\314\201.txt')" \
+ && printf 'Nom 2\r' > 'a:b.txt' \
+ && printf 'Nom 4\r' > 'Un nom de fichier vraiment beaucoup trop long.txt' \
+ && printf 'Nom 5\r' > "$(printf '\346\227\245\346\234\254.txt')" \
+ && printf 'Nom 6\r' > 'Casse.txt' && printf 'Nom 7\r' > 'casse.txt' \
  && adduser -D -H -s /sbin/nologin mamba
 
 EXPOSE 445

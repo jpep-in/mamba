@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "../desktop_file.h"
+#include "../mac_names.h"
 #include "ram_volume_internal.h"
 
 RamNode gRamNodes[kMaxRamNodes];
@@ -165,44 +166,13 @@ RamNode *ram_child_at(int32_t dir, int index, int files_only)
     return NULL;
 }
 
-/* MacRoman upper case, diacritics kept (like HFS name comparison: case
- * ignored, diacritical marks significant). Accented lower case from $87 to
- * $9F and their upper case. */
-static unsigned char fold_case(unsigned char c)
-{
-    static const unsigned char upper[25] = {
-        0xE7, 0xCB, 0xE5, 0x80, 0xCC, 0x81, 0x82, 0x83, 0xE9, 0xE6, 0xE8, 0xEA, 0xED, /* $87-$93 */
-        0xEB, 0xEC, 0x84, 0xEE, 0xF1, 0xEF, 0x85, 0xCD, 0xF2, 0xF4, 0xF3, 0x86,       /* $94-$9F */
-    };
-
-    if (c >= 'a' && c <= 'z')
-        return (unsigned char)(c - 32);
-    if (c >= 0x87 && c <= 0x9F)
-        return upper[c - 0x87];
-    if (c == 0xBE) return 0xAE; /* æ */
-    if (c == 0xBF) return 0xAF; /* ø */
-    if (c == 0xCF) return 0xCE; /* œ */
-    return c;
-}
-
-static int same_name(const unsigned char *pname, const unsigned char *s, int len)
-{
-    int j;
-
-    if (pname[0] != len)
-        return 0;
-    for (j = 0; j < len && fold_case(s[j]) == fold_case(pname[j + 1]); j++)
-        ;
-    return j == len;
-}
-
 RamNode *ram_child_named(int32_t dir, const unsigned char *s, int len)
 {
     int i;
 
     for (i = 0; i < kMaxRamNodes; i++)
         if (gRamNodes[i].id != 0 && gRamNodes[i].id != kRootDirID &&
-            gRamNodes[i].parent == dir && same_name(gRamNodes[i].name, s, len))
+            gRamNodes[i].parent == dir && mac_names_equal(gRamNodes[i].name, s, len))
             return &gRamNodes[i];
     return NULL;
 }

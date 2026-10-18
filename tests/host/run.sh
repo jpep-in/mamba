@@ -13,3 +13,6 @@ cc "${CFLAGS[@]}" -I "${REPO_ROOT}/src/memory" "${REPO_ROOT}/tests/host/test_blo
 cc "${CFLAGS[@]}" -I "${REPO_ROOT}/src/extension" "${REPO_ROOT}/tests/host/test_file_types.c" \
     "${REPO_ROOT}/src/extension/file_types.c" -o "$OUT/test_file_types"
 "$OUT/test_file_types"
+cc "${CFLAGS[@]}" -I "${REPO_ROOT}/src/extension" "${REPO_ROOT}/tests/host/test_mac_names.c" \
+    "${REPO_ROOT}/src/extension/mac_names.c" -o "$OUT/test_mac_names"
+"$OUT/test_mac_names"
