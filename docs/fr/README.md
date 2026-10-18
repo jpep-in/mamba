@@ -8,28 +8,28 @@ Elle est rédigée en français et en anglais. Les arborescences `docs/fr/` et `
 
 L'avancement du projet, jalon par jalon, est suivi séparément dans la [roadmap](roadmap.md).
 
-> **Réorganisation en cours.** Cet index, la roadmap et les notes datées sont rédigés. Les pages signalées *à venir* n'existent pas encore ; leur contenu figure dans les notes datées et dans les documents de travail recensés en fin de page.
+> **Réorganisation en cours.** Cet index, la roadmap, les notes datées et les pages de fonctionnement sont rédigés. Les pages signalées *à venir* n'existent pas encore ; leur contenu figure dans les notes datées et dans les documents de travail recensés en fin de page.
 
 ## Utilisation *(à venir)*
 
 Installation de l'extension, connexion à un partage, comportement du volume dans le Finder, limites connues et diagnostic des pannes. Mamba ne dispose pas encore d'interface d'utilisateur : la connexion est établie par l'application de test MambaTest.
 
-## Fonctionnement de Mamba *(à venir)*
+## Fonctionnement de Mamba
 
 Chaque page traite un composant de Mamba. Elle présente d'abord les mécanismes du Macintosh nécessaires pour le comprendre, avec le vocabulaire d'Inside Macintosh et les références des volumes concernés. Ces rappels se limitent à ce qui explique la conception de Mamba et servent à l'illustrer. La page décrit ensuite la conception retenue, les choix effectués avec les mesures qui les justifient, puis les limites connues. Des diagrammes Mermaid accompagnent les enchaînements d'appels et les structures de données lorsqu'ils en facilitent la lecture.
 
 | Page | Composant de Mamba | Notions du Macintosh présentées |
 | --- | --- | --- |
-| Vue d'ensemble | Couches, profils de production et de diagnostic, organisation du dépôt | Place d'une extension dans le System 6 |
-| Installation | Chargement de l'INIT, réservation de mémoire, désinstallation | Séquence de démarrage, INIT, system heap, ressource `sysz` |
-| Volume et File Manager | Hook, drive, VCB, réponses aux appels | Parameter blocks, `ToExtFS`, drive queue, VCB, FCB, WDCB |
-| Appels asynchrones | Attente d'une réponse réseau sans bloquer le système | FSQueue, `FSBusy`, CmdDone, completion routines, VBL tasks |
-| Driver `.Mamba` | Connexion, statistiques, temps de traitement périodique | Device Manager, DCE, unit table, `Control`, `Status`, accRun |
-| Finder | Icône du volume, fichier Desktop, démontage | Fichier Desktop, Finder Info, `Eject` puis `UnmountVol` |
-| Volume SMB | Session, catalogue, identifiants, lecture anticipée | Catalogue HFS, dirID, noms MacRoman |
-| Fichiers Macintosh | Data fork, resource fork, type et creator lus sur le serveur | Forks, carte des ressources, Finder Info |
-| Transport | Flux TCP asynchrone, sockets pour libsmb2 | MacTCP : driver `.IPP`, flux, parameter blocks |
-| Mémoire | Bloc de libsmb2, pile privée, libération | Blocs non relogeables, pile d'une application, mémoire temporaire |
+| [Vue d'ensemble](how-it-works/overview.md) | Couches, profils de production et de diagnostic, organisation du dépôt | Place d'une extension dans le System 6 |
+| [Installation](how-it-works/installation.md) | Chargement de l'INIT, réservation de mémoire, désinstallation | Séquence de démarrage, INIT, system heap, ressource `sysz` |
+| [Volume et File Manager](how-it-works/file-manager.md) | Hook, drive, VCB, réponses aux appels | Parameter blocks, `ToExtFS`, drive queue, VCB, FCB, WDCB |
+| [Appels asynchrones](how-it-works/asynchronous-calls.md) | Attente d'une réponse réseau sans bloquer le système | FSQueue, `FSBusy`, CmdDone, completion routines, VBL tasks |
+| [Driver `.Mamba`](how-it-works/driver.md) | Connexion, statistiques, temps de traitement périodique | Device Manager, DCE, unit table, `Control`, `Status`, accRun |
+| [Finder](how-it-works/finder.md) | Icône du volume, fichier Desktop, démontage | Fichier Desktop, Finder Info, `Eject` puis `UnmountVol` |
+| [Volume SMB](how-it-works/smb-volume.md) | Session, catalogue, identifiants, lecture anticipée | Catalogue HFS, dirID, noms MacRoman |
+| [Fichiers Macintosh](how-it-works/macintosh-files.md) | Data fork, resource fork, type et creator lus sur le serveur | Forks, carte des ressources, Finder Info |
+| [Transport](how-it-works/transport.md) | Flux TCP asynchrone, sockets pour libsmb2 | MacTCP : driver `.IPP`, flux, parameter blocks |
+| [Mémoire](how-it-works/memory.md) | Bloc de libsmb2, pile privée, libération | Blocs non relogeables, pile d'une application, mémoire temporaire |
 
 ## Contribution *(à venir)*
 

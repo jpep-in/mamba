@@ -1,0 +1,62 @@
+# Transport
+
+[English](../../en/how-it-works/transport.md)
+
+libsmb2 a été écrite pour des systèmes qui offrent des sockets POSIX. Le Macintosh classique n'en a pas : son réseau TCP/IP est MacTCP, un driver que l'on commande par le Device Manager. Cette page décrit MacTCP, puis les deux couches par lesquelles Mamba en fait des sockets non bloquantes pour libsmb2.
+
+## Notions du Macintosh
+
+**MacTCP.** MacTCP est la pile TCP/IP d'Apple pour le Macintosh classique. Elle se présente comme un driver, `.IPP`, que l'on ouvre par `OpenDriver` et que l'on commande par `PBControl`. Chaque opération est un `csCode` : `TCPCreate`, `TCPActiveOpen`, `TCPSend`, `TCPRcv`, `TCPClose`, `TCPRelease`, `TCPAbort`… Les paramètres sont placés dans un parameter block propre à MacTCP, à des offsets fixes.
+
+**Flux.** Une connexion TCP est un flux (*stream*). `TCPCreate` crée le flux et lui confie un tampon de réception fourni par l'appelant, d'au moins 4 Ko ; la taille de ce tampon fixe la fenêtre de réception annoncée au serveur. `TCPRelease` détruit le flux et rend le tampon.
+
+**Appels asynchrones.** Chaque commande peut être lancée de façon asynchrone. À sa fin, MacTCP appelle la routine désignée dans le parameter block. À la différence du Device Manager, qui passe le parameter block dans A0, MacTCP appelle cette routine comme une fonction C, le parameter block étant passé sur la pile. La routine s'exécute au niveau d'interruption : elle ne doit appeler ni le Memory Manager ni le File Manager.
+
+**Sémantique d'envoi.** MacTCP envoie depuis le tampon de l'appelant, sans le copier, et ne termine `TCPSend` qu'à l'acquittement des données par le destinataire. Un appelant qui n'a qu'un tampon ne peut donc envoyer qu'une requête par aller-retour réseau.
+
+**Interfaces.** La toolchain Retro68 ne fournit pas `MacTCP.h`, et les en-têtes d'Apple ne sont pas redistribuables.
+
+## Conception de Mamba
+
+```mermaid
+flowchart LR
+    Lib["libsmb2<br/>socket, connect, readv, writev, poll"] --> Shim["socket_shim.c<br/>sockets non bloquantes"]
+    Shim --> Stream["tcp_stream.c<br/>appels asynchrones bornés"]
+    Stream --> IPP["MacTCP<br/>driver .IPP"]
+```
+
+**Déclarations propres.** [mactcp_defs.h](../../../src/net/mactcp_defs.h) déclare les `csCode`, les offsets et les codes d'erreur employés. Le parameter block est un tableau d'octets, lu et écrit champ par champ. Ces valeurs ont été validées par des échanges réels, puis recoupées avec les en-têtes d'Apple, qui n'ont pas été copiés ([MacTCP sous Snow](../notes/2026-10-17-mactcp-under-snow.md)).
+
+**Appels bornés.** [tcp_stream.c](../../../src/net/tcp_stream.c) lance chaque commande par `PBControlAsync`. Une structure `TcpCall` porte le parameter block en premier champ et un indicateur de fin, que la routine de fin pose sans rien toucher d'autre. Toute attente est bornée par `TickCount` ; au-delà du délai, `TCPAbort` termine la connexion et l'appel en cours, dont la fin est attendue avant que le tampon ne soit rendu.
+
+**Sockets pour libsmb2.** [socket_shim.c](../../../src/net/socket_shim.c) implémente les fonctions de socket que libsmb2 appelle ; l'en-tête [socket_shim.h](../../../src/smb2port/socket_shim.h), inclus d'office à la compilation de libsmb2, les renomme vers ces versions sans modifier les sources de la bibliothèque. Chaque socket correspond à un flux MacTCP :
+
+| Fonction | Comportement |
+| --- | --- |
+| `connect` | Lance `TCPActiveOpen` et rend `EINPROGRESS` ; le résultat est constaté par `poll`, puis lu par `getsockopt(SO_ERROR)` |
+| `readv` | Puise dans un tampon de 4 Ko où un `TCPRcv` est toujours en cours ; `EAGAIN` s'il est vide |
+| `writev` | Copie les données et lance un `TCPSend` ; pendant l'envoi, un second tampon de 8 Ko accumule les écritures suivantes ; `EAGAIN` seulement quand il est plein |
+| `poll` | Constate l'état des appels, sans jamais attendre |
+| `close` | Abandonne le flux si des appels sont en cours, attend leur fin, puis le libère |
+| `getaddrinfo` | Lit une adresse IPv4 numérique ; aucune résolution DNS |
+
+Le tampon de flux de chaque socket mesure 32 Ko. La boucle qui fait progresser libsmb2 est celle de l'appelant : dans l'extension, la boucle bornée du volume SMB (voir [Volume SMB](smb-volume.md)).
+
+**Ordre des octets.** Le 68000 est gros-boutiste. Faute de plateforme reconnue, l'en-tête `portable-endian.h` de libsmb2 supposait un processeur petit-boutiste : tous les champs SMB partaient à l'envers. Un patch, appliqué à une copie de l'en-tête dans le dossier de construction, ajoute la branche gros-boutiste.
+
+## Choix
+
+**Adapter libsmb2 sous l'interface de sockets.** Ses fonctions de transport sont regroupées en une dizaine d'appels ; les remplacer laisse le protocole intact et les sources amont inchangées. Remplacer seulement `poll` n'aurait pas suffi : libsmb2 emploie aussi l'ouverture non bloquante, les entrées-sorties vectorisées et la résolution d'adresses ([étude initiale](../notes/2026-10-16-initial-study.md), [libsmb2 sur MacTCP](../notes/2026-10-17-libsmb2-on-mactcp.md)).
+
+**Tampon de flux de 32 Ko.** Sous Snow, 64 Ko bruts passent en 1 032 ticks avec un tampon de 8 Ko, en 369 ticks avec 32 Ko et en 306 avec 64 Ko, sur le Plus. 32 Ko donne l'essentiel du gain pour la moitié de la mémoire ([libsmb2 sur MacTCP](../notes/2026-10-17-libsmb2-on-mactcp.md#durées--ce-que-snow-fausse)).
+
+**Second tampon d'envoi.** Comme MacTCP ne termine un envoi qu'à l'acquittement, un seul tampon limitait l'adaptateur à une requête par aller-retour. Le second tampon permet d'envoyer un lot de requêtes de métadonnées en une seule rafale d'environ 5 Ko ([E4](../notes/2026-10-17-e4-subfolders-and-metadata.md)).
+
+**Déclarations écrites pour Mamba.** Les Universal Interfaces d'Apple ne sont pas redistribuables ; des déclarations propres, limitées à ce que Mamba emploie et vérifiées par l'essai, évitent toute dépendance non libre.
+
+## Limites
+
+- Les durées mesurées sous Snow ne disent rien du matériel : le NAT de l'émulateur retarde chaque acquittement d'environ 200 ms.
+- Aucune résolution de noms : le serveur est désigné par son adresse IPv4.
+- `EGetInfo` sur le driver Ethernet rend une adresse nulle sous Snow, sans explication à ce jour.
+- Le transport n'a été essayé que sur la carte DaynaPORT émulée ; MacIP sur LocalTalk ne l'a pas été.

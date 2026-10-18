@@ -8,28 +8,28 @@ It is written in French and in English. The `docs/fr/` and `docs/en/` trees are 
 
 Progress, milestone by milestone, is tracked separately in the [roadmap](roadmap.md).
 
-> **Reorganisation in progress.** This index, the roadmap and the dated notes have been written. Pages marked *coming* do not exist yet; their content is in the dated notes and in the working documents listed at the end of this page.
+> **Reorganisation in progress.** This index, the roadmap, the dated notes and the "how it works" pages have been written. Pages marked *coming* do not exist yet; their content is in the dated notes and in the working documents listed at the end of this page.
 
 ## Use *(coming)*
 
 Installing the extension, connecting to a share, behaviour of the volume in the Finder, known limits and troubleshooting. Mamba has no user interface yet: the connection is made by the MambaTest test application.
 
-## How Mamba works *(coming)*
+## How Mamba works
 
 Each page covers one component of Mamba. It first presents the Macintosh mechanisms needed to understand it, with Inside Macintosh's vocabulary and references to the relevant volumes. These explanations are limited to what accounts for Mamba's design and serve to illustrate it. The page then describes the design adopted, the choices made with the measurements that justify them, and the known limits. Mermaid diagrams accompany call sequences and data structures where they make them easier to follow.
 
 | Page | Mamba component | Macintosh concepts presented |
 | --- | --- | --- |
-| Overview | Layers, production and diagnostic profiles, repository layout | Place of an extension in System 6 |
-| Installation | INIT loading, memory reservation, uninstall | Startup sequence, INITs, system heap, `sysz` resource |
-| Volume and File Manager | Hook, drive, VCB, answers to calls | Parameter blocks, `ToExtFS`, drive queue, VCB, FCB, WDCB |
-| Asynchronous calls | Waiting for a network reply without blocking the system | FSQueue, `FSBusy`, CmdDone, completion routines, VBL tasks |
-| `.Mamba` driver | Connection, statistics, periodic time | Device Manager, DCE, unit table, `Control`, `Status`, accRun |
-| Finder | Volume icon, Desktop file, unmounting | Desktop file, Finder Info, `Eject` then `UnmountVol` |
-| SMB volume | Session, catalog, identifiers, read-ahead | HFS catalog, dirIDs, MacRoman names |
-| Macintosh files | Data fork, resource fork, type and creator read from the server | Forks, resource map, Finder Info |
-| Transport | Asynchronous TCP stream, sockets for libsmb2 | MacTCP: `.IPP` driver, streams, parameter blocks |
-| Memory | libsmb2 block, private stack, release | Nonrelocatable blocks, application stack, temporary memory |
+| [Overview](how-it-works/overview.md) | Layers, production and diagnostic profiles, repository layout | Place of an extension in System 6 |
+| [Installation](how-it-works/installation.md) | INIT loading, memory reservation, uninstall | Startup sequence, INITs, system heap, `sysz` resource |
+| [Volume and File Manager](how-it-works/file-manager.md) | Hook, drive, VCB, answers to calls | Parameter blocks, `ToExtFS`, drive queue, VCB, FCB, WDCB |
+| [Asynchronous calls](how-it-works/asynchronous-calls.md) | Waiting for a network reply without blocking the system | FSQueue, `FSBusy`, CmdDone, completion routines, VBL tasks |
+| [`.Mamba` driver](how-it-works/driver.md) | Connection, statistics, periodic time | Device Manager, DCE, unit table, `Control`, `Status`, accRun |
+| [Finder](how-it-works/finder.md) | Volume icon, Desktop file, unmounting | Desktop file, Finder Info, `Eject` then `UnmountVol` |
+| [SMB volume](how-it-works/smb-volume.md) | Session, catalog, identifiers, read-ahead | HFS catalog, dirIDs, MacRoman names |
+| [Macintosh files](how-it-works/macintosh-files.md) | Data fork, resource fork, type and creator read from the server | Forks, resource map, Finder Info |
+| [Transport](how-it-works/transport.md) | Asynchronous TCP stream, sockets for libsmb2 | MacTCP: `.IPP` driver, streams, parameter blocks |
+| [Memory](how-it-works/memory.md) | libsmb2 block, private stack, release | Nonrelocatable blocks, application stack, temporary memory |
 
 ## Contributing *(coming)*
 

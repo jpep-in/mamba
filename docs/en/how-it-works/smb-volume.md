@@ -1,0 +1,72 @@
+# SMB volume
+
+[Français](../../fr/how-it-works/smb-volume.md)
+
+The SMB volume presents a modern file share through the structures the System 6 File Manager expects: 32-bit folder and file numbers, MacRoman names of at most 31 bytes, a catalog walked by index. This page describes the SMB session, the node table that stands in for the catalog, folder listing, reading, and the behaviour when the connection is lost.
+
+## Macintosh concepts
+
+**HFS catalog.** On an HFS volume, every file and folder carries a unique number, the CNID. The root folder is number 2 and its parent number 1. A folder is designated by its dirID, which is its CNID; a file is designated by its parent folder and its name. Applications, the Finder and Standard File keep dirIDs from one call to the next: a number must therefore stay stable as long as the volume is mounted.
+
+**Valence.** A folder's valence is the number of items it contains. The File Manager returns it in `GetCatInfo` (`ioDrNmFls`) and the Finder displays it; HFS keeps it up to date in the catalog without walking the folder.
+
+**Names.** An HFS name is at most 31 bytes long, in MacRoman. The `:` character separates the elements of a pathname and cannot appear in a name. Comparisons ignore case but respect accents.
+
+**Size limits.** A VCB's block counters are 16-bit integers, and file sizes are signed 32-bit integers.
+
+## Mamba's design
+
+The sources are in [src/extension/smb_volume/](../../../src/extension/smb_volume).
+
+### Session
+
+The session is opened by `Control` 129 of the driver (see [`.Mamba` driver](driver.md)), in SMB dialect 2.1, with NTLMSSP authentication and signing possible but not required. The whole session, NTLM hashing included, runs on the private stack (see [Memory](memory.md)). Each File Manager request waits at most 15 seconds for its reply: this delay lets a 16 KB reply through on a slow link, such as MacIP over LocalTalk.
+
+### Node table
+
+The catalog is a table of 512 nodes reserved in the extension's BSS. Each node carries its Macintosh number, its parent's, its MacRoman name, its size, its date and, once read, its Macintosh metadata.
+
+- **Stable numbers.** A number is derived from the 64-bit file identifier given by the server. Samba returns zero identifiers to a client that negotiates the AAPL extension; the number is then a 32-bit FNV-1a hash of the parent dirID and the server-side name, stable from one listing to the next as long as the file is not renamed. A collision is resolved by a fallback numbering above `$40000000`, and counted.
+- **Index.** A hash table of 256 chains finds a node by its number without walking the table.
+- **Names.** The server's UTF-8 names are converted to MacRoman (ASCII and Latin-1). A name that cannot be converted, contains `:` or exceeds 31 bytes is skipped and counted; it is never truncated. The UTF-8 name is kept, in the libsmb2 block, only if it differs from the MacRoman name.
+- **Enumeration.** The Finder asks for items 1, 2, 3… of the same folder. A cursor resumes after the last item served, which makes enumeration linear.
+
+### Listing a folder
+
+A folder is listed on demand, through libsmb2's low-level API: a CREATE request, then QUERY_DIRECTORY requests whose replies, each of at most 16 KB, are decoded directly into the table, then CLOSE. A complete list is never kept in memory.
+
+The connection's first CREATE offers the server the AAPL `readdirattr` extension. If the server accepts it, each listing entry also brings the Finder Info and the resource fork size: a single listing is enough, as with the HFS catalog (see [Macintosh files](macintosh-files.md)).
+
+**Lazy valences.** SMB does not give the number of items in a folder without listing it. A subfolder never read therefore returns a zero valence in its parent's enumeration; it is listed only when designated directly, for instance when the Finder opens its window.
+
+### Eviction
+
+When the table is full, the files of the least recently listed folder are forgotten; that folder will be read again on demand. Never evicted: folders, whose dirIDs may be held in WDCBs, Finder windows or Standard File; open files; the Desktop; the folder being listed. On rereading, the nodes kept are recognised and keep their number.
+
+### Reading
+
+`Open` opens the file on the server and fills the FCB provided by the File Manager; at most eight files can be open at the same time. A 16 KB read-ahead buffer, taken from the libsmb2 block on first use, is shared by the open files: a shorter read fills it from its position, a longer read goes straight into the caller's buffer.
+
+### Connection loss and unmounting
+
+A transport error, or a request without a reply within its delay, declares the connection lost. No request is sent afterwards: any operation that would need the network returns `ioErr` at once, while the information already read is still served. The volume can always be unmounted. Unmounting ends the session, destroys the libsmb2 context, which closes the MacTCP stream, and requests the release of the block and the stack.
+
+## Choices
+
+**A bounded table with eviction.** A fixed table, reserved at startup, bounds the catalog's memory whatever the size of the share; eviction allows walking folders larger than the table. Test: 609 entries for 512 nodes, an open file stays readable and the numbers stay stable ([E6](../notes/2026-10-17-e6-node-eviction.md)). To be reconsidered if folders of more than 512 files must be displayed in full.
+
+**Chunked listing.** `smb2_opendir` asks for 64 KB replies and keeps the whole folder in memory: a 110 KB peak for 200 entries. Chunked listing brings the peak down to 73 KB and lets the node table bound the size of a folder ([E3 bis](../notes/2026-10-17-e3b-chunked-listing-and-read-ahead.md)).
+
+**AAPL `readdirattr`.** Without this extension, the Finder opening a folder costs two requests per file. With it, the number of requests of a test series goes from 40 to 18 and opening a folder of 200 files no longer causes any traffic ([E5](../notes/2026-10-17-e5-folder-opening-performance.md)).
+
+**16 KB read-ahead.** The Finder and applications often read in blocks of 4 KB. Read-ahead brings the reading of a 64 KB file from 4,180 to 1,483 ticks on the Plus, from 1,926 to 896 on the SE/30, and reduces the number of requests ([E3 bis](../notes/2026-10-17-e3b-chunked-listing-and-read-ahead.md)).
+
+**No automatic reconnection.** The password is wiped after connecting; it is therefore kept nowhere in memory. After a loss, the user unmounts and connects again ([E7](../notes/2026-10-17-e7-disconnection-and-network-loss.md)).
+
+## Limits
+
+- Read-only: any modification returns `wPrErr`.
+- Only Samba with `vfs_fruit` has been tried; a macOS share, a server without AAPL and a NAS remain to be tried.
+- Decomposed names (NFD) are not recomposed; names longer than 31 bytes and those containing `:` are hidden rather than adapted.
+- The volume's capacity (32 MB, no free space) is fixed and does not reflect the server; a file size above 2 GB is reduced to `$7FFFFFFF`.
+- A request blocks the File Manager for its duration (see [Asynchronous calls](asynchronous-calls.md)).
