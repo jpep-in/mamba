@@ -47,7 +47,7 @@ Un double-clic sur MambaTest connecte l'extension au partage nommé `temoin` du 
 
 Le volume porte le nom du partage et une icône de disque réseau. Il est verrouillé : la fenêtre affiche un cadenas, et aucun fichier ne peut être créé, modifié ou supprimé.
 
-- **Ouverture des documents.** Un double-clic ouvre un document avec son application. Le type et le creator viennent du serveur lorsqu'il les conserve ; sinon, Mamba les déduit de l'extension du nom (`.txt` → TeachText, `.sit` → StuffIt…). Une application prévient en général que le document est verrouillé, puis l'ouvre en lecture seule.
+- **Ouverture des documents.** Un double-clic ouvre un document avec son application. Le type et le creator viennent du serveur lorsqu'il les conserve ; sinon, Mamba les déduit de l'extension du nom (`.txt` → TeachText, `.sit` → StuffIt…). Une application prévient en général que le document est verrouillé, puis l'ouvre en lecture seule. Une application rangée sur le partage se lance aussi par un double-clic.
 - **Resource forks.** Les applications et documents Macintosh copiés sur le partage depuis un Mac moderne conservent leur resource fork, si le serveur la garde.
 - **Noms.** Tous les fichiers apparaissent. Un `:` du nom côté serveur s'affiche `/`. Un nom trop long, comportant des caractères absents de MacRoman ou identique à un autre à la casse près est raccourci et suivi de `#` et d'un numéro propre au fichier, par exemple `Un nom de fichier v#DF748D9.txt`.
 - **Fichiers texte.** Mamba ne convertit pas les fins de ligne. Un fichier texte venu d'un système moderne s'affiche sur une seule ligne dans TeachText, qui se limite par ailleurs à 32 Ko de texte.

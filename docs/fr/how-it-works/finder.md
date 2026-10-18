@@ -22,6 +22,7 @@ Les comportements suivants ont été constatés sous Snow avec le Finder du Syst
 - **Positions des icônes.** Sans le bit `fInited`, le Finder place lui-même les icônes. Sur un volume verrouillé, il ne peut pas enregistrer ces positions et recommence le calcul à chaque ouverture de la fenêtre.
 - **Icône du volume.** Le Finder demande l'icône au driver du drive (`Control` 21 et 22) ; sans driver, il affiche une disquette.
 - **Démontage.** Quand le volume est glissé vers la corbeille, le Finder ferme le Desktop, appelle `Eject`, puis `UnmountVol` seulement si `Eject` a réussi ([démontage](../notes/fn-02-eject-before-unmountvol.md)).
+- **Ouverture et lancement.** Le Finder prévient que chaque document du volume est verrouillé, puis lance son application, qu'elle soit sur le disque de démarrage ou sur le volume lui-même. Au lancement d'une application du volume, il appelle `HSetVol` sur ce volume ; quand l'application se termine, il ne rouvre pas la fenêtre du volume, dont il n'a pas pu enregistrer l'état ([FN-04](../notes/fn-04-document-types-and-applications.md)).
 
 ## Conception de Mamba
 
@@ -43,7 +44,8 @@ Les comportements suivants ont été constatés sous Snow avec le Finder du Syst
 
 ## Limites
 
-- Les essais dans le vrai Finder ont été menés sous System 6.0.8 sur un Plus ; le Finder de System 7.0.1 a seulement été vu afficher le volume en mémoire.
+- Les essais dans le vrai Finder ont été menés sous System 6.0.8 sur un Plus et, pour l'ouverture des documents, sur une SE/30 ; le Finder de System 7.0.1 a seulement été vu afficher le volume en mémoire.
+- `HSetVol` n'est servi par aucun des deux volumes : Mamba répond `paramErr`. Le lancement d'une application du volume aboutit malgré ce refus ([FN-04](../notes/fn-04-document-types-and-applications.md)).
 - Le Desktop synthétisé ne contient pas les `BNDL`, `FREF` et icônes des applications du partage : une application présente sur le volume SMB n'y montre pas son icône propre.
 - Les commentaires saisis dans la fenêtre d'informations du Finder ne peuvent pas être enregistrés : ils résident dans le Desktop, ici synthétisé et verrouillé.
 
@@ -53,4 +55,5 @@ Les comportements suivants ont été constatés sous Snow avec le Finder du Syst
 - [FN-01 · Le volume dans le vrai Finder](../notes/fn-01-real-finder.md)
 - [FN-02 · Démontage depuis le Finder : `Eject` avant `UnmountVol`](../notes/fn-02-eject-before-unmountvol.md)
 - [FN-03 · Performances de l'ouverture d'un dossier](../notes/fn-03-folder-opening-performance.md)
+- [FN-04 · Types de documents et application lancée depuis le partage](../notes/fn-04-document-types-and-applications.md)
 - [FS-05 · Arborescence et noms](../notes/fs-05-tree-and-names.md)

@@ -58,3 +58,4 @@ Second volume, servi par SMB : énumération de la racine, `Open` et `Read` de `
 | --- | --- |
 | 17 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code SM-03 ; liens et noms de fichiers mis à jour. |
+| 18 octobre 2026 | La racine du partage a changé depuis : les coordonnées actuelles des essais dans le Finder sont dans [FN-04](fn-04-document-types-and-applications.md). |

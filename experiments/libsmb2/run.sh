@@ -118,6 +118,13 @@ samba_start() {
     podman rm -f "$SAMBA_CONTAINER" >/dev/null 2>&1 || true
     podman run -d --name "$SAMBA_CONTAINER" --env-file "${BUILD}/samba/test.env" \
         -p "127.0.0.1:${SAMBA_PORT}:445" "$SAMBA_IMAGE" >/dev/null
+    # Application de l'utilisateur, hors Git, posée sur le partage « temoin »
+    # pour les essais du Finder (MAMBA_SHARE_APPLICATION= pour s'en passer).
+    local app="${MAMBA_SHARE_APPLICATION-${REPO_ROOT}/build/snow/applications/TeachText-1.2.bin}"
+    if [ -n "$app" ] && [ -f "$app" ]; then
+        sleep 1
+        python3 -I "${HERE}/samba/share-application.py" "$app" "$SAMBA_CONTAINER"
+    fi
     printf 'Samba témoin : smb://mamba@127.0.0.1:%s/temoin\n' "$SAMBA_PORT"
 }
 

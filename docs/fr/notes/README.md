@@ -63,6 +63,7 @@ Page : [Finder](../how-it-works/finder.md)
 | FN-01 | [Le volume dans le vrai Finder](fn-01-real-finder.md) | Fichier Desktop, énumération par le Finder, lecture par TeachText |
 | FN-02 | [Démontage depuis le Finder : `Eject` avant `UnmountVol`](fn-02-eject-before-unmountvol.md) | `Eject` avant `UnmountVol` |
 | FN-03 | [Performances de l'ouverture d'un dossier](fn-03-folder-opening-performance.md) | AAPL `readdirattr`, positions d'icônes |
+| FN-04 | [Types de documents et application lancée depuis le partage](fn-04-document-types-and-applications.md) | TeachText et MacPaint, Standard File, `HSetVol`, sur Plus et SE/30 |
 
 ## SM · Volume SMB
 

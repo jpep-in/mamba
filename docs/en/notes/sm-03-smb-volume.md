@@ -58,3 +58,4 @@ Second volume, served over SMB: enumeration of the root, `Open` and `Read` of `t
 | --- | --- |
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as SM-03; links and file names updated. |
+| 18 October 2026 | The share root has changed since: the current coordinates of the Finder tests are in [FN-04](fn-04-document-types-and-applications.md). |

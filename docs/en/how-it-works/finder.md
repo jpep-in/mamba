@@ -22,6 +22,7 @@ The following behaviours were observed under Snow with the System 6.0.8 Finder, 
 - **Icon positions.** Without the `fInited` bit, the Finder places the icons itself. On a locked volume, it cannot record these positions and recomputes them every time the window opens.
 - **Volume icon.** The Finder asks the drive's driver for the icon (`Control` 21 and 22); without a driver, it shows a floppy.
 - **Unmounting.** When the volume is dragged to the Trash, the Finder closes the Desktop, calls `Eject`, then `UnmountVol` only if `Eject` succeeded ([unmounting](../notes/fn-02-eject-before-unmountvol.md)).
+- **Opening and launching.** The Finder warns that each document of the volume is locked, then launches its application, whether it is on the startup disk or on the volume itself. When it launches an application of the volume, it calls `HSetVol` on that volume; when the application quits, it does not reopen the volume window, whose state it could not save ([FN-04](../notes/fn-04-document-types-and-applications.md)).
 
 ## Mamba's design
 
@@ -43,7 +44,8 @@ The following behaviours were observed under Snow with the System 6.0.8 Finder, 
 
 ## Limits
 
-- Tests in the real Finder were run under System 6.0.8 on a Plus; the System 7.0.1 Finder has only been seen displaying the RAM volume.
+- Tests in the real Finder were run under System 6.0.8 on a Plus and, for opening documents, on an SE/30; the System 7.0.1 Finder has only been seen displaying the RAM volume.
+- `HSetVol` is served by neither volume: Mamba answers `paramErr`. Launching an application of the volume succeeds despite this refusal ([FN-04](../notes/fn-04-document-types-and-applications.md)).
 - The synthesised Desktop does not contain the `BNDL`, `FREF` and icons of the applications on the share: an application on the SMB volume does not show its own icon there.
 - Comments entered in the Finder's information window cannot be saved: they live in the Desktop, here synthesised and locked.
 
@@ -53,4 +55,5 @@ The following behaviours were observed under Snow with the System 6.0.8 Finder, 
 - [FN-01 · The volume in the real Finder](../notes/fn-01-real-finder.md)
 - [FN-02 · Unmounting from the Finder: `Eject` before `UnmountVol`](../notes/fn-02-eject-before-unmountvol.md)
 - [FN-03 · Folder opening performance](../notes/fn-03-folder-opening-performance.md)
+- [FN-04 · Document types and an application launched from the share](../notes/fn-04-document-types-and-applications.md)
 - [FS-05 · Tree and names](../notes/fs-05-tree-and-names.md)

@@ -97,7 +97,7 @@ scripts/network-bench.sh
 
 ## Essais dans le vrai Finder
 
-Avec `--finder` ou `MAMBA_FINDER=1`, snow-runner pilote l'interface à des instants de temps émulé : `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SÉQUENCE`, et photographie l'écran avec `--screenshot-at MS`. TeachText 1.2 sert d'application tierce ; il est extrait dans `build/snow/applications/` depuis l'image MacPack de l'utilisateur et installé par `MAMBA_APPLICATIONS`. La commande de l'essai complet du volume SMB figure dans la note [SM-03](../notes/sm-03-smb-volume.md).
+Avec `--finder` ou `MAMBA_FINDER=1`, snow-runner pilote l'interface à des instants de temps émulé : `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SÉQUENCE`, et photographie l'écran avec `--screenshot-at MS`. TeachText 1.2 et MacPaint 1.5 servent d'applications tierces ; ils sont extraits dans `build/snow/applications/` depuis l'image MacPack de l'utilisateur et installés à la racine du disque de démarrage par `MAMBA_APPLICATIONS`. Lorsque `build/snow/applications/TeachText-1.2.bin` existe, `samba-start` copie aussi TeachText sur le partage `temoin` ([share-application.py](../../../experiments/libsmb2/samba/share-application.py)). Les commandes des essais dans le Finder et les coordonnées des icônes figurent dans la note [FN-04](../notes/fn-04-document-types-and-applications.md) ; elles dépendent du contenu du disque de démarrage et de la racine du partage.
 
 ## Lire le trace log et la mémoire
 

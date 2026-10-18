@@ -23,6 +23,25 @@ rsrc=${rsrc}000001000000011b0000001b000000320000000000000000001c0032
 rsrc=${rsrc}0000535452200000000a0080ffff0000000000000000
 setfattr -n 'user.DosStream.AFP_Resource:$DATA' -v "${rsrc}00" /srv/temoin/Avec-ressources
 
+# « Dessin » : document MacPaint (Finder Info PNTG/MPNT). En-tête de 512
+# octets nuls (version 0 : motifs par défaut), puis 720 lignes de 72 octets
+# compressées une à une par PackBits (Inside Macintosh I-470) : lignes
+# blanches, sauf un rectangle noir de 64 points sur les lignes 100 à 199.
+{
+    head -c 512 /dev/zero
+    row=0
+    while [ "$row" -lt 720 ]; do
+        if [ "$row" -ge 100 ] && [ "$row" -lt 200 ]; then
+            printf 'f900f9ffc900'           # 8 octets blancs, 8 noirs, 56 blancs
+        else
+            printf 'b900'                   # 72 octets blancs
+        fi
+        row=$((row + 1))
+    done | xxd -r -p
+} > /srv/temoin/Dessin
+pntginfo=$(printf '%s' "$afpinfo" | sed 's/5445585474747874/504e54474d504e54/')
+setfattr -n 'user.DosStream.AFP_AfpInfo:$DATA' -v "${pntginfo}00" /srv/temoin/Dessin
+
 # Partage « temoin-flux » : mêmes flux, stockés par streams_xattr seul.
 setfattr -n 'user.DosStream.AFP_AfpInfo:$DATA' -v "${afpinfo}00" /srv/temoin-flux/Avec-ressources
 setfattr -n 'user.DosStream.AFP_Resource:$DATA' -v "${rsrc}00" /srv/temoin-flux/Avec-ressources
