@@ -32,7 +32,7 @@ The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regr
 
 In order of priority, as of 18 October 2026:
 
-1. **Close M5**: serve `HSetVol`, which the Finder calls when it launches an application of the volume; explain the intermittent connection refusal observed on the Plus; try a NAS if one is available.
+1. **Close M5**: serve `HSetVol`, which the Finder calls when it launches an application of the volume; try a NAS if one is available.
 2. **Coexistence with AppleShare**: mount an AFP volume (Netatalk server) while the Mamba volume is served.
 3. **Hardware**: establish the transfer to a real Plus and SE/30, then validate M1, M3 and M5.
 
@@ -124,6 +124,7 @@ In order of priority, as of 18 October 2026:
 - [x] Several document types opened from the Finder, and TeachText launched from the share, on Plus and SE/30 (18 October 2026, [FN-04](notes/fn-04-document-types-and-applications.md)).
 - [x] Samba without AAPL (named streams only) and without named streams, with the AppleDouble fallback (18 October 2026, [MF-03](notes/mf-03-streams-without-aapl-and-appledouble.md)).
 - [x] macOS file sharing: Standard account ticked for Windows sharing, signing required, server NTLMv2 timestamp (18 October 2026, [SM-09](notes/sm-09-macos-file-sharing.md)).
+- [x] Intermittent connection refusal on the Plus explained: Snow's NAT and a local port reused by MacTCP; local port chosen by Mamba (19 October 2026, [SM-10](notes/sm-10-intermittent-connection-refusal.md)).
 - [ ] NAS.
 - [x] Names: `:`, more than 31 bytes, decomposed Unicode (NFD), characters absent from MacRoman, collisions; no file hidden (18 October 2026, [SM-08](notes/sm-08-mac-names.md)).
 - [ ] Validated on hardware.

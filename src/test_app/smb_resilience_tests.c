@@ -112,3 +112,25 @@ void test_smb_resilience(uint32_t host, uint16_t port)
     else
         check(0, "reconnect after cut", mount);
 }
+
+void test_connect_loop(uint32_t host, uint16_t port, const char *share, long count)
+{
+    const MambaSmbStats *st;
+    long i, failures = 0;
+    OSErr mount;
+
+    for (i = 1; i <= count; i++) {
+        mount = mamba_connect_share(host, port, share, "loop");
+        if (mount == noErr) {
+            unmount_volume(kSmbVRefNum);
+            st = wait_release();
+            if (st == NULL || st->reserved != 0)
+                line("loop %ld: block not given back", i);
+        } else {
+            failures++;
+            line("loop %ld: connection failed (%d)", i, mount);
+        }
+    }
+    line("loop: %ld connections, %ld failures", count, failures);
+    check(failures == 0, "connect loop: every connection accepted", (OSErr)failures);
+}

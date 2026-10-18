@@ -36,8 +36,27 @@ static void run_connect_mode(void)
         line("connect mode: no SMB server in \"Mamba Host\"");
 }
 
+/* Connect loop: the resident client connects and disconnects "Mamba Loop"
+ * times, then the Macintosh is shut down. */
+static void run_connect_loop(long count)
+{
+    uint32_t host;
+    uint16_t echo_port, smb_port;
+    char share[32];
+
+    if (!read_bench_share(share, sizeof(share)))
+        strcpy(share, kWitnessShare);
+    if (read_bench_host(&host, &echo_port, &smb_port) && smb_port != 0)
+        test_connect_loop(host, smb_port, share, count);
+    else
+        line("connect loop: no SMB server in \"Mamba Host\"");
+    report_summary("total");
+}
+
 int main(void)
 {
+    long loops;
+
     /* 48 KB stack: libsmb2 has frames above 2 KB (experiments/libsmb2
      * probe), an application has 8 KB by default. */
     SetApplLimit(*(Ptr *)kApplLimit - kExtraStack);
@@ -48,6 +67,12 @@ int main(void)
         run_connect_mode();
         line("MAMBA-END");
         return 0;                                           /* ExitToShell: back to the Finder */
+    }
+    if ((loops = connect_loop_count()) > 0) {
+        run_connect_loop(loops);
+        line("MAMBA-END");
+        ShutDwnPower();
+        return 0;
     }
     report_environment();
     report_volumes();

@@ -12,6 +12,7 @@ Page: [Overview](../how-it-works/overview.md)
 | --- | --- | --- |
 | ST-01 | [Initial study of the options](st-01-initial-study.md) | Sources, precedents, hypotheses and validation matrix, before the first code |
 | ST-02 | [Libsmb2 compilation probe](st-02-libsmb2-probe.md) | Size, dependencies and alignment of libsmb2; decision to adapt it rather than rewrite it |
+| ST-03 | [SMB gateway through vendor-specific SCSI commands](st-03-scsi-smb-gateway.md) | BlueSCSI Toolbox and DaynaPORT, wifi_da; a device carrying the SMB client, risks and decisive experiment |
 
 ## BN · Test bench and overall checks
 
@@ -81,6 +82,7 @@ Page: [SMB volume](../how-it-works/smb-volume.md)
 | SM-07 | [Server discovery through NBNS](sm-07-nbns-discovery-proposal.md) | Proposal for milestone M7 |
 | SM-08 | [Macintosh names of the server's files](sm-08-mac-names.md) | NFD, `:`, long names, characters absent from MacRoman, collisions |
 | SM-09 | [macOS file sharing](sm-09-macos-file-sharing.md) | NT hash, signing, NTLMv2 timestamp (patch 0003), permissions, SFM characters |
+| SM-10 | [Intermittent connection refusal on the Plus](sm-10-intermittent-connection-refusal.md) | Snow's NAT, local port reused by MacTCP, NTLMv2 checked on the host |
 
 ## MF · Macintosh files
 

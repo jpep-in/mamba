@@ -71,7 +71,7 @@ A transport error, or a request without a reply within its delay, declares the c
 - Mamba does not enforce message signing. Enforcing it will require calling `smb2_set_sign()`: announcing `SIGNING_REQUIRED` through `smb2_set_security_mode` does not make libsmb2 sign ([libsmb2 probe](../notes/st-02-libsmb2-probe.md)). When the server requires it, as the macOS one does, libsmb2 signs every request ([SM-09](../notes/sm-09-macos-file-sharing.md)).
 - Servers tried: Samba with `vfs_fruit`, with named streams only and without named streams, and macOS file sharing. The latter accepts NTLMv2 only for a Standard account ticked for Windows sharing ([SM-09](../notes/sm-09-macos-file-sharing.md)). A NAS remains to be tried.
 - NTLMv2 authentication takes the timestamp of the server's challenge (libsmb2 patch 0003), because a Macintosh clock holds local time or is wrong. A server that does not send that timestamp would receive the Macintosh clock's.
-- An intermittent connection refusal (`STATUS_LOGON_FAILURE`) was observed twice on the Plus with the witness Samba, never on the SE/30; its cause is not established.
+- A connection refused by MacTCP (`openFailed`) and an authentication refused by the server (`STATUS_LOGON_FAILURE`) both give `-111` (`ECONNREFUSED`); only a capture of the traffic tells them apart. The intermittent refusal observed on the Plus was a MacTCP refusal, caused by Snow's NAT, not a refused authentication ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
 - Only the combining accents that give a MacRoman letter are recomposed. For two colliding names, which one receives the suffix depends on the listing order.
 - The volume's capacity (32 MB, no free space) is fixed and does not reflect the server; a file size above 2 GB is reduced to `$7FFFFFFF`.
 - A request blocks the File Manager for its duration (see [Asynchronous calls](asynchronous-calls.md)).
@@ -88,5 +88,6 @@ A transport error, or a request without a reply within its delay, declares the c
 - [SM-07 · Server discovery through NBNS](../notes/sm-07-nbns-discovery-proposal.md)
 - [SM-08 · Macintosh names of the server's files](../notes/sm-08-mac-names.md)
 - [SM-09 · macOS file sharing](../notes/sm-09-macos-file-sharing.md)
+- [SM-10 · Intermittent connection refusal on the Plus](../notes/sm-10-intermittent-connection-refusal.md)
 - [NT-02 · libsmb2 on MacTCP: first SMB session](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)

@@ -12,6 +12,7 @@ Page : [Vue d'ensemble](../how-it-works/overview.md)
 | --- | --- | --- |
 | ST-01 | [Étude initiale des pistes](st-01-initial-study.md) | Sources, précédents, hypothèses et matrice de validation, avant le premier code |
 | ST-02 | [Sonde de compilation de libsmb2](st-02-libsmb2-probe.md) | Taille, dépendances et alignement de libsmb2 ; choix de l'adapter plutôt que de la réécrire |
+| ST-03 | [Passerelle SMB par commandes SCSI propriétaires](st-03-scsi-smb-gateway.md) | Toolbox et DaynaPORT de BlueSCSI, wifi_da ; carte qui porte le client SMB, risques et expérience décisive |
 
 ## BN · Banc d'essai et vérifications globales
 
@@ -81,6 +82,7 @@ Page : [Volume SMB](../how-it-works/smb-volume.md)
 | SM-07 | [Découverte des serveurs par NBNS](sm-07-nbns-discovery-proposal.md) | Proposition pour le jalon M7 |
 | SM-08 | [Noms Macintosh des fichiers du serveur](sm-08-mac-names.md) | NFD, `:`, noms longs, caractères absents de MacRoman, collisions |
 | SM-09 | [Partage de fichiers de macOS](sm-09-macos-file-sharing.md) | Hachage NT, signature, horodatage NTLMv2 (patch 0003), droits, caractères SFM |
+| SM-10 | [Refus de connexion intermittent sur le Plus](sm-10-intermittent-connection-refusal.md) | NAT de Snow, port local réutilisé par MacTCP, NTLMv2 vérifié sur l'hôte |
 
 ## MF · Fichiers Macintosh
 

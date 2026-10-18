@@ -64,17 +64,17 @@ Le pic du bloc de libsmb2 après la connexion atteint 72 004 octets sur 131 068.
 | Banc réseau, Samba témoin, production, Plus et SE/30 | 58 contrôles sur 58 |
 | Matrice des systèmes, volume en mémoire | 53 contrôles sur 53 dans les six cases |
 
-Le refus de connexion intermittent sur le Plus est apparu deux fois dans la journée, avant et après le patch 0003, à chaque fois après environ 1 508 ticks, et jamais sur la SE/30 ([FN-04](fn-04-document-types-and-applications.md)). Sa cause n'est pas établie.
+Le refus de connexion intermittent sur le Plus est apparu deux fois dans la journée, avant et après le patch 0003, à chaque fois après environ 1 508 ticks, et jamais sur la SE/30 ([FN-04](fn-04-document-types-and-applications.md)). Il est expliqué dans [SM-10](sm-10-intermittent-connection-refusal.md) : MacTCP réutilisait un port local que le NAT de Snow gardait encore, et la connexion TCP n'aboutissait pas ; l'authentification n'était pas en cause.
 
 ## Limites
 
 - Un seul serveur macOS, sur le Mac du banc lui-même ; un NAS reste à essayer.
 - Le compte doit être un compte Standard coché pour le partage Windows : macOS conserve alors un hachage NT du mot de passe, moins robuste que ses hachages habituels.
 - Les fichiers que le compte ne peut pas lire restent affichés ; leur ouverture échoue.
-- Le refus de connexion intermittent sur le Plus reste à expliquer.
 
 ## Révisions
 
 | Date | Révision |
 | --- | --- |
 | 18 octobre 2026 | Rédaction. |
+| 19 octobre 2026 | Refus de connexion intermittent expliqué par SM-10. |

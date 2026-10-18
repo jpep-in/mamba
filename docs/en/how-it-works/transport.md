@@ -33,7 +33,7 @@ flowchart LR
 
 | Function | Behaviour |
 | --- | --- |
-| `connect` | Starts `TCPActiveOpen` and returns `EINPROGRESS`; the result is observed by `poll`, then read with `getsockopt(SO_ERROR)` |
+| `connect` | Starts `TCPActiveOpen` from a local port chosen by Mamba and returns `EINPROGRESS`; the result is observed by `poll`, then read with `getsockopt(SO_ERROR)` |
 | `readv` | Draws from a 4 KB buffer into which a `TCPRcv` is always pending; `EAGAIN` if it is empty |
 | `writev` | Copies the data and starts a `TCPSend`; during the send, a second 8 KB buffer accumulates the following writes; `EAGAIN` only when it is full |
 | `poll` | Observes the state of the calls, never waits |
@@ -51,6 +51,8 @@ Each socket's stream buffer is 32 KB. The loop that drives libsmb2 belongs to th
 **A 32 KB stream buffer.** Under Snow, 64 KB of raw data take 1,032 ticks with an 8 KB buffer, 369 ticks with 32 KB and 306 with 64 KB, on the Plus. 32 KB gives most of the gain for half the memory ([libsmb2 on MacTCP](../notes/nt-02-libsmb2-on-mactcp.md#durations-what-snow-distorts)).
 
 **A second send buffer.** Since MacTCP completes a send only on acknowledgement, a single buffer limited the adapter to one request per round trip. The second buffer lets a batch of metadata requests go out in a single burst of about 5 KB ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
+
+**Local port chosen by Mamba.** Left to MacTCP, the local port of a connection was taken between 1024 and 2047 and sometimes came back less than a minute after the previous connection. Snow's NAT then ignores the SYN, and 4 connections out of 30 failed on the Plus. Mamba takes its ports in the dynamic range (49152 to 65535), one more for each connection; a device that keeps a closed connection for a while therefore does not mistake it for the next one ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
 
 **Declarations written for Mamba.** Apple's Universal Interfaces are not redistributable; declarations of Mamba's own, limited to what it uses and checked by testing, avoid any non-free dependency.
 

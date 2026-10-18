@@ -92,7 +92,7 @@ La racine du partage ayant changé, le banc réseau a été relancé :
 | Profil de diagnostic, Plus | 1er passage : 2 échecs, le client résident n'a pas obtenu de connexion (`err=-36`, `result=-111`) ; 2e et 3e passages : 111 contrôles sur 111, code de sortie 0 |
 | Profil de production, Plus | 58 contrôles sur 58, code de sortie 0 |
 
-Le refus de connexion du premier passage sur le Plus ne s'est pas reproduit ; son origine (relais, Samba ou client) n'a pas été établie.
+Le refus de connexion du premier passage sur le Plus venait du NAT de Snow, qui ignorait l'ouverture TCP d'un port local réutilisé par MacTCP ([SM-10](sm-10-intermittent-connection-refusal.md)).
 
 ## Limites
 
@@ -106,3 +106,4 @@ Le refus de connexion du premier passage sur le Plus ne s'est pas reproduit ; so
 | Date | Révision |
 | --- | --- |
 | 18 octobre 2026 | Rédaction. |
+| 19 octobre 2026 | Origine du refus de connexion sur le Plus, d'après SM-10. |

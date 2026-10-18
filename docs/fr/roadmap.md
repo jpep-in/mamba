@@ -32,7 +32,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 
 Par ordre de priorité, au 18 octobre 2026 :
 
-1. **Clore M5** : servir `HSetVol`, que le Finder appelle au lancement d'une application du volume ; expliquer le refus de connexion intermittent observé sur le Plus ; essayer un NAS si l'un est disponible.
+1. **Clore M5** : servir `HSetVol`, que le Finder appelle au lancement d'une application du volume  ; essayer un NAS si l'un est disponible.
 2. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi.
 3. **Matériel** : établir le transfert vers un Plus et une SE/30 réels, puis valider M1, M3 et M5.
 
@@ -124,6 +124,7 @@ Par ordre de priorité, au 18 octobre 2026 :
 - [x] Plusieurs types de documents ouverts depuis le Finder, et TeachText lancé depuis le partage, sur Plus et SE/30 (18 octobre 2026, [FN-04](notes/fn-04-document-types-and-applications.md)).
 - [x] Samba sans AAPL (flux nommés seuls) et sans flux nommés, avec le repli AppleDouble (18 octobre 2026, [MF-03](notes/mf-03-streams-without-aapl-and-appledouble.md)).
 - [x] Partage de fichiers de macOS : compte Standard coché pour le partage Windows, signature exigée, horodatage NTLMv2 du serveur (18 octobre 2026, [SM-09](notes/sm-09-macos-file-sharing.md)).
+- [x] Refus de connexion intermittent sur le Plus expliqué : NAT de Snow et port local réutilisé par MacTCP ; port local choisi par Mamba (19 octobre 2026, [SM-10](notes/sm-10-intermittent-connection-refusal.md)).
 - [ ] NAS.
 - [x] Noms : `:`, plus de 31 octets, Unicode décomposé (NFD), caractères absents de MacRoman, collisions ; aucun fichier masqué (18 octobre 2026, [SM-08](notes/sm-08-mac-names.md)).
 - [ ] Validé sur matériel.

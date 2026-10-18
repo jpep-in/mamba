@@ -10,7 +10,7 @@
 # MAMBA_SECONDS seconds (60 by default).
 # Variables: MAMBA_ROM, MAMBA_SYSTEM (original partitioned SCSI image, see
 # scripts/partition-image.py), MAMBA_APPLICATIONS, MAMBA_EXTENSIONS, MAMBA_REMOVE,
-# MAMBA_HOST, MAMBA_ACCOUNT, MAMBA_SHARE, MAMBA_CONNECT, MAMBA_DATETIME (clock of the
+# MAMBA_HOST, MAMBA_ACCOUNT, MAMBA_SHARE, MAMBA_CONNECT, MAMBA_LOOP, MAMBA_DATETIME (clock of the
 # emulated Macintosh, fixed by default), RETRO68_ROOT. SE/30: MAMBA_ROM on
 # the 97221136 ROM and the --model SE30 option.
 set -euo pipefail
@@ -92,6 +92,11 @@ fi
 if [ "${MAMBA_CONNECT:-0}" = 1 ]; then
     : > "${SNOW}/bench/mamba-connect.txt"
     hfs hcopy -t "${SNOW}/bench/mamba-connect.txt" ":System Folder:Mamba Connect" && echo "connect mode"
+fi
+# MAMBA_LOOP=N: "Mamba Loop" file, MambaTest connects and disconnects N times.
+if [ -n "${MAMBA_LOOP:-}" ]; then
+    printf '%s\n' "$MAMBA_LOOP" > "${SNOW}/bench/mamba-loop.txt"
+    hfs hcopy -t "${SNOW}/bench/mamba-loop.txt" ":System Folder:Mamba Loop" && echo "connect loop: $MAMBA_LOOP"
 fi
 # MAMBA_REMOVE: System Folder files removed from this copy, separated by ",".
 IFS=',' read -r -a remove <<< "${MAMBA_REMOVE:-}"

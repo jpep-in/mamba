@@ -57,6 +57,7 @@ scripts/snow-bench.sh
 | `MAMBA_APPLICATIONS` | Applications MacBinary copiées à la racine |
 | `MAMBA_REMOVE` | Fichiers retirés du System Folder de la copie, par exemple `AppleShare` |
 | `MAMBA_HOST`, `MAMBA_ACCOUNT`, `MAMBA_CONNECT` | Contenu des fichiers « Mamba Host », « Mamba Account » et « Mamba Connect » |
+| `MAMBA_LOOP` | Nombre N laissé dans le fichier « Mamba Loop » : MambaTest connecte le client résident, démonte le volume et attend la libération du bloc, N fois, puis éteint le Macintosh |
 | `MAMBA_SECONDS` | Durée maximale de l'essai |
 
 L'argument `--finder` garde le vrai Finder ; l'essai dure alors `MAMBA_SECONDS` secondes.
@@ -123,6 +124,7 @@ LC_ALL=C python3 -I scripts/trace-log.py build/snow/bench/run/memoire-deref-0003
 - **hfsutils** garde son volume courant dans `$HOME/.hcwd` : les scripts lancent `hmount` avec `HOME` pointé vers un dossier de `build/`. `hls` rend 0 même pour un chemin absent.
 - **Cargo.lock de snow-runner** : il reprend celui de Snow v1.5.0 ; sans lui, la résolution échoue sur des versions retirées de crates.io.
 - **Réseau sous Snow.** AppleTalk ne se charge pas sur LocalTalk : la PRAM doit désigner EtherTalk (`$E0`–`$E3` = `00 00 00 0A`), et `--pram` la conserve. MacTCP traite `127.0.0.1` comme son propre bouclage : viser l'adresse réelle de l'hôte, avec la passerelle `10.0.0.1`.
+- **NAT de Snow et ports réutilisés.** Le NAT garde une connexion TCP fermée 45 secondes, en temps de l'hôte, et ignore pendant ce délai un SYN qui reprend les mêmes adresses et ports ; MacTCP échoue alors en `openFailed`, que MambaTest affiche `-111`. Un code `-111` se vérifie donc par une capture (`--pcap`), lue par [pcap-smb-check.py](../../../scripts/pcap-smb-check.py), avant d'être attribué au serveur ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
 - **Durées.** Le NAT de Snow retarde chaque acquittement d'environ 200 ms, et l'émulation tourne environ neuf fois plus vite que le matériel : les durées ne valent que pour comparer deux essais.
 - **SE/30.** Une lecture à une adresse non initialisée passe sur le Plus, qui replie les adresses sur 24 bits, mais provoque un bus error sur la SE/30. Les instants de snow-runner sont en millisecondes émulées, converties selon le modèle.
 - **Mini vMac** n'émule pas, d'après ses sources, les erreurs d'adresse du 68000 : les défauts d'alignement ne s'y voient pas.

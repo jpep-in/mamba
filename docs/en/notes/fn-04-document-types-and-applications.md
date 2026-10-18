@@ -92,7 +92,7 @@ Since the share root changed, the network bench was run again:
 | Diagnostic profile, Plus | 1st pass: 2 failures, the resident client got no connection (`err=-36`, `result=-111`); 2nd and 3rd passes: 111 checks out of 111, exit code 0 |
 | Production profile, Plus | 58 checks out of 58, exit code 0 |
 
-The connection refusal of the first pass on the Plus did not happen again; its origin (relay, Samba or client) was not established.
+The connection refusal of the first pass on the Plus came from Snow's NAT, which ignored the TCP open of a local port reused by MacTCP ([SM-10](sm-10-intermittent-connection-refusal.md)).
 
 ## Limits
 
@@ -106,3 +106,4 @@ The connection refusal of the first pass on the Plus did not happen again; its o
 | Date | Revision |
 | --- | --- |
 | 18 October 2026 | Written. |
+| 19 October 2026 | Origin of the connection refusal on the Plus, from SM-10. |

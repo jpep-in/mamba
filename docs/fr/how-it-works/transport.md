@@ -33,7 +33,7 @@ flowchart LR
 
 | Fonction | Comportement |
 | --- | --- |
-| `connect` | Lance `TCPActiveOpen` et rend `EINPROGRESS` ; le résultat est constaté par `poll`, puis lu par `getsockopt(SO_ERROR)` |
+| `connect` | Lance `TCPActiveOpen` depuis un port local choisi par Mamba et rend `EINPROGRESS` ; le résultat est constaté par `poll`, puis lu par `getsockopt(SO_ERROR)` |
 | `readv` | Puise dans un tampon de 4 Ko où un `TCPRcv` est toujours en cours ; `EAGAIN` s'il est vide |
 | `writev` | Copie les données et lance un `TCPSend` ; pendant l'envoi, un second tampon de 8 Ko accumule les écritures suivantes ; `EAGAIN` seulement quand il est plein |
 | `poll` | Constate l'état des appels, sans jamais attendre |
@@ -51,6 +51,8 @@ Le tampon de flux de chaque socket mesure 32 Ko. La boucle qui fait progresser l
 **Tampon de flux de 32 Ko.** Sous Snow, 64 Ko bruts passent en 1 032 ticks avec un tampon de 8 Ko, en 369 ticks avec 32 Ko et en 306 avec 64 Ko, sur le Plus. 32 Ko donne l'essentiel du gain pour la moitié de la mémoire ([libsmb2 sur MacTCP](../notes/nt-02-libsmb2-on-mactcp.md#durées--ce-que-snow-fausse)).
 
 **Second tampon d'envoi.** Comme MacTCP ne termine un envoi qu'à l'acquittement, un seul tampon limitait l'adaptateur à une requête par aller-retour. Le second tampon permet d'envoyer un lot de requêtes de métadonnées en une seule rafale d'environ 5 Ko ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
+
+**Port local choisi par Mamba.** Laissé à MacTCP, le port local d'une connexion était pris entre 1024 et 2047 et revenait parfois moins d'une minute après la connexion précédente. Le NAT de Snow ignore alors le SYN, et 4 connexions sur 30 échouaient sur le Plus. Mamba prend ses ports dans la plage dynamique (49152 à 65535), un de plus à chaque connexion ; un équipement qui garde une connexion fermée quelque temps ne la confond donc pas avec la suivante ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
 
 **Déclarations écrites pour Mamba.** Les Universal Interfaces d'Apple ne sont pas redistribuables ; des déclarations propres, limitées à ce que Mamba emploie et vérifiées par l'essai, évitent toute dépendance non libre.
 

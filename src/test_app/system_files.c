@@ -97,3 +97,16 @@ int connect_mode_requested(void)
     FSClose(ref);
     return 1;
 }
+
+long connect_loop_count(void)
+{
+    char text[16];
+    long count = 0;
+    char *p;
+
+    if (!read_system_text("\pMamba Loop", text, sizeof(text)))
+        return 0;
+    for (p = text; *p >= '0' && *p <= '9' && count < 10000; p++)
+        count = count * 10 + (*p - '0');
+    return count;
+}

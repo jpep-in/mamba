@@ -64,17 +64,17 @@ The libsmb2 block peak after the connection reaches 72,004 bytes out of 131,068.
 | Network bench, witness Samba, production, Plus and SE/30 | 58 checks out of 58 |
 | System matrix, RAM volume | 53 checks out of 53 in all six cells |
 
-The intermittent connection refusal on the Plus appeared twice during the day, before and after patch 0003, each time after about 1,508 ticks, and never on the SE/30 ([FN-04](fn-04-document-types-and-applications.md)). Its cause is not established.
+The intermittent connection refusal on the Plus appeared twice during the day, before and after patch 0003, each time after about 1,508 ticks, and never on the SE/30 ([FN-04](fn-04-document-types-and-applications.md)). It is explained in [SM-10](sm-10-intermittent-connection-refusal.md): MacTCP reused a local port that Snow's NAT still held, and the TCP connection did not come up; authentication was not involved.
 
 ## Limits
 
 - A single macOS server, on the bench's Mac itself; a NAS remains to be tried.
 - The account must be a Standard account ticked for Windows sharing: macOS then keeps an NT hash of the password, weaker than its usual hashes.
 - Files the account cannot read stay displayed; opening them fails.
-- The intermittent connection refusal on the Plus remains to be explained.
 
 ## Revisions
 
 | Date | Revision |
 | --- | --- |
 | 18 October 2026 | Written. |
+| 19 October 2026 | Intermittent connection refusal explained by SM-10. |
