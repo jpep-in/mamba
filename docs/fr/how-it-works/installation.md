@@ -29,7 +29,7 @@ Le point d'entrée de l'extension est `_start`, dans [installation.c](../../../s
 
 Le volume SMB n'est pas monté au démarrage : MacTCP n'est pas forcément prêt, et la connexion exige un compte. Elle est demandée plus tard par une application, par un `Control` du driver.
 
-La ressource `sysz` de [mamba_init.r](../../../src/extension/mamba_init.r) couvre le code, les données, le BSS et les réservations : 512 Ko pour le profil de diagnostic, 360 Ko pour le profil de production.
+La ressource `sysz` de [mamba_init.r](../../../src/extension/mamba_init.r) couvre le code, les données, le BSS et les réservations ; sa valeur pour chaque profil et sa répartition figurent dans la page [Mémoire](memory.md).
 
 ### Désinstallation
 
@@ -39,7 +39,7 @@ Un hook ne connaît que son prédécesseur ; aucun mécanisme du système ne ret
 
 ## Choix
 
-**`sysz` plutôt qu'une réservation en haut de mémoire.** La ressource `sysz` est le mécanisme documenté par le chargeur d'extensions et ne demande aucune manipulation de `BufPtr`. Elle place le bloc de libsmb2 dans le system heap, où il peut être rendu après une déconnexion. Mesure du coût : environ 346 Ko pris aux applications pour le profil de production sur un Plus de 4 Mo ([MM-03](../notes/mm-03-production-profile.md)). À réexaminer si la fragmentation du system heap empêchait de réserver de nouveau le bloc après une déconnexion.
+**`sysz` plutôt qu'une réservation en haut de mémoire.** La ressource `sysz` est le mécanisme documenté par le chargeur d'extensions et ne demande aucune manipulation de `BufPtr`. Elle place le bloc de libsmb2 dans le system heap, où il peut être rendu après une déconnexion. Son coût pour les applications est mesuré dans la page [Mémoire](memory.md) ([MM-03](../notes/mm-03-production-profile.md)). À réexaminer si la fragmentation du system heap empêchait de réserver de nouveau le bloc après une déconnexion.
 
 **Réservation hors du hook.** Le hook ne doit jamais appeler le Memory Manager : une application peut passer au File Manager un handle déréférencé comme tampon, qu'un déplacement de mémoire invaliderait. Le bloc de libsmb2 et la pile privée sont donc réservés au démarrage, puis de nouveau à chaque connexion, toujours en contexte application. La place qu'ils libèrent après une déconnexion reste disponible dans le system heap pour la connexion suivante ([MM-02](../notes/mm-02-memory-on-4mb-plus.md)).
 

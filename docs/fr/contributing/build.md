@@ -65,7 +65,7 @@ libsmb2 est le sous-module `external/libsmb2`, épinglé sur la révision `4cce7
 | Patch | Effet |
 | --- | --- |
 | `0001-portable-endian-big-endian.patch` | Ajoute la branche gros-boutiste de `portable-endian.h` |
-| `0002-max-vectors-configurable.patch` | Rend `SMB2_MAX_VECTORS` réglable ; CMake le fixe à 32 au lieu de 256 |
+| `0002-max-vectors-configurable.patch` | Rend `SMB2_MAX_VECTORS` réglable ; sa valeur est fixée dans `CMakeLists.txt`, pour la raison donnée dans [Fichiers Macintosh](../how-it-works/macintosh-files.md) |
 
 La famille `printf` de libsmb2 est redirigée vers les versions entières de newlib, ce qui évite d'embarquer environ 26 Ko de code flottant.
 

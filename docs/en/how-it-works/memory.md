@@ -24,16 +24,17 @@ Mamba's resident code lives in the system heap of a Macintosh that often has onl
 
 **Release.** Unmounting empties the block; the block and the stack are then given back to the system heap by the driver's `accRun`, in application context (see [`.Mamba` driver](driver.md)). A new connection reserves them again, before opening the session.
 
-**Breakdown, production profile.** The 360 KB `sysz` resource covers:
+**Breakdown.** Each profile's `sysz` resource covers:
 
-| Item | Size |
-| --- | ---: |
-| Code and data | 172 KB |
-| BSS, including the 512-node table | 48 KB |
-| libsmb2 block | 112 KB |
-| Private stack | 12 KB |
-
-The diagnostic profile adds the RAM volume and a 400-entry trace log, for a 512 KB `sysz` resource.
+| Item | Production (`Mamba`) | Diagnostic (`MambaTrace`) |
+| --- | ---: | ---: |
+| Code and data | 172 KB | 188 KB |
+| BSS, including the node table and the trace log | 48 KB | 69 KB |
+| Trace log | 32 entries | 400 entries |
+| RAM volume allocation blocks | — | 64 KB |
+| libsmb2 block | 112 KB | 128 KB |
+| Private stack | 12 KB | 32 KB |
+| `sysz` resource | 360 KB | 512 KB |
 
 ## Choices
 

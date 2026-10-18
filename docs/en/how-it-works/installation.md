@@ -29,7 +29,7 @@ The extension's entry point is `_start`, in [installation.c](../../../src/extens
 
 The SMB volume is not mounted at startup: MacTCP is not necessarily ready, and connecting requires an account. The connection is requested later by an application, through a `Control` call to the driver.
 
-The `sysz` resource of [mamba_init.r](../../../src/extension/mamba_init.r) covers the code, data, BSS and reservations: 512 KB for the diagnostic profile, 360 KB for the production profile.
+The `sysz` resource of [mamba_init.r](../../../src/extension/mamba_init.r) covers the code, data, BSS and reservations; its value for each profile and its breakdown are given in the [Memory](memory.md) page.
 
 ### Uninstall
 
@@ -39,7 +39,7 @@ A hook knows only its predecessor; no system mechanism removes a hook from the m
 
 ## Choices
 
-**`sysz` rather than a reservation at the top of memory.** The `sysz` resource is the mechanism documented by the extension loader and requires no manipulation of `BufPtr`. It places the libsmb2 block in the system heap, where it can be given back after a disconnection. Cost measured: about 346 KB taken from applications for the production profile on a 4 MB Plus ([MM-03](../notes/mm-03-production-profile.md)). To be reconsidered if fragmentation of the system heap prevented reserving the block again after a disconnection.
+**`sysz` rather than a reservation at the top of memory.** The `sysz` resource is the mechanism documented by the extension loader and requires no manipulation of `BufPtr`. It places the libsmb2 block in the system heap, where it can be given back after a disconnection. Its cost for applications is measured in the [Memory](memory.md) page ([MM-03](../notes/mm-03-production-profile.md)). To be reconsidered if fragmentation of the system heap prevented reserving the block again after a disconnection.
 
 **Reservation outside the hook.** The hook must never call the Memory Manager: an application may pass a dereferenced handle to the File Manager as a buffer, which a memory move would invalidate. The libsmb2 block and the private stack are therefore reserved at startup, then again at each connection, always in application context. The space they free after a disconnection remains available in the system heap for the next connection ([MM-02](../notes/mm-02-memory-on-4mb-plus.md)).
 

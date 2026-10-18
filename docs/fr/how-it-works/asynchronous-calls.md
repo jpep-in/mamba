@@ -53,7 +53,7 @@ Un seul appel est différé à la fois ; un autre appel asynchrone reçu pendant
 
 ### Le volume SMB
 
-Le volume SMB sert aujourd'hui toutes les requêtes, synchrones et asynchrones, pendant l'appel du hook. Le hook fait progresser libsmb2 et MacTCP jusqu'à la réponse, avec un délai borné de 15 secondes ; les completion routines de MacTCP continuent de s'exécuter au niveau d'interruption pendant cette boucle, qui ne fait que constater leur état. Pendant ce temps, les requêtes destinées aux autres volumes attendent, comme pour tout volume lent.
+Le volume SMB sert aujourd'hui toutes les requêtes, synchrones et asynchrones, pendant l'appel du hook. Le hook fait progresser libsmb2 et MacTCP jusqu'à la réponse, avec un délai borné (voir [Volume SMB](smb-volume.md)) ; les completion routines de MacTCP continuent de s'exécuter au niveau d'interruption pendant cette boucle, qui ne fait que constater leur état. Pendant ce temps, les requêtes destinées aux autres volumes attendent, comme pour tout volume lent.
 
 ## Choix
 
@@ -66,7 +66,7 @@ Le volume SMB sert aujourd'hui toutes les requêtes, synchrones et asynchrones, 
 ## Limites
 
 - Seuls `Read` et `Write` du volume en mémoire sont différés, avec des données déjà copiées : c'est un banc du mécanisme.
-- Les requêtes du volume SMB bloquent le File Manager pendant leur durée, jusqu'à 15 secondes en cas de perte de connexion.
+- Les requêtes du volume SMB bloquent le File Manager pendant leur durée, jusqu'à l'expiration de ce délai en cas de perte de connexion.
 - Aucune annulation n'est prévue.
 - Le passage par la FSQueue n'est éprouvé que par simulation de `FSBusy` ; sur le banc, le driver SCSI synchrone ne permet pas de le garantir sous charge réelle.
 

@@ -104,4 +104,4 @@ Page: [Memory](../how-it-works/memory.md)
 | --- | --- | --- |
 | MM-01 | [Libsmb2 block](mm-01-libsmb2-block.md) | Allocator on a fixed block |
 | MM-02 | [Memory on a 4 MB Plus](mm-02-memory-on-4mb-plus.md) | Cost of Mamba for applications |
-| MM-03 | [Production profile](mm-03-production-profile.md) | Extension reduced to a 360 KB `sysz` |
+| MM-03 | [Production profile](mm-03-production-profile.md) | Production profile: RAM volume removed, stack and block sized from measurements |

@@ -32,6 +32,8 @@ A significant test is recorded with the exact command, its exit code, the revisi
 | Progress | The [roadmap](../roadmap.md): a box is ticked only with a link to its evidence |
 | Workstation prerequisites | [Building](build.md) and [test bench](test-bench.md) |
 
+A measured figure appears only in its note and in the "how it works" page that uses it, its owning page; other pages describe it qualitatively and link to that page, so that a new measurement is reported in one place only.
+
 Every page is modified in French and in English in the same change; the `docs/fr/` and `docs/en/` trees keep the same paths.
 
 ## Conventions

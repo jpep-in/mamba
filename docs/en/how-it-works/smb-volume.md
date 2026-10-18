@@ -55,7 +55,7 @@ A transport error, or a request without a reply within its delay, declares the c
 
 **A bounded table with eviction.** A fixed table, reserved at startup, bounds the catalog's memory whatever the size of the share; eviction allows walking folders larger than the table. Test: 609 entries for 512 nodes, an open file stays readable and the numbers stay stable ([SM-05](../notes/sm-05-node-eviction.md)). To be reconsidered if folders of more than 512 files must be displayed in full.
 
-**Chunked listing.** `smb2_opendir` asks for 64 KB replies and keeps the whole folder in memory: a 110 KB peak for 200 entries. Chunked listing brings the peak down to 73 KB and lets the node table bound the size of a folder ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
+**Chunked listing.** `smb2_opendir` asks for 64 KB replies and keeps the whole folder in memory: listing a folder of 200 entries occupied nearly all of the libsmb2 block. Chunked listing markedly reduces this peak, whose measurement is given in the [Memory](memory.md) page, and lets the node table bound the size of a folder ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
 
 **AAPL `readdirattr`.** Without this extension, the Finder opening a folder costs two requests per file. With it, the number of requests of a test series goes from 40 to 18 and opening a folder of 200 files no longer causes any traffic ([FN-03](../notes/fn-03-folder-opening-performance.md)).
 

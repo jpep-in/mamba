@@ -53,7 +53,7 @@ Only one call is deferred at a time; another asynchronous call received during t
 
 ### The SMB volume
 
-The SMB volume currently serves every request, synchronous or asynchronous, during the hook call. The hook drives libsmb2 and MacTCP until the reply arrives, with a delay bounded to 15 seconds; MacTCP's completion routines keep running at interrupt level during this loop, which merely observes their state. Meanwhile, requests for other volumes wait, as with any slow volume.
+The SMB volume currently serves every request, synchronous or asynchronous, during the hook call. The hook drives libsmb2 and MacTCP until the reply arrives, with a bounded delay (see [SMB volume](smb-volume.md)); MacTCP's completion routines keep running at interrupt level during this loop, which merely observes their state. Meanwhile, requests for other volumes wait, as with any slow volume.
 
 ## Choices
 
@@ -66,7 +66,7 @@ The SMB volume currently serves every request, synchronous or asynchronous, duri
 ## Limits
 
 - Only `Read` and `Write` on the RAM volume are deferred, with data already copied: this is a bench for the mechanism.
-- SMB volume requests block the File Manager for their duration, up to 15 seconds when the connection is lost.
+- SMB volume requests block the File Manager for their duration, until this delay expires when the connection is lost.
 - No cancellation is provided.
 - Going through the FSQueue is tested only by simulating `FSBusy`; on the bench, the synchronous SCSI driver does not allow it to be guaranteed under real load.
 

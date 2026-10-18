@@ -119,7 +119,7 @@ In order of priority, as of 18 October 2026:
 - [x] Finder Info and resource forks read from `AFP_AfpInfo` and `AFP_Resource` (Samba `vfs_fruit`), resource read by the Resource Manager (MF-01).
 - [x] Node eviction, stable IDs, open file kept (SM-05).
 - [x] Network loss (cut and silence), disconnection and block release on unmount (SM-06).
-- [x] Memory measured on a 4 MB Plus; production profile with a 360 KB `sysz` (MM-02, MM-03).
+- [x] Memory measured on a 4 MB Plus; lighter production profile (MM-02, MM-03).
 - [x] Document on the share opened by TeachText from the real Finder, on the Plus (18 October 2026, [reorganisation](notes/bn-03-english-reorganisation.md)).
 - [ ] Several document types opened from the Finder, on Plus and SE/30.
 - [ ] Servers other than Samba: macOS share, Samba without AAPL, NAS; AppleDouble fallback.

@@ -12,7 +12,7 @@ Mamba is under development. The results below were obtained **in emulation** (Sn
 
 - A Samba share mounts as a **read-only volume**. The Finder opens its folders, and TeachText reads a document from it.
 - Finder Info (type, creator) and resource forks are read from the server, as macOS stores them on Samba (`vfs_fruit`).
-- Network loss, unmounting and memory release are handled. On a 4 MB Plus, the production extension reduces the memory available to applications by about 346 KB.
+- Network loss, unmounting and memory release are handled. The memory cost for applications is measured and described in the [Memory](docs/en/how-it-works/memory.md) page.
 - There is no Chooser module yet: the connection is made by the test application.
 
 Milestones and evidence: [roadmap](docs/en/roadmap.md).

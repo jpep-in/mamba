@@ -17,7 +17,7 @@ This guide describes how to install Mamba on a classic Macintosh, connect to a s
 
 MacTCP must be configured in its control panel: IP address, mask and gateway. The server must be reachable by its IPv4 address; Mamba does not resolve names.
 
-On a 4 MB Plus, the extension reduces the memory available to applications by about 346 KB.
+At startup the extension reserves part of the memory, taken from that of applications; the [Memory](how-it-works/memory.md) page gives its measurement on a 4 MB Plus.
 
 ## Installation
 
@@ -66,7 +66,7 @@ To connect again, launch MambaTest in connect mode again.
 | --- | --- | --- |
 | No volume appears after launching MambaTest | Server unreachable, wrong port, account refused, MacTCP misconfigured | Check the address and port in "Mamba Host", the account in "Mamba Account", the gateway in the MacTCP control panel |
 | I/O error when opening a file, while the volume is still shown | Connection lost (server stopped, cable unplugged) | Drag the volume to the Trash, then connect again |
-| A wait of about fifteen seconds, then an error | The server no longer answers; Mamba waits 15 seconds before declaring the connection lost | Same remedy |
+| A wait of several seconds, then an error | The server no longer answers; Mamba waits for its reply during a bounded delay before declaring the connection lost | Same remedy |
 | Connection refused for lack of memory | The system heap no longer has room to reserve the SMB client's memory | Restart |
 
 ## Current limits

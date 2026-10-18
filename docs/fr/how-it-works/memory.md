@@ -24,16 +24,17 @@ Le code résident de Mamba vit dans le system heap d'un Macintosh qui n'a souven
 
 **Libération.** Le démontage vide le bloc ; le bloc et la pile sont ensuite rendus au system heap par l'`accRun` du driver, en contexte application (voir [Driver `.Mamba`](driver.md)). Une nouvelle connexion les réserve de nouveau, avant d'ouvrir la session.
 
-**Répartition, profil de production.** La ressource `sysz` de 360 Ko couvre :
+**Répartition.** La ressource `sysz` de chaque profil couvre :
 
-| Élément | Taille |
-| --- | ---: |
-| Code et données | 172 Ko |
-| BSS, dont la table de 512 nœuds | 48 Ko |
-| Bloc de libsmb2 | 112 Ko |
-| Pile privée | 12 Ko |
-
-Le profil de diagnostic y ajoute le volume en mémoire et un trace log de 400 entrées, pour une ressource `sysz` de 512 Ko.
+| Élément | Production (`Mamba`) | Diagnostic (`MambaTrace`) |
+| --- | ---: | ---: |
+| Code et données | 172 Ko | 188 Ko |
+| BSS, dont la table des nœuds et le trace log | 48 Ko | 69 Ko |
+| Trace log | 32 entrées | 400 entrées |
+| Allocation blocks du volume en mémoire | — | 64 Ko |
+| Bloc de libsmb2 | 112 Ko | 128 Ko |
+| Pile privée | 12 Ko | 32 Ko |
+| Ressource `sysz` | 360 Ko | 512 Ko |
 
 ## Choix
 

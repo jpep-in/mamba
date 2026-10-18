@@ -32,6 +32,8 @@ Un essai significatif est consigné avec la commande exacte, son code de sortie,
 | Avancement | La [roadmap](../roadmap.md) : une case n'est cochée qu'avec un lien vers sa preuve |
 | Prérequis du poste | [Construction](build.md) et [banc d'essai](test-bench.md) |
 
+Un chiffre mesuré n'apparaît que dans sa note et dans la page de fonctionnement qui l'emploie, sa page propriétaire ; les autres pages en parlent qualitativement et y renvoient, de sorte qu'une nouvelle mesure ne se reporte qu'à un endroit.
+
 Toute page est modifiée en français et en anglais dans le même changement ; les arborescences `docs/fr/` et `docs/en/` gardent les mêmes chemins.
 
 ## Conventions

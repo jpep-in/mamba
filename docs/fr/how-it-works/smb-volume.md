@@ -55,7 +55,7 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 
 **Table bornée avec éviction.** Une table fixe, réservée au démarrage, borne la mémoire du catalogue quelle que soit la taille du partage ; l'éviction permet de parcourir des dossiers plus grands qu'elle. Essai : 609 entrées pour 512 nœuds, un fichier ouvert reste lisible et les numéros restent stables ([SM-05](../notes/sm-05-node-eviction.md)). À réexaminer si des dossiers de plus de 512 fichiers doivent être affichés en entier.
 
-**Listage par morceaux.** `smb2_opendir` demande des réponses de 64 Ko et garde tout le dossier en mémoire : 110 Ko de pic pour 200 entrées. Le listage par morceaux ramène le pic à 73 Ko et laisse la table des nœuds borner la taille d'un dossier ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
+**Listage par morceaux.** `smb2_opendir` demande des réponses de 64 Ko et garde tout le dossier en mémoire : le listage d'un dossier de 200 entrées occupait la quasi-totalité du bloc de libsmb2. Le listage par morceaux réduit nettement ce pic, dont la mesure figure dans la page [Mémoire](memory.md), et laisse la table des nœuds borner la taille d'un dossier ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
 
 **AAPL `readdirattr`.** Sans cette extension, le Finder qui ouvre un dossier coûte deux requêtes par fichier. Avec elle, le nombre de requêtes d'une série d'essais passe de 40 à 18 et l'ouverture d'un dossier de 200 fichiers ne provoque plus aucun trafic ([FN-03](../notes/fn-03-folder-opening-performance.md)).
 

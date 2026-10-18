@@ -59,7 +59,7 @@ sequenceDiagram
     FM->>Hook: CmdDone calls ToExtFS, D0 = extFSErr
     Hook->>Smb: ReqstVol designates the SMB VCB
     Smb->>Net: READ request, on the private stack
-    Net-->>Smb: reply (wait bounded to 15 s)
+    Net-->>Smb: reply (bounded wait)
     Smb-->>Hook: result
     Hook-->>FM: D0 = noErr
     FM-->>App: ioResult = noErr, data copied
@@ -69,10 +69,12 @@ sequenceDiagram
 
 The same sources produce two extensions:
 
-| Profile | File | Content | `sysz` |
-| --- | --- | --- | --- |
-| Diagnostic | `MambaTrace.bin` | SMB volume, RAM volume, 400-entry trace log, 32 KB private stack, 128 KB libsmb2 block | 512 KB |
-| Production | `Mamba.bin` | SMB volume, 32-entry trace log, 12 KB private stack, 112 KB libsmb2 block | 360 KB |
+| Profile | File | Content |
+| --- | --- | --- |
+| Diagnostic | `MambaTrace.bin` | SMB volume, RAM volume, extended trace log, large private stack and libsmb2 block |
+| Production | `Mamba.bin` | SMB volume, reduced trace log, private stack and libsmb2 block sized from measurements |
+
+The sizes of each profile are given in the [Memory](memory.md) page.
 
 The diagnostic profile's RAM volume serves as a test bench for the File Manager contract, independently of the network. The MambaTest application (`src/test_app/`) exercises both profiles under emulation.
 
@@ -84,7 +86,7 @@ The diagnostic profile's RAM volume serves as a test bench for the File Manager 
 
 **A resident client, served in the hook.** With no background task, libsmb2 lives in the extension and progresses during the File Manager call. Decision and options: [where to run the SMB client](../notes/sm-01-smb-client-placement.md).
 
-**Two profiles.** The RAM volume and a large trace log cost applications about 150 KB of memory; they stay out of the production profile. Measurement: [production profile](../notes/mm-03-production-profile.md).
+**Two profiles.** The RAM volume and a large trace log cost applications a notable share of their memory; they stay out of the production profile. Measurement: [Memory](memory.md) page and [production profile](../notes/mm-03-production-profile.md) note.
 
 ## Limits
 

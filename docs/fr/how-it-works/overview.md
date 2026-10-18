@@ -59,7 +59,7 @@ sequenceDiagram
     FM->>Hook: CmdDone appelle ToExtFS, D0 = extFSErr
     Hook->>Smb: ReqstVol désigne le VCB SMB
     Smb->>Net: requête READ, sur la pile privée
-    Net-->>Smb: réponse (attente bornée à 15 s)
+    Net-->>Smb: réponse (attente bornée)
     Smb-->>Hook: résultat
     Hook-->>FM: D0 = noErr
     FM-->>App: ioResult = noErr, données copiées
@@ -69,10 +69,12 @@ sequenceDiagram
 
 Les mêmes sources produisent deux extensions :
 
-| Profil | Fichier | Contenu | `sysz` |
-| --- | --- | --- | --- |
-| Diagnostic | `MambaTrace.bin` | Volume SMB, volume en mémoire, trace log de 400 entrées, pile privée de 32 Ko, bloc de libsmb2 de 128 Ko | 512 Ko |
-| Production | `Mamba.bin` | Volume SMB, trace log de 32 entrées, pile privée de 12 Ko, bloc de libsmb2 de 112 Ko | 360 Ko |
+| Profil | Fichier | Contenu |
+| --- | --- | --- |
+| Diagnostic | `MambaTrace.bin` | Volume SMB, volume en mémoire, trace log étendu, pile privée et bloc de libsmb2 larges |
+| Production | `Mamba.bin` | Volume SMB, trace log réduit, pile privée et bloc de libsmb2 ajustés aux mesures |
+
+Les tailles de chaque profil figurent dans la page [Mémoire](memory.md).
 
 Le volume en mémoire du profil de diagnostic sert de banc d'essai du contrat du File Manager, indépendamment du réseau. L'application MambaTest (`src/test_app/`) exerce les deux profils sous émulation.
 
@@ -84,7 +86,7 @@ Le volume en mémoire du profil de diagnostic sert de banc d'essai du contrat du
 
 **Client résident, servi dans le hook.** Faute de tâche de fond, libsmb2 vit dans l'extension et progresse pendant l'appel du File Manager. Décision et options : [où faire tourner le client SMB](../notes/sm-01-smb-client-placement.md).
 
-**Deux profils.** Le volume en mémoire et un grand trace log coûtent environ 150 Ko de mémoire aux applications ; ils restent hors du profil de production. Mesure : [profil de production](../notes/mm-03-production-profile.md).
+**Deux profils.** Le volume en mémoire et un grand trace log coûtent aux applications une part notable de leur mémoire ; ils restent hors du profil de production. Mesure : page [Mémoire](memory.md) et note [profil de production](../notes/mm-03-production-profile.md).
 
 ## Limites
 
