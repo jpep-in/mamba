@@ -8,11 +8,9 @@ It is written in French and in English. The `docs/fr/` and `docs/en/` trees are 
 
 Progress, milestone by milestone, is tracked separately in the [roadmap](roadmap.md).
 
-> **Reorganisation in progress.** This index, the roadmap, the dated notes and the "how it works" pages have been written. Pages marked *coming* do not exist yet; their content is in the dated notes and in the working documents listed at the end of this page.
+## [User guide](user-guide.md)
 
-## Use *(coming)*
-
-Installing the extension, connecting to a share, behaviour of the volume in the Finder, known limits and troubleshooting. Mamba has no user interface yet: the connection is made by the MambaTest test application.
+Requirements, installing the extension, connecting to a share, behaviour of the volume in the Finder, known limits and troubleshooting. Mamba has no user interface yet: the connection is made by the MambaTest test application.
 
 ## How Mamba works
 
@@ -31,9 +29,13 @@ Each page covers one component of Mamba. It first presents the Macintosh mechani
 | [Transport](how-it-works/transport.md) | Asynchronous TCP stream, sockets for libsmb2 | MacTCP: `.IPP` driver, streams, parameter blocks |
 | [Memory](how-it-works/memory.md) | libsmb2 block, private stack, release | Nonrelocatable blocks, application stack, temporary memory |
 
-## Contributing *(coming)*
+## Contributing
 
-Building (Retro68 toolchain, targets, libsmb2 submodule and patches), test bench under Snow (snow-runner, network bench, system matrix), host tests, code and documentation conventions.
+| Page | Content |
+| --- | --- |
+| [Contributor guide](contributing/guide.md) | Priorities, establishing a result, where information goes, conventions |
+| [Building](contributing/build.md) | Retro68 toolchain, configuration, targets, libsmb2 and its patches, host tests |
+| [Test bench](contributing/test-bench.md) | Snow and snow-runner, images, bench scripts, network bench, reading the trace log, pitfalls |
 
 ## [Dated notes](notes/README.md)
 
@@ -55,12 +57,13 @@ Working rules, for contributors and agents, are gathered in [AGENTS.md](../../AG
 
 The certainty of a result is always stated with one of the following terms: **found in the sources**, **proposed**, **built**, **run in emulation**, **validated on hardware**.
 
-## Working documents being migrated
+## Other documents
 
-These documents remain the reference until they are distributed into the new organisation. They are in French.
+These documents are in French.
 
-| Document | Content | Destination |
-| --- | --- | --- |
-| [REPRISE.md](../REPRISE.md) | State, test loop, workstation prerequisites, pitfalls | Contributing, limits of the "how it works" pages |
-| [Reference manuals](../references/manuals/README.md) | Index of Apple manuals | References of the "how it works" pages |
-| [Initial brief](../../Mamba_Codex_Brief.md) | Original request | Kept as is |
+| Document | Content |
+| --- | --- |
+| [Reference manuals](../references/manuals/README.md) | Index of the Apple manuals used, useful pages and version limits |
+| [snow-runner](../../tools/snow-runner/README.md) | Options of Snow's windowless runner |
+| [libsmb2 measurements](../../experiments/libsmb2/README.md) | Compilation probe and host sessions |
+| [Initial brief](../../Mamba_Codex_Brief.md) | Original request, kept as is |

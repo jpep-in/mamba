@@ -1,0 +1,78 @@
+# Guide d'utilisation
+
+[English](../en/user-guide.md)
+
+Ce guide décrit l'installation de Mamba sur un Macintosh classique, la connexion à un partage et l'utilisation du volume dans le Finder. Mamba est en développement : la connexion passe encore par l'application de test MambaTest, et le volume est en lecture seule. Le guide décrit l'état actuel, sans anticiper les fonctions à venir ; celles-ci sont suivies dans la [roadmap](roadmap.md).
+
+> Tous les essais ont été menés en émulation, sous Snow. Aucun n'a encore été mené sur un Macintosh réel.
+
+## Configuration requise
+
+| Élément | Configuration essayée |
+| --- | --- |
+| Macintosh | Macintosh Plus ou SE/30, 4 Mo de mémoire |
+| Système | System 6.0.8 |
+| Réseau | MacTCP 2.0.6, carte Ethernet SCSI DaynaPORT avec le driver SCSI/Link 1.2.2, AppleTalk sur EtherTalk |
+| Serveur | Samba 4.19 avec le module `vfs_fruit`, dialecte SMB 2.1, authentification NTLM, signature non exigée |
+
+MacTCP doit être configuré dans son tableau de bord : adresse IP, masque et passerelle. Le serveur doit être joignable par son adresse IPv4 ; Mamba ne résout pas les noms.
+
+Sur un Plus de 4 Mo, l'extension réduit d'environ 346 Ko la mémoire disponible pour les applications.
+
+## Installation
+
+1. Décoder le fichier `Mamba.bin` (MacBinary) produit par la construction, de sorte à obtenir l'extension « Mamba », de type `INIT`.
+2. Placer l'extension dans le System Folder.
+3. Redémarrer.
+
+L'extension ne montre rien au démarrage : aucun volume n'apparaît avant la connexion. Le profil de diagnostic, `MambaTrace.bin`, monte en plus un volume « Mamba » en mémoire ; il est destiné aux essais.
+
+Pour désinstaller Mamba, retirer l'extension du System Folder et redémarrer.
+
+## Connexion à un partage
+
+Mamba ne dispose pas encore de module Chooser. La connexion est faite par l'application MambaTest, en mode connexion, à partir de trois fichiers texte placés dans le System Folder :
+
+| Fichier | Contenu |
+| --- | --- |
+| « Mamba Host » | Une ligne : adresse IPv4 du serveur, un port non utilisé ici, puis le port SMB. Exemple : `192.168.1.10 7777 445` |
+| « Mamba Account » | Deux lignes : nom d'utilisateur, puis mot de passe |
+| « Mamba Connect » | Fichier vide ; sa présence fait de MambaTest un simple outil de connexion |
+
+Un double-clic sur MambaTest connecte l'extension au partage nommé `temoin` du serveur, monte le volume, puis rend la main au Finder ; l'icône du volume apparaît sur le bureau.
+
+> Le fichier « Mamba Account » contient le mot de passe en clair. Ce mode est réservé aux essais, avec un compte sans valeur. L'extension efface le mot de passe de sa mémoire dès la connexion établie.
+
+## Utilisation dans le Finder
+
+Le volume porte le nom du partage et une icône de disque réseau. Il est verrouillé : la fenêtre affiche un cadenas, et aucun fichier ne peut être créé, modifié ou supprimé.
+
+- **Ouverture des documents.** Un double-clic ouvre un document avec son application. Le type et le creator viennent du serveur lorsqu'il les conserve ; sinon, Mamba les déduit de l'extension du nom (`.txt` → TeachText, `.sit` → StuffIt…). Une application prévient en général que le document est verrouillé, puis l'ouvre en lecture seule.
+- **Resource forks.** Les applications et documents Macintosh copiés sur le partage depuis un Mac moderne conservent leur resource fork, si le serveur la garde.
+- **Noms.** Un fichier dont le nom dépasse 31 octets, contient `:` ou comporte des caractères absents de MacRoman n'apparaît pas dans le volume.
+- **Fichiers texte.** Mamba ne convertit pas les fins de ligne. Un fichier texte venu d'un système moderne s'affiche sur une seule ligne dans TeachText, qui se limite par ailleurs à 32 Ko de texte.
+- **Grands dossiers.** Un dossier de plusieurs centaines de fichiers s'ouvre normalement ; Mamba relit au besoin ceux qu'il a oubliés pour faire de la place.
+- **Capacité affichée.** La taille et la place libre du volume n'indiquent pas la capacité du serveur.
+
+## Déconnexion
+
+Glisser l'icône du volume vers la corbeille. Le volume disparaît du bureau, la session est fermée et la mémoire réservée au client SMB est rendue au system heap. Le démontage est refusé tant qu'un fichier du volume est ouvert.
+
+Pour se reconnecter, lancer de nouveau MambaTest en mode connexion.
+
+## Problèmes
+
+| Symptôme | Cause probable | Remède |
+| --- | --- | --- |
+| Aucun volume n'apparaît après le lancement de MambaTest | Serveur injoignable, mauvais port, compte refusé, MacTCP mal configuré | Vérifier l'adresse et le port dans « Mamba Host », le compte dans « Mamba Account », la passerelle dans le tableau de bord MacTCP |
+| Erreur d'entrée-sortie à l'ouverture d'un fichier, alors que le volume reste affiché | Connexion perdue (serveur arrêté, câble débranché) | Glisser le volume vers la corbeille, puis se reconnecter |
+| Attente d'une quinzaine de secondes, puis erreur | Le serveur ne répond plus ; Mamba attend 15 secondes avant de déclarer la connexion perdue | Même remède |
+| Connexion refusée faute de mémoire | Le system heap n'a plus la place de réserver la mémoire du client SMB | Redémarrer |
+
+## Limites actuelles
+
+- Lecture seule.
+- Un seul partage, nommé `temoin`, et une connexion par l'application de test.
+- Seul un serveur Samba a été essayé.
+- Aucune reconnexion automatique après une perte du réseau.
+- Pendant une requête au serveur, l'application qui l'a émise attend la réponse et ne réagit plus ; les autres volumes attendent également.

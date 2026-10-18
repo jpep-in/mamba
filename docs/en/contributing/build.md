@@ -1,0 +1,88 @@
+# Building
+
+[Français](../../fr/contributing/build.md)
+
+This page describes the tools needed, the project configuration, the targets produced and the host tests.
+
+## Tools
+
+| Item | Version used |
+| --- | --- |
+| [Retro68](https://github.com/autc04/Retro68) toolchain | GCC 12.2.0, checkout `83b9c8d2c5`, with the hfsutils (`hmount`, `hcopy`, `hls`…) in `toolchain/bin` |
+| CMake and Ninja | CMake 4.3.3, Ninja 1.13.1 |
+| Host compiler, for the tests | Apple clang 17.0.0 |
+
+The toolchain does not provide `MacTCP.h`; Mamba declares what it uses of MacTCP itself (see [Transport](../how-it-works/transport.md)).
+
+## Configuration
+
+The shared `retro68` preset of `CMakePresets.json` sets the generator and the build directory. The toolchain path is specific to the workstation: it goes into an untracked `CMakeUserPresets.json`, which inherits from the shared preset.
+
+```json
+{
+  "version": 3,
+  "configurePresets": [{
+    "name": "retro68-local",
+    "inherits": "retro68",
+    "cacheVariables": {
+      "CMAKE_TOOLCHAIN_FILE": "/path/to/Retro68-build/toolchain/m68k-apple-macos/cmake/retro68.toolchain.cmake"
+    }
+  }]
+}
+```
+
+```bash
+git submodule update --init
+```
+
+```bash
+cmake --preset retro68-local
+```
+
+```bash
+cmake --build build/retro68
+```
+
+## Targets
+
+| Target | Product | Content |
+| --- | --- | --- |
+| `Mamba` | `build/retro68/Mamba.bin` | Extension, production profile (`MAMBA_PRODUCTION`) |
+| `MambaTrace` | `build/retro68/MambaTrace.bin` | Extension, diagnostic profile: RAM volume, large trace log |
+| `MambaTest` | `build/retro68/MambaTest.bin`, `.dsk` | The bench's diagnostic application |
+| `smb2mac` | static library | libsmb2 compiled for the 68000 |
+
+The `.bin` files are in MacBinary format: they keep both forks, the type and the creator. The extensions are flat code resources (`--mac-flat`) turned into an `INIT` by Rez; the file [mamba_init.r](../../../src/extension/mamba_init.r) adds the profile's `sysz` resource. The sources of `src/extension/` and `src/test_app/` are found by pattern: an added file requires running the CMake configuration again.
+
+## libsmb2
+
+libsmb2 is the `external/libsmb2` submodule, pinned to revision `4cce769`. Its sources are not modified:
+
+- `src/smb2port/config.h` replaces the `config.h` usually produced by libsmb2's configuration;
+- `src/smb2port/socket_shim.h`, force-included, renames the socket functions to Mamba's implementation;
+- the patches in `patches/libsmb2/` are applied by CMake to copies of the headers concerned, placed in the build directory ahead of the submodule's.
+
+| Patch | Effect |
+| --- | --- |
+| `0001-portable-endian-big-endian.patch` | Adds the big-endian branch of `portable-endian.h` |
+| `0002-max-vectors-configurable.patch` | Makes `SMB2_MAX_VECTORS` configurable; CMake sets it to 32 instead of 256 |
+
+libsmb2's `printf` family is redirected to newlib's integer versions, which avoids pulling in about 26 KB of floating-point code.
+
+## Host tests
+
+The pure parts of the code, without the Toolbox, are tested on the host, under AddressSanitizer and UndefinedBehaviorSanitizer:
+
+```bash
+tests/host/run.sh
+```
+
+| Test | Code tested |
+| --- | --- |
+| `test_block_allocator.c` | Allocator of the libsmb2 block: alignment, coalescing, clean failure, a thousand random operations |
+| `test_file_types.c` | Extension → type and creator table |
+
+## Pitfalls
+
+- Retro68's link map is translated according to the locale: set `LC_ALL=C` before analysing it.
+- A GCC 12 warning about accesses to low-memory system globals is neutralised by `--param=min-pagesize=0`; do not remove this option.

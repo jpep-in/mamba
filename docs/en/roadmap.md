@@ -28,6 +28,19 @@ The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regr
 | M7 | Chooser and discovery | not started |
 | M8 | Performance, compatibility and installation | not started; first memory measurements done |
 
+## Next steps
+
+In order of priority, as of 18 October 2026:
+
+1. **Close M5**: try a second server (Samba without the AAPL extension, a macOS share), then implement the AppleDouble fallback; handle names that contain `:`, exceed 31 bytes or are decomposed (NFD).
+2. **Coexistence with AppleShare**: mount an AFP volume (Netatalk server) while the Mamba volume is served.
+3. **Hardware**: establish the transfer to a real Plus and SE/30, then validate M1, M3 and M5.
+
+## Pending decisions
+
+- Publish the `etat-initial` working branch and merge it into `main`.
+- Set the resident memory budget targeted on the Mac Plus, and the place of Windows among the targeted servers.
+
 ## M0 — Infrastructure and feasibility
 
 - [x] Read the brief and adapt the Shufflepuck rules in [AGENTS.md](../../AGENTS.md).
@@ -38,7 +51,7 @@ The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regr
 - [x] Toolbox diagnostic application built and run under System 6, report on the modem port, no hook (16 October 2026, [M0 findings](notes/2026-10-16-snow-bench-and-diagnostic.md)).
 - [ ] Minimal window: deliberately set aside, the serial report is enough for the bench. Reopen if a user interface is needed before M7.
 - [x] Build application, resources and disk; run on Plus and SE/30 (16 October 2026, [other systems and SE/30](notes/2026-10-16-other-systems-and-se30.md)).
-- [ ] Document the bench: ROM and system owned locally, emulated model, RAM, emulator version, transfer to hardware. Pieces are scattered in [REPRISE](../REPRISE.md) and [snow-runner](../../tools/snow-runner/README.md); contributor page to write, transfer to hardware not established.
+- [ ] Document the bench: ROM and system owned locally, emulated model, RAM, emulator version, transfer to hardware. ROMs, systems, emulated models, memory and emulator version are described in the [test bench](contributing/test-bench.md) (18 October 2026); the transfer to hardware is not established.
 - [x] Sourced System 6 external file system note: ABI, mounting, chaining ([note](notes/2026-10-16-toextfs-observation.md), 16 October 2026).
 
 **Acceptance:** reproducible build with commands and outputs kept, diagnostic started under System 6.0.8, deployment method described, mounting hypothesis precise enough to code M1.

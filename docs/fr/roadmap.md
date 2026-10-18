@@ -28,6 +28,19 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 | M7 | Chooser et découverte | non commencé |
 | M8 | Performances, compatibilité et installation | non commencé ; premières mesures mémoire faites |
 
+## Prochaines étapes
+
+Par ordre de priorité, au 18 octobre 2026 :
+
+1. **Clore M5** : essayer un second serveur (Samba sans l'extension AAPL, partage macOS), puis implémenter le repli AppleDouble ; traiter les noms qui contiennent `:`, dépassent 31 octets ou sont décomposés (NFD).
+2. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi.
+3. **Matériel** : établir le transfert vers un Plus et une SE/30 réels, puis valider M1, M3 et M5.
+
+## Décisions en attente
+
+- Publier la branche de travail `etat-initial` et l'intégrer à `main`.
+- Fixer le budget de mémoire résidente visé sur le Mac Plus, et la place de Windows parmi les serveurs visés.
+
 ## M0 — Infrastructure et faisabilité
 
 - [x] Lire le brief et adapter les consignes Shufflepuck dans [AGENTS.md](../../AGENTS.md).
@@ -38,7 +51,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 - [x] Application de diagnostic Toolbox compilée et lancée sous System 6, rapport sur le port modem, aucun hook (16 octobre 2026, [constats M0](notes/2026-10-16-snow-bench-and-diagnostic.md)).
 - [ ] Fenêtre minimale : écart assumé, le rapport série suffit au banc. À rouvrir si une interface devient nécessaire avant M7.
 - [x] Produire application, ressources et disque ; lancer sous Plus et SE/30 (16 octobre 2026, [autres systèmes et SE/30](notes/2026-10-16-other-systems-and-se30.md)).
-- [ ] Documenter le banc : ROM et système détenus localement, modèle émulé, RAM, version d'émulateur, transfert vers le matériel. Éléments épars dans [REPRISE](../REPRISE.md) et [snow-runner](../../tools/snow-runner/README.md) ; page de contribution à écrire, transfert vers le matériel non établi.
+- [ ] Documenter le banc : ROM et système détenus localement, modèle émulé, RAM, version d'émulateur, transfert vers le matériel. ROM, systèmes, modèles émulés, mémoire et version d'émulateur sont décrits dans le [banc d'essai](contributing/test-bench.md) (18 octobre 2026) ; le transfert vers le matériel n'est pas établi.
 - [x] Note d'interface externe System 6 sourcée : ABI, montage, chaînage ([note](notes/2026-10-16-toextfs-observation.md), 16 octobre 2026).
 
 **Acceptation :** build reproductible avec commandes et sorties conservées, diagnostic démarré sous System 6.0.8, méthode de déploiement décrite, hypothèse de montage assez précise pour coder M1.

@@ -8,11 +8,9 @@ Elle est rédigée en français et en anglais. Les arborescences `docs/fr/` et `
 
 L'avancement du projet, jalon par jalon, est suivi séparément dans la [roadmap](roadmap.md).
 
-> **Réorganisation en cours.** Cet index, la roadmap, les notes datées et les pages de fonctionnement sont rédigés. Les pages signalées *à venir* n'existent pas encore ; leur contenu figure dans les notes datées et dans les documents de travail recensés en fin de page.
+## [Guide d'utilisation](user-guide.md)
 
-## Utilisation *(à venir)*
-
-Installation de l'extension, connexion à un partage, comportement du volume dans le Finder, limites connues et diagnostic des pannes. Mamba ne dispose pas encore d'interface d'utilisateur : la connexion est établie par l'application de test MambaTest.
+Configuration requise, installation de l'extension, connexion à un partage, comportement du volume dans le Finder, limites connues et diagnostic des pannes. Mamba ne dispose pas encore d'interface d'utilisateur : la connexion est établie par l'application de test MambaTest.
 
 ## Fonctionnement de Mamba
 
@@ -31,9 +29,13 @@ Chaque page traite un composant de Mamba. Elle présente d'abord les mécanismes
 | [Transport](how-it-works/transport.md) | Flux TCP asynchrone, sockets pour libsmb2 | MacTCP : driver `.IPP`, flux, parameter blocks |
 | [Mémoire](how-it-works/memory.md) | Bloc de libsmb2, pile privée, libération | Blocs non relogeables, pile d'une application, mémoire temporaire |
 
-## Contribution *(à venir)*
+## Contribution
 
-Construction (toolchain Retro68, cibles, sous-module libsmb2 et patches), banc d'essai sous Snow (snow-runner, banc réseau, matrice des systèmes), tests sur l'hôte, conventions de code et de documentation.
+| Page | Contenu |
+| --- | --- |
+| [Guide du contributeur](contributing/guide.md) | Priorités, établissement d'un résultat, emplacement des informations, conventions |
+| [Construction](contributing/build.md) | Toolchain Retro68, configuration, cibles, libsmb2 et ses patches, tests sur l'hôte |
+| [Banc d'essai](contributing/test-bench.md) | Snow et snow-runner, images, scripts du banc, banc réseau, lecture du trace log, pièges |
 
 ## [Notes datées](notes/README.md)
 
@@ -55,12 +57,11 @@ Les règles de travail, destinées aux contributeurs et aux agents, sont rassemb
 
 Le degré de certitude d'un résultat est toujours précisé par l'un des termes suivants : **constaté dans les sources**, **proposé**, **compilé**, **exécuté en émulation**, **validé sur matériel**.
 
-## Documents de travail en cours de migration
+## Autres documents
 
-Ces documents restent la référence jusqu'à leur répartition dans la nouvelle organisation.
-
-| Document | Contenu | Destination |
-| --- | --- | --- |
-| [REPRISE.md](../REPRISE.md) | État, boucle de test, prérequis du poste, pièges | Contribution, limites des pages de fonctionnement |
-| [Manuels de référence](../references/manuals/README.md) | Index des manuels Apple | Références des pages de fonctionnement |
-| [Brief initial](../../Mamba_Codex_Brief.md) | Demande d'origine | Conservé tel quel |
+| Document | Contenu |
+| --- | --- |
+| [Manuels de référence](../references/manuals/README.md) | Index des manuels Apple employés, pages utiles et limites de version |
+| [snow-runner](../../tools/snow-runner/README.md) | Options de l'exécutant sans fenêtre de Snow |
+| [Mesures de libsmb2](../../experiments/libsmb2/README.md) | Sonde de compilation et sessions sur l'hôte |
+| [Brief initial](../../Mamba_Codex_Brief.md) | Demande d'origine, conservée telle quelle |

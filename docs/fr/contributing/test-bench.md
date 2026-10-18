@@ -1,0 +1,126 @@
+# Banc d'essai
+
+[English](../../en/contributing/test-bench.md)
+
+Mamba s'essaie dans l'émulateur Snow, piloté sans fenêtre, sur un Macintosh Plus ou une SE/30 émulés au niveau matériel. Cette page décrit les éléments du banc, les scripts qui l'automatisent, la lecture des résultats et les pièges connus. Le banc ne remplace pas les mesures sur matériel, qui restent à faire.
+
+## Éléments
+
+| Élément | Emplacement et version | Rôle |
+| --- | --- | --- |
+| Snow | v1.5.0, cœur `snow_core` | Émulation du Plus, du SE et de la SE/30, avec les erreurs d'adresse du 68000, une carte DaynaPORT en NAT et l'historique des traps |
+| snow-runner | [tools/snow-runner](../../../tools/snow-runner/README.md), binaire dans `build/snow-runner/release/` | Exécutant sans fenêtre : disques, réseau, clics, captures, vidages mémoire |
+| Rust | 1.95.0, dans `~/.cargo` | Construction de snow-runner ; préfixer `PATH="$HOME/.cargo/bin:$PATH"` |
+| ROM | `~/Documents/MacEmulator/ROMs/Old_World_Mac_Roms/` | Plus v3 `4D1F8172`, SE/30 `97221136` (avec la ROM vidéo `se30-video.rom`) |
+| Image System 6.0.8 | `/Applications/Mini vMac/boot608.hda` | Image de référence, jamais attachée directement |
+| Images 6.0.7 et 7.0.1 | `build/snow/systemes/` | Volumes d'[Infinite Mac](https://github.com/mihaip/infinite-mac), enveloppés dans une carte de partitions |
+| Image réseau | `build/snow/reseau/system608-reseau.hda`, PRAM `pram-reseau.bin` | System 6.0.8 avec DaynaPORT SCSI/Link 1.2.2, AppleTalk et MacTCP 2.0.6 configuré |
+| Podman | 5.4.1 | Conteneur du Samba témoin |
+
+Les ROM, les images système, MacTCP et le driver DaynaPORT sont fournis par l'utilisateur et restent hors Git. La préparation de l'image réseau est décrite dans la note [MacTCP sous Snow](../notes/2026-10-17-mactcp-under-snow.md).
+
+## Reconstruire ce qui est hors Git
+
+`build/` et `reference/` sont ignorés par Git et se reconstruisent ainsi :
+
+```bash
+git submodule update --init
+```
+
+```bash
+cd tools/snow-runner && PATH="$HOME/.cargo/bin:$PATH" cargo build --release
+```
+
+```bash
+python3 -I scripts/partition-image.py "/Applications/Mini vMac/boot608.hda" "build/snow/systemes/System 6.0.7 HD.dsk" build/snow/systemes/system6.0.7.hda
+```
+
+```bash
+scripts/fetch-reference.sh libsmb2
+```
+
+L'image de base du banc, `build/snow/base/system608-mamba.img`, est `boot608.hda` sans l'extension Responder, qui bloque le démarrage sur une demande de nom ; `snow-bench.sh` la dérive au premier usage.
+
+## Essai simple
+
+```bash
+scripts/snow-bench.sh
+```
+
+[snow-bench.sh](../../../scripts/snow-bench.sh) reconstruit MambaTest, copie l'image de base, installe MambaTest à la place du Finder, démarre le Macintosh émulé sans fenêtre et affiche ce que MambaTest écrit sur le port modem, jusqu'au marqueur `MAMBA-END`. Les options supplémentaires passent à snow-runner.
+
+| Variable | Effet |
+| --- | --- |
+| `MAMBA_ROM` | ROM employée ; Plus v3 par défaut |
+| `MAMBA_SYSTEM` | Image système de départ |
+| `MAMBA_EXTENSIONS` | Extensions MacBinary copiées dans le System Folder, séparées par des virgules |
+| `MAMBA_APPLICATIONS` | Applications MacBinary copiées à la racine |
+| `MAMBA_REMOVE` | Fichiers retirés du System Folder de la copie, par exemple `AppleShare` |
+| `MAMBA_HOST`, `MAMBA_ACCOUNT`, `MAMBA_CONNECT` | Contenu des fichiers « Mamba Host », « Mamba Account » et « Mamba Connect » |
+| `MAMBA_SECONDS` | Durée maximale de l'essai |
+
+L'argument `--finder` garde le vrai Finder ; l'essai dure alors `MAMBA_SECONDS` secondes.
+
+## Rapport de MambaTest
+
+MambaTest écrit son rapport sur le port modem, entre `MAMBA-BEGIN` et `MAMBA-END` : l'environnement (machine, mémoire, volumes, drives, drivers), une ligne `PASS` ou `FAIL` par contrôle, puis `summary RAM volume: …` et `summary total: …`, et enfin le trace log de MambaTrace. Les groupes d'essais sont énumérés dans [tests.h](../../../src/test_app/tests.h). Les essais réseau passent avant ceux du volume en mémoire, qui se terminent par la désinstallation de l'extension.
+
+## Matrice des systèmes
+
+```bash
+scripts/snow-matrix.sh
+```
+
+[snow-matrix.sh](../../../scripts/snow-matrix.sh) joue MambaTest sur Plus et SE/30, sous 6.0.8, 6.0.7 et 7.0.1, AppleShare présent, et affiche le résumé de chaque case ; les rapports complets restent dans `build/snow/matrix/`. Elle n'exerce pas le réseau.
+
+## Banc réseau
+
+```bash
+scripts/network-bench.sh
+```
+
+[network-bench.sh](../../../scripts/network-bench.sh) prépare l'environnement réseau, lance MambaTest sur l'image réseau, puis arrête tout ce qu'il a démarré :
+
+- les serveurs d'essai de [test-servers.py](../../../scripts/test-servers.py), un comportement par port : écho, écho fragmenté, serveur muet, fermeture, refus, envoi en masse ;
+- le Samba témoin, dans un conteneur Podman (`experiments/libsmb2/run.sh samba-start`), publié sur `127.0.0.1:1445`, avec un compte de test créé dans `build/libsmb2/samba/test.env`, jamais versionné ;
+- le relais [tcp-relay.py](../../../scripts/tcp-relay.py), qui rend ce Samba joignable depuis le Macintosh émulé. Son port de contrôle simule une perte réseau : « c » coupe les connexions, « m » les rend muettes.
+
+| Variable | Effet |
+| --- | --- |
+| `MAMBA_MACHINE` | `Plus` par défaut, ou `SE30` |
+| `MAMBA_INIT` | Extension installée : `build/retro68/MambaTrace.bin` par défaut, `build/retro68/Mamba.bin` pour le profil de production |
+| `MAMBA_FINDER` | `1` : vrai Finder, MambaTest à la racine en mode connexion |
+| `MAMBA_HOST_IP` | Adresse de l'hôte vue par le NAT de Snow, si la détection automatique échoue |
+| `MAMBA_NO_SAMBA` | `1` : sans Samba |
+
+> Le relais rend le Samba témoin joignable depuis le réseau local. Il n'est actif que pendant l'essai ; ne pas le laisser tourner.
+
+## Essais dans le vrai Finder
+
+Avec `--finder` ou `MAMBA_FINDER=1`, snow-runner pilote l'interface à des instants de temps émulé : `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SÉQUENCE`, et photographie l'écran avec `--screenshot-at MS`. TeachText 1.2 sert d'application tierce ; il est extrait dans `build/snow/applications/` depuis l'image MacPack de l'utilisateur et installé par `MAMBA_APPLICATIONS`. La commande de l'essai complet du volume SMB figure dans la note [E3](../notes/2026-10-17-e3-smb-volume.md).
+
+## Lire le trace log et la mémoire
+
+Le trace log de MambaTrace garde les appels reçus par le hook. Il se vide en fin d'essai et se décode ainsi :
+
+```bash
+scripts/snow-bench.sh --finder --dump-deref 3F2,-4,41D0
+```
+
+```bash
+LC_ALL=C python3 -I scripts/trace-log.py build/snow/bench/run/memoire-deref-0003F2.bin
+```
+
+[ram-volume-forks.py](../../../scripts/ram-volume-forks.py) reconstruit les forks du volume en mémoire à partir de vidages `--dump`, dont les adresses figurent dans l'en-tête du trace log. [list-resources.py](../../../scripts/list-resources.py) liste les ressources d'un fichier MacBinary.
+
+## Pièges
+
+- **Images disque.** Snow écrit dans les images SCSI par `mmap` : snow-runner n'attache que des copies. Ne jamais modifier une image ouverte par un émulateur.
+- **hfsutils** garde son volume courant dans `$HOME/.hcwd` : les scripts lancent `hmount` avec `HOME` pointé vers un dossier de `build/`. `hls` rend 0 même pour un chemin absent.
+- **Cargo.lock de snow-runner** : il reprend celui de Snow v1.5.0 ; sans lui, la résolution échoue sur des versions retirées de crates.io.
+- **Réseau sous Snow.** AppleTalk ne se charge pas sur LocalTalk : la PRAM doit désigner EtherTalk (`$E0`–`$E3` = `00 00 00 0A`), et `--pram` la conserve. MacTCP traite `127.0.0.1` comme son propre bouclage : viser l'adresse réelle de l'hôte, avec la passerelle `10.0.0.1`.
+- **Durées.** Le NAT de Snow retarde chaque acquittement d'environ 200 ms, et l'émulation tourne environ neuf fois plus vite que le matériel : les durées ne valent que pour comparer deux essais.
+- **SE/30.** Une lecture à une adresse non initialisée passe sur le Plus, qui replie les adresses sur 24 bits, mais provoque un bus error sur la SE/30. Les instants de snow-runner sont en millisecondes émulées, converties selon le modèle.
+- **Mini vMac** n'émule pas, d'après ses sources, les erreurs d'adresse du 68000 : les défauts d'alignement ne s'y voient pas.
+- **Avertissements de Snow.** Une instruction illégale en ROM (`$00400594`) et un registre du SCC non implémenté sont signalés au démarrage, sans effet constaté.
+- **Coordonnées.** Les positions des clics dépendent du contenu du partage ; un élément ajouté au Samba témoin peut décaler les icônes visées.

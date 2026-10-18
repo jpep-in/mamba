@@ -169,7 +169,7 @@ For each result: date, commit and diff if any, exact command, build options, pro
 
 ## Planned sequence of work
 
-The current state and the detailed next step are kept up to date in [REPRISE.md](../../REPRISE.md); progress by milestone in the [roadmap](../roadmap.md). The sequence below is the one of 16 October 2026, kept for the record.
+The current state and the detailed next step are kept up to date in REPRISE.md (since distributed into the [roadmap](../roadmap.md) and the contributing pages); progress by milestone in the [roadmap](../roadmap.md). The sequence below is the one of 16 October 2026, kept for the record.
 
 1. Create the diagnostic skeleton and its presets, without installing a hook.
 2. Run configuration, compilation and verification of the products; record any real toolchain blockers.

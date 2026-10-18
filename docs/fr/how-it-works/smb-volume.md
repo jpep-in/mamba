@@ -66,6 +66,7 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 ## Limites
 
 - Lecture seule : toute modification rend `wPrErr`.
+- La signature des messages n'est pas imposée. Pour l'imposer, il faudra appeler `smb2_set_sign()` : annoncer `SIGNING_REQUIRED` par `smb2_set_security_mode` ne fait pas signer ([sonde de libsmb2](../notes/2026-10-16-libsmb2-probe.md)).
 - Seul Samba avec `vfs_fruit` a été essayé ; un partage macOS, un serveur sans AAPL et un NAS restent à essayer.
 - Les noms décomposés (NFD) ne sont pas recomposés ; les noms de plus de 31 octets et ceux qui contiennent `:` sont masqués plutôt qu'adaptés.
 - La capacité du volume (32 Mo, aucune place libre) est fixe et ne reflète pas le serveur ; une taille de fichier supérieure à 2 Go est ramenée à `$7FFFFFFF`.

@@ -169,7 +169,7 @@ Pour chaque résultat : date, commit et diff éventuel, commande exacte, options
 
 ## Séquence de travail prévue
 
-L'état courant et l'étape suivante détaillée sont tenus à jour dans [REPRISE.md](../../REPRISE.md) ; l'avancement par jalon, dans la [roadmap](../roadmap.md). La séquence ci-dessous est celle du 16 octobre 2026, conservée pour l'historique.
+L'état courant et l'étape suivante détaillée sont tenus à jour dans REPRISE.md (depuis réparti dans la [roadmap](../roadmap.md) et les pages de contribution) ; l'avancement par jalon, dans la [roadmap](../roadmap.md). La séquence ci-dessous est celle du 16 octobre 2026, conservée pour l'historique.
 
 1. Créer le squelette de diagnostic et ses presets, sans installer de hook.
 2. Exécuter configuration, compilation et vérification des produits ; noter les éventuels blocages de toolchain réels.

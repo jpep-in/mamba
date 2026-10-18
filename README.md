@@ -66,7 +66,7 @@ cmake --build build/retro68
 
 This produces `build/retro68/Mamba.bin` (the extension, production profile) and `MambaTrace.bin` (diagnostic profile, with a RAM volume and a large trace log). It also produces `MambaTest.bin`, the test application. The `.bin` files are MacBinary. Copy the extension into the System Folder and restart.
 
-To run the tests under emulation, see the [test bench](docs/en/README.md) (ROMs and System images are not provided).
+To run the tests under emulation, see the [test bench](docs/en/contributing/test-bench.md) (ROMs and System images are not provided). Installing and using the extension are described in the [user guide](docs/en/user-guide.md).
 
 ## Documentation
 

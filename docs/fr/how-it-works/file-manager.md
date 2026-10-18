@@ -52,7 +52,7 @@ flowchart TD
 
 **Working directories.** `OpenWD` crée ou réutilise un WDCB par l'appel `SetupWDCB` (selector `$0D` de `_HFSDispatch`), ajouté en 1985 pour les systèmes de fichiers externes ; cet appel ne passe pas par la FSQueue et peut donc être fait depuis le hook. `CloseWD` efface le WDCB reçu dans D1. `GetVolInfo` sur un working directory rend la valence du dossier, que le File Manager ne calcule pas pour un volume externe.
 
-**Contrôles à la charge du volume.** Pour un volume externe, le File Manager ne vérifie ni les droits d'écriture du FCB, ni le verrouillage du volume : il transmet la requête avant ces tests ([écriture](../notes/2026-10-16-writing-on-ram-volume.md)). Mamba rend lui-même `wrPermErr`, `wPrErr` ou `vLckdErr`. Le volume SMB, en lecture seule, rend `wPrErr` à toute opération de modification.
+**Contrôles à la charge du volume.** Pour un volume externe, le File Manager ne vérifie ni les droits d'écriture du FCB, ni le verrouillage du volume : il transmet la requête avant ces tests ([écriture](../notes/2026-10-16-writing-on-ram-volume.md)). Mamba rend lui-même `wrPermErr`, `wPrErr` ou `vLckdErr`. Il écrit aussi 0 dans `ioACUser`, l'octet des privilèges AppleShare que rend `GetCatInfo` : laissé tel quel, l'octet de l'appelant a grisé le bouton Save de Standard File. Le volume SMB, en lecture seule, rend `wPrErr` à toute opération de modification.
 
 **Appels servis par le File Manager seul.** Certaines requêtes n'atteignent jamais le hook : `GetVInfo` est servi depuis le VCB, et un démontage refusé pour fichier ouvert est décidé par le File Manager. Les champs du VCB font donc partie de l'interface ([observation](../notes/2026-10-16-toextfs-observation.md)).
 
