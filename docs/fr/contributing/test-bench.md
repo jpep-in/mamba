@@ -82,7 +82,7 @@ scripts/network-bench.sh
 [network-bench.sh](../../../scripts/network-bench.sh) prépare l'environnement réseau, lance MambaTest sur l'image réseau, puis arrête tout ce qu'il a démarré :
 
 - les serveurs d'essai de [test-servers.py](../../../scripts/test-servers.py), un comportement par port : écho, écho fragmenté, serveur muet, fermeture, refus, envoi en masse ;
-- le Samba témoin, dans un conteneur Podman (`experiments/libsmb2/run.sh samba-start`), publié sur `127.0.0.1:1445`, avec un compte de test créé dans `build/libsmb2/samba/test.env`, jamais versionné ;
+- le Samba témoin, dans un conteneur Podman (`experiments/libsmb2/run.sh samba-start`), publié sur `127.0.0.1:1445`, avec un compte de test créé dans `build/libsmb2/samba/test.env`, jamais versionné. Il porte trois partages : `temoin` (`vfs_fruit` et AAPL), `temoin-flux` (flux nommés sans AAPL) et `temoin-ad` (sans flux nommés, fichiers AppleDouble) ;
 - le relais [tcp-relay.py](../../../scripts/tcp-relay.py), qui rend ce Samba joignable depuis le Macintosh émulé. Son port de contrôle simule une perte réseau : « c » coupe les connexions, « m » les rend muettes.
 
 | Variable | Effet |

@@ -87,6 +87,7 @@ Page: [Macintosh files](../how-it-works/macintosh-files.md)
 | --- | --- | --- |
 | MF-01 | [Subfolders and Macintosh metadata](mf-01-subfolders-and-metadata.md) | WDCBs, Finder Info and resource forks read from Samba |
 | MF-02 | [Extension table](mf-02-extension-table.md) | Type and creator from the extension, Basilisk II's rule |
+| MF-03 | [Streams without AAPL and the AppleDouble fallback](mf-03-streams-without-aapl-and-appledouble.md) | Shares with named streams without AAPL and without named streams; `._name` files |
 
 ## NT · Transport
 

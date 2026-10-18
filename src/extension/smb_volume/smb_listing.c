@@ -47,6 +47,8 @@ typedef struct Listing {
     int aapl_asked;                    /* AAPL context sent with the CREATE */
     uint16_t count;                    /* entries kept, for the rank */
     int relisting;                     /* the folder kept some children */
+    char **companions;                 /* names whose "._name" file was listed */
+    int companion_count;
 } Listing;
 
 /* Directory entry, whatever its information class. */
@@ -166,6 +168,44 @@ static int set_mac_name(SmbNode *n, int32_t folder, const char *server_name)
     return 1;
 }
 
+/* "._name" files hold the Macintosh metadata of "name" on a server without
+ * named streams (AppleDouble): they are not shown; their main file is
+ * marked once the whole folder is listed. */
+static void note_companion(Listing *l, const char *main_name)
+{
+    char **grown = realloc(l->companions, (size_t)(l->companion_count + 1) * sizeof(char *));
+    char *copy = malloc(strlen(main_name) + 1);
+
+    if (grown == NULL || copy == NULL) {                    /* block full: metadata not found */
+        free(copy);
+        if (grown != NULL)
+            l->companions = grown;
+        return;
+    }
+    l->companions = grown;
+    strcpy(copy, main_name);
+    l->companions[l->companion_count++] = copy;
+}
+
+static void mark_companions(Listing *l)
+{
+    int i, k;
+
+    for (k = 0; k < l->companion_count; k++) {
+        for (i = 0; i < kMaxSmbNodes; i++) {
+            SmbNode *n = &gSmbNodes[i];
+
+            if (n->id != 0 && n->parent == l->folder->id && !n->dir &&
+                strcmp(smb_server_name(n), l->companions[k]) == 0)
+                n->apple_double = 1;
+        }
+        free(l->companions[k]);
+    }
+    free(l->companions);
+    l->companions = NULL;
+    l->companion_count = 0;
+}
+
 /* Adds an entry to the folder being listed; 0 if the table or block is full. */
 static int add_entry(Listing *l, const ListEntry *e)
 {
@@ -173,6 +213,10 @@ static int add_entry(Listing *l, const ListEntry *e)
 
     if (strcmp(e->name, ".") == 0 || strcmp(e->name, "..") == 0)
         return 1;
+    if (e->name[0] == '.' && e->name[1] == '_' && e->name[kAppleDoublePrefixLength] != 0) {
+        note_companion(l, e->name + kAppleDoublePrefixLength);
+        return 1;
+    }
     if (l->relisting)
         n = kept_child(l->folder->id, e);
     if (n == NULL) {
@@ -378,6 +422,7 @@ int smb_list_folder(SmbNode *folder)
     memcpy(close_request.file_id, l.handle, SMB2_FD_SIZE);
     send_and_wait(&l, smb2_cmd_close_async(gSmb, &close_request, smb_wait_callback, &l.wait),
                   10 * 60L);
+    mark_companions(&l);
     if (status != 0 || l.full) {
         if (l.full)
             gStats.overflows++;

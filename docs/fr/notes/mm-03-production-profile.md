@@ -34,3 +34,4 @@ Même jour, même banc.
 | --- | --- |
 | 17 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code MM-03 ; liens et noms de fichiers mis à jour. |
+| 18 octobre 2026 | Les coûts mesurés ici ont augmenté avec le repli AppleDouble : voir [MF-03](mf-03-streams-without-aapl-and-appledouble.md). |

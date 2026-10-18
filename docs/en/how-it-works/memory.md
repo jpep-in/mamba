@@ -29,7 +29,7 @@ Mamba's resident code lives in the system heap of a Macintosh that often has onl
 | Item | Production (`Mamba`) | Diagnostic (`MambaTrace`) |
 | --- | ---: | ---: |
 | Code and data | 172 KB | 188 KB |
-| BSS, including the node table and the trace log | 48 KB | 69 KB |
+| BSS, including the node table and the trace log | 55 KB | 76 KB |
 | Trace log | 32 entries | 400 entries |
 | RAM volume allocation blocks | — | 64 KB |
 | libsmb2 block | 112 KB | 128 KB |
@@ -42,7 +42,7 @@ Mamba's resident code lives in the system heap of a Macintosh that often has onl
 
 **Sizes set from measurements.** With the AAPL extension, the block's peak is 73 KB; without it, 98 KB. The private stack reaches 2.3 KB. The production profile uses 112 KB and 12 KB, which leaves a margin in both cases ([MM-03](../notes/mm-03-production-profile.md)). To be reconsidered after tests on other servers, whose listings may be larger.
 
-**Cost for applications.** On a 4 MB Plus with MacTCP, the production profile takes about 346 KB from applications, against 496 KB for the diagnostic profile. After startup, the system heap keeps exactly the free space it had without Mamba ([MM-02](../notes/mm-02-memory-on-4mb-plus.md), [MM-03](../notes/mm-03-production-profile.md)).
+**Cost for applications.** On a 4 MB Plus with MacTCP, the production profile takes about 361 KB from applications, against 500 KB for the diagnostic profile. After startup, the system heap keeps exactly the free space it had without Mamba ([MM-02](../notes/mm-02-memory-on-4mb-plus.md), [MM-03](../notes/mm-03-production-profile.md), current measurement in [MF-03](../notes/mf-03-streams-without-aapl-and-appledouble.md)).
 
 **No temporary memory.** Under System 6 it depends on MultiFinder, whereas Mamba must work without it. To be reconsidered for a System 7 profile, where it is part of the system.
 

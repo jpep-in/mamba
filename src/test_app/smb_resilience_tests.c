@@ -99,14 +99,14 @@ void test_smb_resilience(uint32_t host, uint16_t port)
     check(st != NULL && !st->connected && st->reserved == 0 && st->releases >= 1,
           "disconnect on unmount, block given back to the system heap", noErr);
 
-    mount = mamba_connect_share(host, port, "reconnect");
+    mount = mamba_connect_share(host, port, kWitnessShare, "reconnect");
     st = mamba_smb_stats();
     check(mount == noErr && st != NULL && st->reserved != 0 && st->connected,
           "reconnect after release", mount);
     report_system_heap("after the new reservation");
     if (mount == noErr)
         test_network_loss(host, port, kRelayCut, "cut");
-    mount = mamba_connect_share(host, port, "reconnect");
+    mount = mamba_connect_share(host, port, kWitnessShare, "reconnect");
     if (mount == noErr)
         test_network_loss(host, port, kRelayMute, "mute");
     else

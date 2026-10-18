@@ -26,6 +26,9 @@ void test_resident_smb(uint32_t host, uint16_t port, int run_volume_tests);
 void test_smb_volume(void);
 /* Release after disconnection, reconnection, network loss. */
 void test_smb_resilience(uint32_t host, uint16_t port);
+/* Shares that keep Macintosh metadata otherwise: named streams without
+ * AAPL ("temoin-flux"), AppleDouble files ("temoin-ad"). */
+void test_metadata_shares(uint32_t host, uint16_t port);
 
 void test_ram_volume(void);
 

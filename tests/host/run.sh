@@ -16,3 +16,6 @@ cc "${CFLAGS[@]}" -I "${REPO_ROOT}/src/extension" "${REPO_ROOT}/tests/host/test_
 cc "${CFLAGS[@]}" -I "${REPO_ROOT}/src/extension" "${REPO_ROOT}/tests/host/test_mac_names.c" \
     "${REPO_ROOT}/src/extension/mac_names.c" -o "$OUT/test_mac_names"
 "$OUT/test_mac_names"
+cc "${CFLAGS[@]}" -I "${REPO_ROOT}/src/extension" "${REPO_ROOT}/tests/host/test_apple_double.c" \
+    "${REPO_ROOT}/src/extension/apple_double.c" -o "$OUT/test_apple_double"
+"$OUT/test_apple_double"

@@ -11,6 +11,11 @@
  * leaves the type guessed from the extension and an empty resource fork.
  * Servers with AAPL readdirattr give all this in the listing instead.
  *
+ * On a server without named streams, a file whose "._name" companion was
+ * listed (AppleDouble) is read instead with one compound request: CREATE,
+ * READ of the first kCompanionRead bytes, CLOSE. The header gives the
+ * Finder Info and where the resource fork lies (apple_double.h).
+ *
  * A Finder opening a folder asks for every file, so metadata is read in
  * batches: the file asked for and the next ones of the same folder, all the
  * batch's requests in flight together (one round trip instead of
@@ -23,13 +28,14 @@
 #include "../file_types.h"
 #include "smb_volume_internal.h"
 
-enum { kAfpInfoSize = 60, kMetaBatch = 8 };
+enum { kAfpInfoSize = 60, kMetaBatch = 8, kCompanionRead = 512 };
 
 typedef struct MetaRequest {
     SmbNode *node;
-    int afp_info_found, resource_found;
-    uint32_t afp_info_length, resource_size;
+    int afp_info_found, resource_found, companion_found;
+    uint32_t afp_info_length, resource_size, companion_length;
     unsigned char afp_info[kAfpInfoSize];
+    unsigned char companion[kCompanionRead];
 } MetaRequest;
 
 static struct {
@@ -69,6 +75,24 @@ static void resource_opened(struct smb2_context *smb2, int status, void *data, v
         m->resource_found = 1;
         m->resource_size = eof > 0x7FFFFFFFUL ? 0x7FFFFFFFUL : (uint32_t)eof;
     }
+}
+
+static void companion_opened(struct smb2_context *smb2, int status, void *data, void *request)
+{
+    (void)smb2; (void)data;
+    ((MetaRequest *)request)->companion_found = status == 0;
+}
+
+static void companion_read(struct smb2_context *smb2, int status, void *data, void *request)
+{
+    MetaRequest *m = (MetaRequest *)request;
+    struct smb2_read_reply *reply = (struct smb2_read_reply *)data;
+
+    (void)smb2;
+    if (status != 0 || reply == NULL || reply->data == NULL)
+        return;
+    m->companion_length = reply->data_length < kCompanionRead ? reply->data_length : kCompanionRead;
+    memmove(m->companion, reply->data, m->companion_length);
 }
 
 static void chain_closed(struct smb2_context *smb2, int status, void *data, void *unused)
@@ -114,6 +138,30 @@ static struct smb2_pdu *close_compound(void)
     return smb2_cmd_close_async(gSmb, &close_request, chain_closed, NULL);
 }
 
+/* Chain of a file with an AppleDouble companion: CREATE, READ, CLOSE of
+ * "._name". */
+static int queue_companion_request(MetaRequest *m)
+{
+    char path[256 + 16];
+    struct smb2_pdu *companion;
+    struct smb2_read_request read_request;
+
+    smb_companion_path(m->node, path, sizeof(path));
+    if ((companion = open_stream(path, companion_opened, m)) == NULL)
+        return 0;
+    memset(&read_request, 0, sizeof(read_request));
+    read_request.length = kCompanionRead;
+    read_request.buf = m->companion;
+    memcpy(read_request.file_id, compound_file_id, SMB2_FD_SIZE);
+    if (!chain(companion, smb2_cmd_read_async(gSmb, &read_request, companion_read, m)) ||
+        !chain(companion, close_compound()))
+        return 0;
+    smb2_queue_pdu(gSmb, companion);
+    gBatch.pending++;
+    gStats.requests++;
+    return 1;
+}
+
 /* Builds the two chains of one file and queues them; 0 on failure, with
  * nothing left queued. */
 static int queue_requests(MetaRequest *m)
@@ -123,6 +171,8 @@ static int queue_requests(MetaRequest *m)
     struct smb2_read_request read_request;
     size_t length;
 
+    if (m->node->apple_double)
+        return queue_companion_request(m);
     smb_server_path(m->node, path, 256);
     length = strlen(path);
     strcpy(path + length, ":AFP_AfpInfo");
@@ -156,9 +206,9 @@ static int needs_metadata(const SmbNode *n, int32_t parent)
 
 /* fdFlags: only invisible, bundle and name locked are kept. fInited and
  * fdLocation come from another Finder: ours places the icons. */
-static void take_afp_info(SmbNode *n, const unsigned char *afp_info)
+static void take_finder_info(SmbNode *n, const unsigned char *finder_info)
 {
-    memcpy(n->finder_info, afp_info + 16, 10);
+    memcpy(n->finder_info, finder_info, 10);
     n->finder_info[8] &= 0x70;
     n->finder_info[9] = 0;
     gStats.finder_infos++;
@@ -188,10 +238,20 @@ static void fetch_metadata(SmbNode *n)
         return;                                             /* delay expired */
     for (i = 0; i < count; i++) {
         MetaRequest *m = &gBatch.request[i];
+        AppleDouble ad;
 
+        if (m->node->apple_double) {
+            if (m->companion_found && apple_double_parse(m->companion, m->companion_length, &ad)) {
+                if (ad.finder_info != NULL)
+                    take_finder_info(m->node, ad.finder_info);
+                m->node->resource_size = ad.resource_length;
+                m->node->resource_offset = ad.resource_offset;
+            }
+            continue;
+        }
         if (m->afp_info_found && m->afp_info_length >= 16 + 10 &&
             memcmp(m->afp_info, "AFP\0\0\0\001\0", 8) == 0)
-            take_afp_info(m->node, m->afp_info);
+            take_finder_info(m->node, m->afp_info + 16);
         if (m->resource_found)
             m->node->resource_size = m->resource_size;
     }

@@ -87,6 +87,7 @@ Page : [Fichiers Macintosh](../how-it-works/macintosh-files.md)
 | --- | --- | --- |
 | MF-01 | [Sous-dossiers et métadonnées Macintosh](mf-01-subfolders-and-metadata.md) | WDCB, Finder Info et resource forks lus sur Samba |
 | MF-02 | [Table d'extensions](mf-02-extension-table.md) | Type et creator d'après l'extension, règle de Basilisk II |
+| MF-03 | [Flux sans AAPL et repli AppleDouble](mf-03-streams-without-aapl-and-appledouble.md) | Partages à flux nommés sans AAPL et sans flux nommés ; fichiers `._nom` |
 
 ## NT · Transport
 

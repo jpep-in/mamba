@@ -59,7 +59,7 @@ OSErr mamba_uninstall(short *unhooked)
     return err;
 }
 
-OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *what)
+OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *share, const char *what)
 {
     static MambaConnect request;                /* read by the driver during the call */
     MambaConnect *address = &request;
@@ -74,7 +74,7 @@ OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *what)
     sprintf(request.server, "%lu.%lu.%lu.%lu:%u", (unsigned long)(host >> 24),
             (unsigned long)(host >> 16 & 255), (unsigned long)(host >> 8 & 255),
             (unsigned long)(host & 255), port);
-    strcpy(request.share, "temoin");
+    strncpy(request.share, share, sizeof(request.share) - 1);
     if (open_mamba_driver(&ref) != noErr)
         return kConnectFailed;
     memset(&cp, 0, sizeof(cp));

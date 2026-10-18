@@ -31,6 +31,8 @@ The code is in [smb_metadata.c](../../../src/extension/smb_volume/smb_metadata.c
 
 **Without the AAPL extension.** A file's metadata is read the first time it is requested, through two compound requests: CREATE, READ and CLOSE on the `AFP_AfpInfo` stream; CREATE and CLOSE on the `AFP_Resource` stream, whose size comes from the reply to the CREATE. Since the Finder opening a folder queries every file, Mamba reads metadata in batches of eight files of the same folder, all the requests of a batch being sent together.
 
+**AppleDouble files.** On a server without named streams, a `._name` file next to `name` holds its Finder Info and its resource fork, after a header that gives their position ([apple_double.c](../../../src/extension/apple_double.c)). Mamba does not present `._name` files to the Macintosh; it marks their main file during the listing, reads the header and the Finder Info through a single compound request on `._name`, and then serves `OpenRF` by reading `._name` from the resource fork's offset.
+
 **Resource fork.** `OpenRF` opens the `AFP_Resource` stream on the server; reading then follows the same path as for the data fork. The Resource Manager thus reads the resources of a file on the share like those of a local file.
 
 **Type from the extension.** A file coming from a modern system often has no Finder Info. Mamba then applies Basilisk II's rule on a macOS host:
@@ -45,7 +47,7 @@ The table takes Basilisk II's 57 entries in the same order, ignoring ASCII case,
 
 ## Choices
 
-**`vfs_fruit` named streams first.** This is the representation of the macOS SMB client, the most common on servers that keep Macintosh metadata. The AppleDouble fallback will come when a server without named streams is tried ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
+**Named streams first, AppleDouble as a fallback.** The `AFP_AfpInfo` and `AFP_Resource` streams are the representation of the macOS SMB client, the most common on servers that keep Macintosh metadata ([MF-01](../notes/mf-01-subfolders-and-metadata.md)). A `._name` file is read only if it was seen during the listing: a server with named streams pays no extra request. Checked on a share with named streams but no AAPL and on a share without named streams ([MF-03](../notes/mf-03-streams-without-aapl-and-appledouble.md)). To be reconsidered if a server keeps both streams and diverging `._name` files.
 
 **Batches of eight.** One request per file, each awaited in turn, would cost one network round trip per file displayed. Batches send all their requests together; their size is bounded by the memory of the libsmb2 block. To keep eight files in flight, the number of I/O vectors per libsmb2 request was reduced from 256 to 32 by a patch, and the socket adapter received a second send buffer ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
 
@@ -54,7 +56,7 @@ The table takes Basilisk II's 57 entries in the same order, ignoring ASCII case,
 ## Limits
 
 - Read-only: neither the Finder Info nor the forks are written to the server yet. The complete round trip belongs to milestone M6.
-- The AppleDouble fallback is not implemented.
+- A folder's Finder Info, stored in `._folder`, is not read; only the first 512 bytes of a `._name` file are read.
 - Line ends are not converted: a text file with LF line ends is shown on a single line in TeachText.
 - A batch whose delay expires is abandoned; its files keep the type deduced from their extension.
 
@@ -63,3 +65,4 @@ The table takes Basilisk II's 57 entries in the same order, ignoring ASCII case,
 
 - [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)
 - [MF-02 · Extension table](../notes/mf-02-extension-table.md)
+- [MF-03 · Streams without AAPL and the AppleDouble fallback](../notes/mf-03-streams-without-aapl-and-appledouble.md)

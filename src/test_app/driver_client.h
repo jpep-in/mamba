@@ -21,10 +21,11 @@ const MambaSmbStats *mamba_smb_stats(void);
 /* Control kMambaCsUninstall; *unhooked receives csParam[0]. */
 OSErr mamba_uninstall(short *unhooked);
 
-/* Control kMambaCsConnect to host:port, share "temoin", with the bench test
- * account. Returns the mount result, or kConnectFailed. */
+/* Control kMambaCsConnect to host:port and the given share, with the bench
+ * test account. Returns the mount result, or kConnectFailed. */
 enum { kConnectFailed = 1 };
-OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *what);
+#define kWitnessShare "temoin"
+OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *share, const char *what);
 
 /* Calls logged, kept or overwritten (circular log). */
 short trace_logged_calls(const MambaTraceLog *log);

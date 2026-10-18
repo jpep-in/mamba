@@ -9,6 +9,9 @@
  * last refnum read. A read shorter than the buffer fills it from its
  * position; a longer read goes straight into the caller's buffer. The
  * volume is read-only: the buffer is invalidated only when the file closes.
+ *
+ * The resource fork of a file with an AppleDouble companion is read in the
+ * "._name" file, from the offset its header gives (smb_metadata.c).
  */
 #include <fcntl.h>
 
@@ -24,6 +27,7 @@ enum { kMaxOpenFiles = 8, kReadAheadSize = 16384, kMaxReadSize = 32768 };
 static struct {
     int16_t refnum;
     struct smb2fh *handle;
+    uint32_t base;                     /* fork offset in the server file */
 } gOpenFiles[kMaxOpenFiles];
 
 static struct {
@@ -48,9 +52,13 @@ static int open_on_server(SmbNode *n, int rsrc, struct smb2fh **handle)
     static SmbWait wait;
     int status;
 
-    smb_server_path(n, path, 256);
-    if (rsrc)
-        strcat(path, ":AFP_Resource");
+    if (rsrc && n->apple_double) {
+        smb_companion_path(n, path, 256);
+    } else {
+        smb_server_path(n, path, 256);
+        if (rsrc)
+            strcat(path, ":AFP_Resource");
+    }
     memset(&wait, 0, sizeof(wait));
     status = smb2_open_async(gSmb, path, O_RDONLY, smb_wait_callback, &wait);
     if (status == 0)
@@ -109,6 +117,7 @@ short smb_open(char *pb, int rsrc, char *free_fcb)
     if (slot >= 0) {
         gOpenFiles[slot].refnum = (int16_t)(free_fcb - fcb_table());
         gOpenFiles[slot].handle = handle;
+        gOpenFiles[slot].base = rsrc && n->apple_double ? n->resource_offset : 0;
     }
     gSmbVCB.vcbAtrb |= kVolumeBusyBit;
     return noErr;
@@ -122,8 +131,9 @@ static int read_from_server(int slot, unsigned char *buffer, uint32_t count, int
     if (gConnectionLost)
         return -ENOTCONN;
     memset(&wait, 0, sizeof(wait));
-    status = smb2_pread_async(gSmb, gOpenFiles[slot].handle, buffer, count, (uint64_t)pos,
-                              smb_wait_callback, &wait);
+    status = smb2_pread_async(gSmb, gOpenFiles[slot].handle, buffer, count,
+                              (uint64_t)gOpenFiles[slot].base + (uint64_t)pos, smb_wait_callback,
+                              &wait);
     if (status == 0)
         status = smb_pump(&wait, kRequestTicks);
     gStats.requests++;
@@ -216,6 +226,7 @@ short smb_close(char *fcb, int16_t refnum)
             smb_pump(&wait, 10 * 60L);
         gOpenFiles[slot].refnum = 0;
         gOpenFiles[slot].handle = NULL;
+        gOpenFiles[slot].base = 0;
     }
     if (gReadAhead.refnum == refnum)
         gReadAhead.refnum = 0;

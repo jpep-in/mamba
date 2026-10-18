@@ -182,6 +182,7 @@ static long connect_on_private_stack(void *arg)
     if (gSmb != NULL)
         return -EISCONN;
     gConnectionLost = 0;
+    gAaplReadDirAttr = 0;                                   /* asked again of this server */
     if ((gSmb = smb2_init_context()) == NULL)
         return -ENOMEM;
     smb2_set_user(gSmb, request->user);

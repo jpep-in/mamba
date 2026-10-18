@@ -31,6 +31,8 @@ Le code se trouve dans [smb_metadata.c](../../../src/extension/smb_volume/smb_me
 
 **Sans l'extension AAPL.** Les métadonnées d'un fichier sont lues la première fois qu'elles sont demandées, par deux requêtes composées : CREATE, READ et CLOSE du flux `AFP_AfpInfo` ; CREATE et CLOSE du flux `AFP_Resource`, dont la taille vient de la réponse au CREATE. Le Finder qui ouvre un dossier interrogeant chaque fichier, Mamba lit les métadonnées par lots de huit fichiers du même dossier, toutes les requêtes du lot étant envoyées ensemble.
 
+**Fichiers AppleDouble.** Sur un serveur sans flux nommés, un fichier `._nom` placé à côté de `nom` contient son Finder Info et sa resource fork, à la suite d'un en-tête qui en donne la position ([apple_double.c](../../../src/extension/apple_double.c)). Mamba ne présente pas les fichiers `._nom` au Macintosh ; il marque leur fichier principal au listage, lit l'en-tête et le Finder Info par une seule requête composée sur `._nom`, et sert ensuite `OpenRF` en lisant `._nom` à partir de la position de la resource fork.
+
 **Resource fork.** `OpenRF` ouvre le flux `AFP_Resource` sur le serveur ; la lecture passe ensuite par le même chemin que le data fork. Le Resource Manager lit ainsi les ressources d'un fichier du partage comme celles d'un fichier local.
 
 **Type d'après l'extension.** Un fichier venu d'un système moderne n'a souvent pas de Finder Info. Mamba applique alors la règle de Basilisk II sur un hôte macOS :
@@ -45,7 +47,7 @@ La table reprend les 57 entrées de Basilisk II dans le même ordre, en ignorant
 
 ## Choix
 
-**Flux nommés de `vfs_fruit` d'abord.** C'est la représentation du client SMB de macOS, la plus répandue sur les serveurs qui gardent des métadonnées Macintosh. Le repli AppleDouble viendra lorsqu'un serveur sans flux nommés sera essayé ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
+**Flux nommés d'abord, AppleDouble en repli.** Les flux `AFP_AfpInfo` et `AFP_Resource` sont la représentation du client SMB de macOS, la plus répandue sur les serveurs qui gardent des métadonnées Macintosh ([MF-01](../notes/mf-01-subfolders-and-metadata.md)). Un fichier `._nom` n'est lu que s'il a été vu au listage : un serveur à flux nommés ne paie aucune requête de plus. Vérifié sur un partage à flux nommés sans AAPL et sur un partage sans flux nommés ([MF-03](../notes/mf-03-streams-without-aapl-and-appledouble.md)). À réexaminer si un serveur garde à la fois des flux et des fichiers `._nom` divergents.
 
 **Lots de huit requêtes.** Une requête par fichier, attendue l'une après l'autre, coûterait un aller-retour réseau par fichier affiché. Les lots envoient toutes les requêtes ensemble ; leur taille est bornée par la mémoire du bloc de libsmb2. Pour tenir huit fichiers en vol, le nombre de vecteurs d'E/S par requête de libsmb2 a été ramené de 256 à 32 par un patch, et l'adaptateur de sockets a reçu un second tampon d'envoi ([MF-01](../notes/mf-01-subfolders-and-metadata.md)).
 
@@ -54,7 +56,7 @@ La table reprend les 57 entrées de Basilisk II dans le même ordre, en ignorant
 ## Limites
 
 - Lecture seule : ni le Finder Info ni les forks ne sont encore écrits sur le serveur. L'aller-retour complet relève du jalon M6.
-- Le repli AppleDouble n'est pas implémenté.
+- Le Finder Info d'un dossier, rangé dans `._dossier`, n'est pas lu ; seuls les 512 premiers octets d'un fichier `._nom` sont lus.
 - Les fins de ligne ne sont pas converties : un fichier texte en LF s'affiche sur une seule ligne dans TeachText.
 - Un lot dont le délai expire est abandonné ; ses fichiers gardent le type déduit de leur extension.
 
@@ -63,3 +65,4 @@ La table reprend les 57 entrées de Basilisk II dans le même ordre, en ignorant
 
 - [MF-01 · Sous-dossiers et métadonnées Macintosh](../notes/mf-01-subfolders-and-metadata.md)
 - [MF-02 · Table d'extensions](../notes/mf-02-extension-table.md)
+- [MF-03 · Flux sans AAPL et repli AppleDouble](../notes/mf-03-streams-without-aapl-and-appledouble.md)

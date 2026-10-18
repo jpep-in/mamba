@@ -168,6 +168,21 @@ void smb_server_path(const SmbNode *n, char *out, size_t max)
     }
 }
 
+/* Server path of the AppleDouble companion of a file: "folder/._name". */
+void smb_companion_path(const SmbNode *n, char *out, size_t max)
+{
+    char *last;
+    size_t len;
+
+    smb_server_path(n, out, max - kAppleDoublePrefixLength);
+    last = strrchr(out, '/');
+    last = last != NULL ? last + 1 : out;
+    len = strlen(last);
+    memmove(last + kAppleDoublePrefixLength, last, len + 1);
+    last[0] = '.';
+    last[1] = '_';
+}
+
 int smb_child_count(int32_t dir, int files_only)
 {
     int i, n = 0;

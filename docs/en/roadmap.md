@@ -32,7 +32,7 @@ The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regr
 
 In order of priority, as of 18 October 2026:
 
-1. **Close M5**: try a second server (Samba without the AAPL extension, a macOS share), then implement the AppleDouble fallback; open several document types from the Finder.
+1. **Close M5**: open several document types from the Finder; try a macOS share.
 2. **Coexistence with AppleShare**: mount an AFP volume (Netatalk server) while the Mamba volume is served.
 3. **Hardware**: establish the transfer to a real Plus and SE/30, then validate M1, M3 and M5.
 
@@ -122,7 +122,8 @@ In order of priority, as of 18 October 2026:
 - [x] Memory measured on a 4 MB Plus; lighter production profile (MM-02, MM-03).
 - [x] Document on the share opened by TeachText from the real Finder, on the Plus (18 October 2026, [reorganisation](notes/bn-03-english-reorganisation.md)).
 - [ ] Several document types opened from the Finder, on Plus and SE/30.
-- [ ] Servers other than Samba: macOS share, Samba without AAPL, NAS; AppleDouble fallback.
+- [x] Samba without AAPL (named streams only) and without named streams, with the AppleDouble fallback (18 October 2026, [MF-03](notes/mf-03-streams-without-aapl-and-appledouble.md)).
+- [ ] Servers other than Samba: macOS share, NAS.
 - [x] Names: `:`, more than 31 bytes, decomposed Unicode (NFD), characters absent from MacRoman, collisions; no file hidden (18 October 2026, [SM-08](notes/sm-08-mac-names.md)).
 - [ ] Validated on hardware.
 

@@ -69,7 +69,7 @@ A transport error, or a request without a reply within its delay, declares the c
 
 - Read-only: any modification returns `wPrErr`.
 - Message signing is not enforced. Enforcing it will require calling `smb2_set_sign()`: announcing `SIGNING_REQUIRED` through `smb2_set_security_mode` does not make libsmb2 sign ([libsmb2 probe](../notes/st-02-libsmb2-probe.md)).
-- Only Samba with `vfs_fruit` has been tried; a macOS share, a server without AAPL and a NAS remain to be tried.
+- Only Samba servers have been tried, with `vfs_fruit`, with named streams only and without named streams; a macOS share and a NAS remain to be tried.
 - Only the combining accents that give a MacRoman letter are recomposed. For two colliding names, which one receives the suffix depends on the listing order.
 - The volume's capacity (32 MB, no free space) is fixed and does not reflect the server; a file size above 2 GB is reduced to `$7FFFFFFF`.
 - A request blocks the File Manager for its duration (see [Asynchronous calls](asynchronous-calls.md)).

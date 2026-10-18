@@ -13,7 +13,7 @@ Ce guide décrit l'installation de Mamba sur un Macintosh classique, la connexio
 | Macintosh | Macintosh Plus ou SE/30, 4 Mo de mémoire |
 | Système | System 6.0.8 |
 | Réseau | MacTCP 2.0.6, carte Ethernet SCSI DaynaPORT avec le driver SCSI/Link 1.2.2, AppleTalk sur EtherTalk |
-| Serveur | Samba 4.19 avec le module `vfs_fruit`, dialecte SMB 2.1, authentification NTLM, signature non exigée |
+| Serveur | Samba 4.19 : avec le module `vfs_fruit`, avec des flux nommés seuls, ou sans flux nommés (fichiers AppleDouble `._nom`) ; dialecte SMB 2.1, authentification NTLM, signature non exigée |
 
 MacTCP doit être configuré dans son tableau de bord : adresse IP, masque et passerelle. Le serveur doit être joignable par son adresse IPv4 ; Mamba ne résout pas les noms.
 

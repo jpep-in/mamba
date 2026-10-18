@@ -379,7 +379,7 @@ void test_smb_volume(void)
 
 void test_resident_smb(uint32_t host, uint16_t port, int run_volume_tests)
 {
-    OSErr mount = mamba_connect_share(host, port, "resident");
+    OSErr mount = mamba_connect_share(host, port, kWitnessShare, "resident");
     const MambaSmbStats *st = mamba_smb_stats();
 
     check(mount != kConnectFailed, "resident: libsmb2 inside the extension, share connected",
@@ -391,5 +391,6 @@ void test_resident_smb(uint32_t host, uint16_t port, int run_volume_tests)
     if (mount == noErr && run_volume_tests) {
         test_smb_volume();
         test_smb_resilience(host, port);
+        test_metadata_shares(host, port);
     }
 }

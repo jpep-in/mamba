@@ -17,6 +17,7 @@
 #include <stdint.h>
 
 #include "../file_manager.h"
+#include "../apple_double.h"
 #include "../mac_names.h"
 #include "../mamba_api.h"
 
@@ -54,6 +55,8 @@ typedef struct SmbNode {
     uint8_t has_metadata;              /* Finder Info and resource fork read */
     uint8_t finder_info[10];           /* type, creator, fdFlags (AFP_AfpInfo) */
     uint32_t resource_size;            /* size of the AFP_Resource stream */
+    uint8_t apple_double;              /* metadata in a "._name" companion file */
+    uint32_t resource_offset;          /* resource fork offset in that file */
     uint16_t rank;                     /* rank in its folder, listing order */
 } SmbNode;
 
@@ -91,6 +94,7 @@ void smb_node_set_id(SmbNode *n, int32_t id);
 int32_t smb_stable_id(uint64_t fileid, int32_t parent, const char *server_name);
 const char *smb_server_name(const SmbNode *n);
 void smb_server_path(const SmbNode *n, char *out, size_t max);
+void smb_companion_path(const SmbNode *n, char *out, size_t max);
 int smb_child_count(int32_t dir, int files_only);
 SmbNode *smb_child_at(int32_t dir, int index, int files_only);
 SmbNode *smb_child_named(int32_t dir, const unsigned char *s, int len);

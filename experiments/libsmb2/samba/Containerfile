@@ -18,6 +18,11 @@ RUN mkdir -p /srv/temoin/Dossier-200 /srv/temoin/Dossier-400 \
  && printf 'SIT!' > /srv/temoin/Archive.sit && printf '\377\330\377' > /srv/temoin/PHOTO.JPG \
  && for i in $(seq 1 200); do printf 'Fichier %03d\r' "$i" > "/srv/temoin/Dossier-200/Fichier-$i.txt"; done \
  && for i in $(seq 1 400); do printf 'Element %03d\r' "$i" > "/srv/temoin/Dossier-400/Element-$i.txt"; done \
+ && mkdir -p /srv/temoin-flux /srv/temoin-ad \
+ && for d in /srv/temoin-flux /srv/temoin-ad; do \
+      printf 'Fichier temoin Mamba.\r' > "$d/Lisez-moi.txt"; \
+      printf 'Fichier avec ressources.\r' > "$d/Avec-ressources"; \
+      printf 'SIT!' > "$d/Archive.sit"; done \
  && mkdir -p /srv/temoin/Noms && cd /srv/temoin/Noms \
  && printf 'Nom 1\r' > "$(printf 'e\314\201te\314\201.txt')" \
  && printf 'Nom 2\r' > 'a:b.txt' \

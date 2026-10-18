@@ -69,7 +69,7 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 
 - Lecture seule : toute modification rend `wPrErr`.
 - La signature des messages n'est pas imposée. Pour l'imposer, il faudra appeler `smb2_set_sign()` : annoncer `SIGNING_REQUIRED` par `smb2_set_security_mode` ne fait pas signer ([sonde de libsmb2](../notes/st-02-libsmb2-probe.md)).
-- Seul Samba avec `vfs_fruit` a été essayé ; un partage macOS, un serveur sans AAPL et un NAS restent à essayer.
+- Seuls des Samba ont été essayés, avec `vfs_fruit`, avec des flux nommés seuls et sans flux nommés ; un partage macOS et un NAS restent à essayer.
 - Seuls les accents combinants qui donnent une lettre de MacRoman sont recomposés. Pour deux noms en collision, celui qui reçoit le suffixe dépend de l'ordre du listage.
 - La capacité du volume (32 Mo, aucune place libre) est fixe et ne reflète pas le serveur ; une taille de fichier supérieure à 2 Go est ramenée à `$7FFFFFFF`.
 - Une requête bloque le File Manager pendant sa durée (voir [Appels asynchrones](asynchronous-calls.md)).
