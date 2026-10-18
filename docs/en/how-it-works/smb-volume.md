@@ -22,6 +22,8 @@ The sources are in [src/extension/smb_volume/](../../../src/extension/smb_volume
 
 The session is opened by `Control` 129 of the driver (see [`.Mamba` driver](driver.md)), in SMB dialect 2.1, with NTLMSSP authentication and signing possible but not required. The whole session, NTLM hashing included, runs on the private stack (see [Memory](memory.md)). Each File Manager request waits at most 15 seconds for its reply: this delay lets a 16 KB reply through on a slow link, such as MacIP over LocalTalk.
 
+A refused TCP open and a refused authentication both give `ECONNREFUSED` in libsmb2. Mamba therefore reads the NT status of the failure: `STATUS_LOGON_FAILURE` becomes `afpUserNotAuth`, any other cause `ioErr` ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
+
 ### Node table
 
 The catalog is a table of 512 nodes reserved in the extension's BSS. Each node carries its Macintosh number, its parent's, its MacRoman name, its size, its date and, once read, its Macintosh metadata.
@@ -71,7 +73,6 @@ A transport error, or a request without a reply within its delay, declares the c
 - Mamba does not enforce message signing. Enforcing it will require calling `smb2_set_sign()`: announcing `SIGNING_REQUIRED` through `smb2_set_security_mode` does not make libsmb2 sign ([libsmb2 probe](../notes/st-02-libsmb2-probe.md)). When the server requires it, as the macOS one does, libsmb2 signs every request ([SM-09](../notes/sm-09-macos-file-sharing.md)).
 - Servers tried: Samba with `vfs_fruit`, with named streams only and without named streams, and macOS file sharing. The latter accepts NTLMv2 only for a Standard account ticked for Windows sharing ([SM-09](../notes/sm-09-macos-file-sharing.md)). A NAS remains to be tried.
 - NTLMv2 authentication takes the timestamp of the server's challenge (libsmb2 patch 0003), because a Macintosh clock holds local time or is wrong. A server that does not send that timestamp would receive the Macintosh clock's.
-- A connection refused by MacTCP (`openFailed`) and an authentication refused by the server (`STATUS_LOGON_FAILURE`) both give `-111` (`ECONNREFUSED`); only a capture of the traffic tells them apart. The intermittent refusal observed on the Plus was a MacTCP refusal, caused by Snow's NAT, not a refused authentication ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
 - Only the combining accents that give a MacRoman letter are recomposed. For two colliding names, which one receives the suffix depends on the listing order.
 - The volume's capacity (32 MB, no free space) is fixed and does not reflect the server; a file size above 2 GB is reduced to `$7FFFFFFF`.
 - A request blocks the File Manager for its duration (see [Asynchronous calls](asynchronous-calls.md)).

@@ -38,7 +38,10 @@ enum {
     /* afpAccessDenied, the error an AppleShare volume returns for a file
      * the user may not open (Inside Macintosh: Files, File Manager result
      * codes); absent from the Retro68 headers. */
-    kAccessDeniedErr = -5000
+    kAccessDeniedErr = -5000,
+    /* afpUserNotAuth, the error of an AppleShare login refused for a wrong
+     * name or password (same source). */
+    kUserNotAuthErr = -5023
 };
 
 /* Time a request served in the hook may take, during which the Mac waits:

@@ -35,6 +35,7 @@ MambaSmbStats gStats;
 int gConnectionLost;
 static int gReleaseWanted;             /* block to release at the next accRun */
 static char gShare[32];
+static int gLogonRefused;              /* last connection: STATUS_LOGON_FAILURE */
 
 /* Block and private stack: reserved at boot, released after a disconnect
  * (smb_volume_release_idle_memory), reserved again by the next connection.
@@ -196,6 +197,9 @@ static long connect_on_private_stack(void *arg)
     if (status == 0)
         status = smb_pump(&wait, 60 * 60L);
     if (status != 0) {
+        /* -ECONNREFUSED also comes from a TCP open that failed: only the NT
+         * status tells a refused login (docs/en/notes/sm-10). */
+        gLogonRefused = (uint32_t)smb2_get_nterror(gSmb) == SMB2_STATUS_LOGON_FAILURE;
         smb2_destroy_context(gSmb);
         gSmb = NULL;
         gConnectionLost = 0;
@@ -212,6 +216,7 @@ short smb_volume_connect(MambaConnect *request)
         return memFullErr;                                  /* system heap too full */
     }
     gReleaseWanted = 0;
+    gLogonRefused = 0;
     request->result = smb_on_private_stack(connect_on_private_stack, request);
     memset(request->password, 0, sizeof(request->password));
     if (request->result == 0 && smb_volume_drive() != 0) {
@@ -223,7 +228,9 @@ short smb_volume_connect(MambaConnect *request)
         request->mount = PBMountVol(&pb);
     }
     request->ticks = TickCount() - start;
-    return request->result == 0 ? noErr : ioErr;
+    if (request->result == 0)
+        return noErr;
+    return gLogonRefused ? kUserNotAuthErr : ioErr;
 }
 
 /* Disconnect on unmount, in the hook: end the session if the connection is

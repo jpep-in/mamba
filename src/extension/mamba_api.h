@@ -33,7 +33,9 @@
 
 /* Control: connect to an SMB share. csParam holds the address of a
  * MambaConnect; the result (0 or a negative libsmb2 errno) is returned in
- * result. The password is wiped from the structure. */
+ * result. The password is wiped from the structure. The call returns noErr,
+ * afpUserNotAuth (-5023) if the server refused the login
+ * (STATUS_LOGON_FAILURE), or another error, ioErr for a failed connection. */
 #define kMambaCsConnect 129
 
 typedef struct MambaConnect {

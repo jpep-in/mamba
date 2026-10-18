@@ -33,7 +33,7 @@ Le driver est écrit dans [driver.c](../../../src/extension/driver.c). Son code 
 
 Les codes 128 et 129 et les structures qu'ils échangent sont déclarés dans [mamba_api.h](../../../src/extension/mamba_api.h), commun à l'extension et à MambaTest.
 
-**Connexion.** Le `Control` 129 reçoit l'adresse d'une structure `MambaConnect` : serveur (adresse IPv4 et port), partage, utilisateur et mot de passe. Le driver réserve au besoin le bloc de libsmb2 et la pile privée, ouvre la session sur la pile privée, efface aussitôt le mot de passe de la structure, puis monte le volume par un `PBMountVol` sur son drive, que le hook sert. La structure reçoit le résultat de la connexion, celui du montage et la durée totale.
+**Connexion.** Le `Control` 129 reçoit l'adresse d'une structure `MambaConnect` : serveur (adresse IPv4 et port), partage, utilisateur et mot de passe. Le driver réserve au besoin le bloc de libsmb2 et la pile privée, ouvre la session sur la pile privée, efface aussitôt le mot de passe de la structure, puis monte le volume par un `PBMountVol` sur son drive, que le hook sert. La structure reçoit le résultat de la connexion, celui du montage et la durée totale. L'appel rend `noErr`, `afpUserNotAuth` (-5023) quand le serveur refuse le nom ou le mot de passe (`STATUS_LOGON_FAILURE`), comme un serveur AppleShare, ou `ioErr` pour tout autre échec de la connexion ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
 
 **Temps périodique à la demande.** Le flag `dNeedTime` n'est posé que lorsqu'une libération de mémoire attend, après un démontage. Le premier `accRun` libère le bloc et la pile, puis efface le flag : en dehors de ces moments, le driver ne reçoit aucun appel périodique.
 

@@ -33,7 +33,7 @@ The driver is written in [driver.c](../../../src/extension/driver.c). Its code i
 
 Codes 128 and 129 and the structures they exchange are declared in [mamba_api.h](../../../src/extension/mamba_api.h), shared by the extension and MambaTest.
 
-**Connection.** `Control` 129 receives the address of a `MambaConnect` structure: server (IPv4 address and port), share, user and password. The driver reserves the libsmb2 block and the private stack if needed, opens the session on the private stack, wipes the password from the structure at once, then mounts the volume through a `PBMountVol` on its drive, which the hook serves. The structure receives the connection result, the mount result and the total duration.
+**Connection.** `Control` 129 receives the address of a `MambaConnect` structure: server (IPv4 address and port), share, user and password. The driver reserves the libsmb2 block and the private stack if needed, opens the session on the private stack, wipes the password from the structure at once, then mounts the volume through a `PBMountVol` on its drive, which the hook serves. The structure receives the connection result, the mount result and the total duration. The call returns `noErr`, `afpUserNotAuth` (-5023) when the server refuses the name or the password (`STATUS_LOGON_FAILURE`), as an AppleShare server does, or `ioErr` for any other connection failure ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
 
 **Periodic time on demand.** The `dNeedTime` flag is set only when a memory release is pending, after an unmount. The first `accRun` releases the block and the stack, then clears the flag: outside these moments, the driver receives no periodic call.
 

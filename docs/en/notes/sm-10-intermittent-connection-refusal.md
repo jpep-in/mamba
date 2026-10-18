@@ -22,6 +22,15 @@ The four connections whose port had been reused are exactly the four failures. W
 
 [socket_shim.c](../../../src/net/socket_shim.c) now fills the `localPort` field of `TCPActiveOpen`: the first port is drawn from `TickCount` in the dynamic range (49152 to 65535), then each connection takes the next one. A given port only comes back after 16,384 connections. Nothing changes in libsmb2. A firewall or NAT router that keeps a closed connection for a while would behave like Snow's NAT; the correction applies to it too, although that case has not been tried.
 
+## Telling the two refusals apart
+
+MacTCP returns `openFailed` both for an unanswered SYN and for a RST from the server ([NT-01](nt-01-mactcp-under-snow.md)): `ECONNREFUSED` remains the right translation on the transport side. It is the refused authentication that becomes recognisable. Before destroying the libsmb2 context after a failure, [smb_session.c](../../../src/extension/smb_volume/smb_session.c) reads its NT status (`smb2_get_nterror`); `Control` 129 then returns `afpUserNotAuth` (-5023), the error of an AppleShare server that refuses the name or the password, instead of `ioErr`. `result` keeps libsmb2's errno.
+
+| Run, Plus, `MAMBA_LOOP=1` | MambaTest line |
+| --- | --- |
+| Witness Samba, wrong password (temporary account file, deleted after the run) | `connect err=-5023 result=-111 in 689 ticks` |
+| Host port 1447, where nothing listens (`MAMBA_NO_SAMBA=1 MAMBA_SMB_PORT=1447`) | `connect err=-36 result=-111 in 35 ticks` |
+
 ## Method
 
 MambaTest gains a loop mode: if the "Mamba Loop" file of the System Folder contains a number N, the application connects the resident client, unmounts the volume and waits for the block release, N times, then stops. The network bench sets it through `MAMBA_LOOP`. The DaynaPORT card is captured with `--pcap`:
@@ -52,6 +61,7 @@ The NTLMv2 computation on the 68000 is therefore right: MD4, HMAC-MD5, byte orde
 | Host tests (allocator, extensions, names, AppleDouble) | pass |
 | Network bench, witness Samba, diagnostic, Plus and SE/30 | 111 checks out of 111, exit code 0 |
 | Network bench, witness Samba, production, Plus and SE/30 | 58 checks out of 58, exit code 0 |
+| Network bench, witness Samba, diagnostic, Plus, after the change to `afpUserNotAuth` | 111 checks out of 111, exit code 0 |
 
 The system matrix (RAM volume) was not run again: the change only touches the TCP open.
 
@@ -60,10 +70,11 @@ The system matrix (RAM volume) was not run again: the change only touches the TC
 - Run in emulation only. On a real network, without NAT between the Macintosh and the server, a local port reused after a RST is accepted by the server; the defect would not have shown, and the correction has not been tried there.
 - The behaviour of Snow's NAT is observed in its sources and in the captures; it has not been reported to the Snow project.
 - A local port already used by another open MacTCP stream would make the open fail; Mamba uses only one SMB connection at a time.
-- `-111` still confuses a MacTCP refusal with an authentication refusal; a capture tells them apart.
+- An unanswered SYN and a RST from the server give the same `openFailed`; only the duration of the failure, or a capture, separates them.
 
 ## Revisions
 
 | Date | Revision |
 | --- | --- |
 | 19 October 2026 | Written. |
+| 19 October 2026 | Refused authentication returned as `afpUserNotAuth`, distinct from a refused TCP open. |
