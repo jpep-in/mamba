@@ -1,6 +1,6 @@
 # Mesures libsmb2 avant intégration
 
-Expérience liée à la [décision libsmb2](../../docs/fr/notes/2026-10-16-libsmb2-probe.md) : libsmb2 adaptée est la voie principale, un fork réduit le repli. Ce dossier mesure ce qui départagera les deux sans rien exécuter sur Macintosh :
+Expérience liée à la [décision libsmb2](../../docs/fr/notes/st-02-libsmb2-probe.md) : libsmb2 adaptée est la voie principale, un fork réduit le repli. Ce dossier mesure ce qui départagera les deux sans rien exécuter sur Macintosh :
 
 1. les allocations d'une session SMB en lecture seule, sur l'hôte ;
 2. la taille d'une ressource de code plate liée par Retro68 pour 68000, et la pile des fonctions.
@@ -101,7 +101,7 @@ Enseignements :
 
 ### Sessions hôte contre le Samba témoin — constaté
 
-Banc : machine Podman `applehv` (Fedora 41, noyau 6.12.13, arm64), image `mamba-samba-temoin` `53b84d7b8437` construite sur Alpine 3.20.10 avec Samba 4.19.9, modules `catia fruit streams_xattr` et `fruit:metadata = stream`. Le Finder Info témoin de `temoin-64k.txt` (type `TEXT`, créateur `ttxt`) est posé par [entrypoint.sh](samba/entrypoint.sh). Depuis M5 (E4), il y a aussi `Avec-ressources`, avec le même Finder Info et une resource fork de 333 octets (`fruit:resource = stream`) ; les mesures ci-dessous sont antérieures. Tous les octets ci-dessous sont mesurés sur l'hôte 64 bits.
+Banc : machine Podman `applehv` (Fedora 41, noyau 6.12.13, arm64), image `mamba-samba-temoin` `53b84d7b8437` construite sur Alpine 3.20.10 avec Samba 4.19.9, modules `catia fruit streams_xattr` et `fruit:metadata = stream`. Le Finder Info témoin de `temoin-64k.txt` (type `TEXT`, créateur `ttxt`) est posé par [entrypoint.sh](samba/entrypoint.sh). Depuis M5 (MF-01), il y a aussi `Avec-ressources`, avec le même Finder Info et une resource fork de 333 octets (`fruit:resource = stream`) ; les mesures ci-dessous sont antérieures. Tous les octets ci-dessous sont mesurés sur l'hôte 64 bits.
 
 **Matrice des dialectes**, énumération de la racine (5 entrées) puis lecture de `temoin-64k.txt` par blocs de 4 096 octets :
 
