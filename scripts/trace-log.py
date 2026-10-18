@@ -18,7 +18,7 @@ TRAPS = {
     0x42: "RstFilLock", 0x43: "SetFilType", 0x44: "SetFPos", 0x45: "FlushFile",
 }
 SELECTORS = {
-    1: "OpenWD", 2: "CloseWD", 5: "CatMove", 6: "DirCreate", 7: "GetWDInfo",
+    1: "OpenWD", 2: "CloseWD", 3: "SetDir", 5: "CatMove", 6: "DirCreate", 7: "GetWDInfo",
     8: "GetFCBInfo", 9: "GetCatInfo", 10: "SetCatInfo", 11: "SetVInfo", 48: "GetVolParms",
 }
 HEADER = struct.Struct(">llhhhhhhhhlllhhh")  # … next, smb_ready, capacity, memory_volume

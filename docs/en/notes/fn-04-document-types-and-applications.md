@@ -80,7 +80,7 @@ Observations:
 - **Lock alerts.** On each opening from the Finder, the Finder first warns that the document is locked. TeachText then shows its own alert; MacPaint shows none.
 - **Volume window not reopened.** After ⌘Q in TeachText, the Finder comes back without reopening the volume window: window state cannot be saved on a locked volume. A new double-click on the icon reopens it.
 - **TeachText 1.2 menus.** "New" and "Open…" stay dimmed while a window is open: the application handles one document at a time.
-- **`HSetVol` refused.** When TeachText is launched from the share, the MambaTrace log shows an `HSetVol` on the volume (`$A215`), to which Mamba answers `paramErr` (-50). In the sources (`TFSVOL.a`, `SetDir`), the HFS variant of `SetVol` goes through `FndFilName`, which hands the request to the external file system of a foreign volume. Neither the SMB volume nor the RAM volume serves this call. The launch succeeds despite this refusal, and the open dialog opens on the right volume.
+- **`HSetVol` refused.** When TeachText is launched from the share, the MambaTrace log shows an `HSetVol` on the volume (`$A215`), to which Mamba answers `paramErr` (-50). In the sources (`TFSVOL.a`, `SetDir`), the HFS variant of `SetVol` goes through `FndFilName`, which hands the request to the external file system of a foreign volume. Neither the SMB volume nor the RAM volume serves this call. The launch succeeds despite this refusal, and the open dialog opens on the right volume. Both volumes now serve this call, and run B, repeated, shows it accepted ([FS-08](fs-08-hsetvol-default-directory.md)).
 
 ## Regression checks
 
@@ -98,7 +98,7 @@ The connection refusal of the first pass on the Plus came from Snow's NAT, which
 
 - Run in emulation only; durations are not measurements.
 - Only two third-party applications, and documents at the share root; a document opened from a subfolder remains to be tried.
-- `HSetVol` is not served: a program that depends on the default directory set by the Finder at launch might not find its files.
+- `HSetVol` was not served during this test; it has been since [FS-08](fs-08-hsetvol-default-directory.md). Since [FN-05](fn-05-list-view-by-name.md), the volume window opens as a list: the coordinates of run B now hold only for the icon view.
 - The application on the share shows a generic icon: the synthesised Desktop does not contain its `BNDL`, `FREF` and icons.
 
 ## Revisions
@@ -107,3 +107,4 @@ The connection refusal of the first pass on the Plus came from Snow's NAT, which
 | --- | --- |
 | 18 October 2026 | Written. |
 | 19 October 2026 | Origin of the connection refusal on the Plus, from SM-10. |
+| 19 October 2026 | `HSetVol` served: pointer to FS-08, which repeats run B. |

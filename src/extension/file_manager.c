@@ -8,7 +8,7 @@
 
 #include "file_manager.h"
 
-enum { kWDRefNumMin = -32767, kWDRefNumMax = -4096, kWDCBSize = 16 };
+enum { kWDRefNumMin = -32767, kWDRefNumMax = -4096 };
 
 int is_refnum_call(int trap)
 {
@@ -62,11 +62,11 @@ static int32_t working_directory(const VCB *vcb, int32_t off)
 {
     char *array = *(char **)kWDCBsPtr;
 
-    if (off < 2 || off >= read16(array) || (off - 2) % kWDCBSize != 0)
+    if (off < 2 || off >= read16(array) || (off - 2) % kWdcbSize != 0)
         return 0;
-    if (read32(array + off) != (int32_t)vcb)                /* WDVCBPtr */
+    if (read32(array + off + kWdcbVCB) != (int32_t)vcb)
         return 0;
-    return read32(array + off + 4);                         /* WDDirID */
+    return read32(array + off + kWdcbDirID);
 }
 
 int32_t request_start_dir(const char *pb, int hfs, const VCB *vcb)
@@ -77,7 +77,7 @@ int32_t request_start_dir(const char *pb, int hfs, const VCB *vcb)
     if (dir != 0)
         return dir;
     if (vref == 0)
-        dir = working_directory(vcb, 2);
+        dir = working_directory(vcb, kDefaultWdcb);
     else if (vref <= kWDRefNumMax)
         dir = working_directory(vcb, (int32_t)vref - kWDRefNumMin);
     return dir != 0 ? dir : kRootDirID;
@@ -127,4 +127,15 @@ short setup_working_directory(short vref, long proc_id, long dir_id, short *wd)
     if (err == noErr)
         *wd = request.ioVRefNum;
     return err;
+}
+
+short set_default_directory(short vref, long proc_id, long dir_id)
+{
+    static WDPBRec request;                                 /* never the caller's block */
+
+    memset(&request, 0, sizeof(request));
+    request.ioVRefNum = vref;                               /* a vRefNum, never a WD */
+    request.ioWDProcID = proc_id;
+    request.ioWDDirID = dir_id;                             /* ioDirID */
+    return hfs_dispatch((char *)&request, 0x0E);
 }

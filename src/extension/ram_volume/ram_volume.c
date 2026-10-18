@@ -150,6 +150,7 @@ static short serve_hfs_dispatch(long selector, char *pb, long d1)
     case kSelOpenWD: return ram_open_wd(pb);
     case kSelCloseWD: return ram_close_wd((char *)d1);      /* D1 = WDCB */
     case kSelGetWDInfo: return ram_get_wd_info(pb, (char *)d1);
+    case kSelSetDir: return ram_set_default_folder(pb);
     case kSelCatMove: return ram_cat_move(pb);
     case kSelDirCreate: return ram_create(pb, 1);
     case kSelSetCatInfo: return ram_set_cat_info(pb);
@@ -188,6 +189,7 @@ static short serve(long d0, char *pb, long d1, char *wdcb, int *defer)
     case kTrapSetFPos: return ram_set_mark(pb, fcb);
     case kTrapGetFileInfo: return ram_get_file_info(pb);
     case kTrapGetVolInfo: return ram_get_vol_info(pb, wdcb);
+    case kTrapSetVol: return ram_set_default_folder(pb);   /* HSetVol only */
     case kTrapFlushVol: case kTrapFlushFile: return noErr;
     case kTrapEject: case kTrapOffline:
         /* Dragging the volume to the Trash: the Finder closes the Desktop,

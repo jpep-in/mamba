@@ -126,6 +126,57 @@ static void test_working_directory(long dir)
     check(err == noErr && err2 != noErr, "smb volume: CloseWD releases the WDCB", err);
 }
 
+/* Default directory after HSetVol, read back by HGetVol and GetVol. */
+static int default_is(long dir)
+{
+    unsigned char name[64];
+    short def, volume, def2;
+    long current;
+
+    if (get_default_folder(&def, &volume, &current) != noErr ||
+        get_default_volume(&def2, name) != noErr)
+        return 0;
+    line("smb volume: HGetVol vref=%d volume=%d dir=%ld, GetVol vref=%d", def, volume,
+         current, def2);
+    return def == kSmbVRefNum && volume == kSmbVRefNum && current == dir &&
+           def2 == kSmbVRefNum && name[0] == 6 && memcmp(name + 1, "temoin", 6) == 0;
+}
+
+/* HSetVol (TFSVOL.a, SetDir), as the Finder calls it when it launches an
+ * application from the share: to the root, to Dossier-200 by name and by
+ * dirID; a relative name with ioVRefNum 0 then opens in the folder. */
+static void test_hsetvol(long dir)
+{
+    SavedDefault saved;
+    char buf[32];
+    short refnum;
+    long actual = 0;
+    OSErr err, err2;
+    int ok;
+
+    save_default(&saved);
+    err = set_default_folder(kSmbVRefNum, 2, NULL);
+    check(err == noErr && default_is(2), "smb volume: HSetVol to the root", err);
+
+    err = set_default_folder(kSmbVRefNum, 2, "Dossier-200");
+    ok = err == noErr && default_is(dir);
+    err2 = set_default_folder(kSmbVRefNum, dir, NULL);
+    ok = ok && err2 == noErr && default_is(dir);
+    err2 = err2 ? err2 : open_data_fork(0, "Fichier-150.txt", fsRdPerm, &refnum);
+    if (err2 == noErr) {
+        err2 = read_at(refnum, fsAtMark, 0, buf, sizeof(buf), &actual);
+        close_file(refnum);
+    }
+    line("smb volume: HSetVol Dossier-200 err=%d, Open by relative name err=%d read=%ld", err,
+         err2, actual);
+    check(ok && err2 == eofErr && actual == 12 && memcmp(buf, "Fichier 150\r", 12) == 0,
+          "smb volume: HSetVol to a folder, file opened by relative name", err ? err : err2);
+
+    err = set_default_folder(kSmbVRefNum, 2, "temoin-64k.txt");
+    check(err == dirNFErr && default_is(dir), "smb volume: HSetVol on a file refused", err);
+    restore_default(&saved);
+}
+
 /* Finder Info from the AFP_AfpInfo stream, on a file without extension;
  * else the type from the extension. */
 static void test_file_types(void)
@@ -368,6 +419,7 @@ void test_smb_volume(void)
     test_root_listing();
     dir = test_large_folder();
     test_working_directory(dir);
+    test_hsetvol(dir);
     test_file_types();
     test_resource_fork();
     test_read_witness();

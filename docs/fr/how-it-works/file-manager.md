@@ -52,6 +52,8 @@ flowchart TD
 
 **Working directories.** `OpenWD` crée ou réutilise un WDCB par l'appel `SetupWDCB` (selector `$0D` de `_HFSDispatch`), ajouté en 1985 pour les systèmes de fichiers externes ; cet appel ne passe pas par la FSQueue et peut donc être fait depuis le hook. `CloseWD` efface le WDCB reçu dans D1. `GetVolInfo` sur un working directory rend la valence du dossier, que le File Manager ne calcule pas pour un volume externe.
 
+**Répertoire par défaut.** `HSetVol` (`$A215`) arrive au hook une fois le volume déterminé : HFS ne résout pas le chemin d'un volume externe. Le volume résout lui-même le dossier désigné par `ioVRefNum`, `ioDirID` et `ioNamePtr`, rend `dirNFErr` si c'est un fichier, puis appelle `SetupDef` (selector `$0E` de `_HFSDispatch`), l'appel « raw » prévu en 1985 pour les systèmes de fichiers externes à côté de `SetupWDCB`. `SetupDef` remplit `DefVCBPtr`, le WDCB par défaut (volume, dirID, `ioWDProcID`, sans catalog hint) et `DefVRefNum`, qui reçoit le vRefNum du volume et jamais un WD refnum, comme sur un volume HFS. `HGetVol` et `GetVol` sont ensuite servis par le File Manager seul, et un nom relatif avec `ioVRefNum` 0 part du dossier par défaut ([HSetVol](../notes/fs-08-hsetvol-default-directory.md)).
+
 **Contrôles à la charge du volume.** Pour un volume externe, le File Manager ne vérifie ni les droits d'écriture du FCB, ni le verrouillage du volume : il transmet la requête avant ces tests ([écriture](../notes/fs-06-writing-on-ram-volume.md)). Mamba rend lui-même `wrPermErr`, `wPrErr` ou `vLckdErr`. Il écrit aussi 0 dans `ioACUser`, l'octet des privilèges AppleShare que rend `GetCatInfo` : laissé tel quel, l'octet de l'appelant a grisé le bouton Save de Standard File. Le volume SMB, en lecture seule, rend `wPrErr` à toute opération de modification.
 
 **Appels servis par le File Manager seul.** Certaines requêtes n'atteignent jamais le hook : `GetVInfo` est servi depuis le VCB, et un démontage refusé pour fichier ouvert est décidé par le File Manager. Les champs du VCB font donc partie de l'interface ([observation](../notes/fs-01-toextfs-observation.md)).
@@ -60,7 +62,7 @@ flowchart TD
 
 **Un drive propre plutôt que la reprise d'un disque non Macintosh.** La première approche réclamait une disquette refusée par HFS (`noMacDskErr`) et lisait son bloc 0 depuis le hook. Le Macintosh se bloquait ensuite en ROM, vraisemblablement parce que la lecture imbriquée écrasait une adresse de retour du File Manager ([blocage](../notes/fs-03-mount-hang-nomacdskerr.md)). Mamba inscrit désormais son propre drive, à `dQFSID` non nul : `MountVol` arrive au hook sans aucune entrée-sortie. Cette conception n'a pas à être réexaminée tant que le montage n'exige aucune lecture.
 
-**Aucune entrée-sortie du File Manager depuis le hook.** Le hook s'exécute pendant `CmdDone` ; une requête imbriquée y est interdite. Les seules exceptions sont les appels « raw » prévus pour cet usage, comme `SetupWDCB`.
+**Aucune entrée-sortie du File Manager depuis le hook.** Le hook s'exécute pendant `CmdDone` ; une requête imbriquée y est interdite. Les seules exceptions sont les appels « raw » prévus pour cet usage, `SetupWDCB` et `SetupDef`.
 
 **Saut plutôt qu'appel vers l'ancien hook.** La transmission laisse au hook suivant exactement la pile et les registres qu'il aurait reçus du File Manager. Vérifié avec AppleShare présent et avec un hook de test chaîné au-dessus de Mamba ([coexistence](../notes/fs-07-uninstall-and-appleshare.md)).
 
@@ -82,3 +84,4 @@ flowchart TD
 - [FS-05 · Arborescence et noms](../notes/fs-05-tree-and-names.md)
 - [FS-06 · Écriture sur le volume en mémoire](../notes/fs-06-writing-on-ram-volume.md)
 - [FS-07 · Uninstall et coexistence avec AppleShare](../notes/fs-07-uninstall-and-appleshare.md)
+- [FS-08 · `HSetVol` et répertoire par défaut](../notes/fs-08-hsetvol-default-directory.md)

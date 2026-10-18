@@ -386,6 +386,21 @@ short ram_open_wd(char *pb)
     return err;
 }
 
+/* HSetVol (TFSVOL.a, SetDir): the folder named by ioVRefNum, ioDirID and
+ * ioNamePtr becomes the default directory; DefVRefNum receives the volume's
+ * vRefNum, as on HFS. */
+short ram_set_default_folder(char *pb)
+{
+    RamNode *n;
+    short err;
+
+    if ((err = ram_resolve(pb, 1, &n)) != noErr)
+        return err;
+    if (!n->dir)
+        return dirNFErr;
+    return set_default_directory(kRamVRefNum, read32(pb + 28), n->id);  /* ioWDProcID */
+}
+
 /* CloseWD: the File Manager passes the WDCB in D1 without clearing it
  * (TFSVOL.a, CloseWDTrap, "WITHOUT clearing WDCB"); D1 is 0 for a vRefNum. */
 short ram_close_wd(char *wdcb)

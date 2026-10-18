@@ -302,6 +302,22 @@ static short open_wd(char *pb)
     return err;
 }
 
+/* HSetVol (TFSVOL.a, SetDir): the File Manager has determined the volume and
+ * passes the call on; the folder named by ioVRefNum, ioDirID and ioNamePtr
+ * becomes the default directory. Like HFS, DefVRefNum then holds the
+ * volume's vRefNum, even when ioVRefNum was a WD refnum. */
+static short set_default_folder(char *pb)
+{
+    SmbNode *n;
+    short err;
+
+    if ((err = smb_resolve(pb, 1, &n)) != noErr)
+        return err;
+    if (!n->dir)
+        return dirNFErr;
+    return set_default_directory(kSmbVRefNum, read32(pb + 28), n->id);  /* ioWDProcID */
+}
+
 static short get_wd_info(char *pb, char *wdcb)
 {
     if (wdcb != NULL)
@@ -336,6 +352,7 @@ static short serve_hfs_dispatch(long selector, char *pb, long d1)
             write32((char *)d1, 0);                         /* WDVCBPtr */
         return noErr;
     case kSelGetWDInfo: return get_wd_info(pb, (char *)d1);
+    case kSelSetDir: return set_default_folder(pb);
     case kSelCatMove: case kSelDirCreate: case kSelSetCatInfo: case kSelSetVolInfo:
         return wPrErr;
     }
@@ -372,6 +389,7 @@ static long serve_on_private_stack(void *arg)
     case kTrapSetFPos: return set_mark(pb, fcb);
     case kTrapGetFileInfo: return get_file_info(pb);
     case kTrapGetVolInfo: return get_vol_info(pb, r->wdcb);
+    case kTrapSetVol: return set_default_folder(pb);       /* HSetVol only */
     case kTrapFlushVol: case kTrapFlushFile: return noErr;
     case kTrapEject: case kTrapOffline:
         /* Dragging the volume to the Trash: the Finder closes the Desktop,

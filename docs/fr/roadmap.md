@@ -23,7 +23,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 | M2 | Contrat File Manager et stabilité | en cours : arborescence, WDCB et async faits ; applications tierces et annulation ouvertes |
 | M3 | Transport MacTCP | **fait en émulation** (17 octobre 2026) ; MacIP et matériel ouverts |
 | M4 | Portage minimal de libsmb2 | en cours : session complète faite ; signature, 3.x et mesures ouvertes |
-| M5 | Volume SMB en lecture seule | en cours : volume monté, documents de plusieurs types et application ouverts depuis le Finder sur Plus et SE/30, trois configurations Samba et partage macOS ; NAS, `HSetVol` et matériel ouverts |
+| M5 | Volume SMB en lecture seule | en cours : volume monté, documents de plusieurs types et application ouverts depuis le Finder sur Plus et SE/30, trois configurations Samba et partage macOS ; `HSetVol` servi ([FS-08](notes/fs-08-hsetvol-default-directory.md)) ; NAS et matériel ouverts |
 | M6 | Écriture et métadonnées | non commencé côté SMB ; contrat d'écriture exercé sur le volume en mémoire |
 | M7 | Chooser et découverte | non commencé |
 | M8 | Performances, compatibilité et installation | non commencé ; premières mesures mémoire faites |
@@ -32,7 +32,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 
 Par ordre de priorité, au 18 octobre 2026 :
 
-1. **Clore M5** : servir `HSetVol`, que le Finder appelle au lancement d'une application du volume  ; essayer un NAS si l'un est disponible.
+1. **Clore M5** : essayer un NAS si l'un est disponible ; `HSetVol` est servi ([FS-08](notes/fs-08-hsetvol-default-directory.md)).
 2. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi.
 3. **Matériel** : établir le transfert vers un Plus et une SE/30 réels, puis valider M1, M3 et M5.
 

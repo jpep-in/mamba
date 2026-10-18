@@ -39,6 +39,22 @@ OSErr set_eof(short refnum, long eof);
 OSErr close_file(short refnum);
 OSErr unmount_volume(short vref);
 
+/* Default directory. HSetVol on vref/dir and path (NULL: the folder
+ * vref/dir itself); HGetVol gives DefVRefNum, then the volume and the
+ * folder of the default WDCB; GetVol gives DefVRefNum and the volume name. */
+OSErr set_default_folder(short vref, long dir, const char *path);
+OSErr get_default_folder(short *def_vref, short *volume, long *dir);
+OSErr get_default_volume(short *def_vref, unsigned char *name);
+
+/* Default directory saved before a test and put back after it: SetVol on
+ * a WD refnum, else HSetVol on the volume and folder. */
+typedef struct SavedDefault {
+    short def_vref, volume;
+    long dir;
+} SavedDefault;
+void save_default(SavedDefault *saved);
+void restore_default(const SavedDefault *saved);
+
 /* Free bytes of the volume, or -1. */
 long volume_free_bytes(short vref);
 

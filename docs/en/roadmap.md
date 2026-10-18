@@ -23,7 +23,7 @@ The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regr
 | M2 | File Manager contract and stability | in progress: tree, WDCBs and async done; third-party applications and cancellation open |
 | M3 | MacTCP transport | **done in emulation** (17 October 2026); MacIP and hardware open |
 | M4 | Minimal libsmb2 port | in progress: full session done; signing, 3.x and measurements open |
-| M5 | Read-only SMB volume | in progress: volume mounted, documents of several types and an application opened from the Finder on Plus and SE/30, three Samba configurations and a macOS share; NAS, `HSetVol` and hardware open |
+| M5 | Read-only SMB volume | in progress: volume mounted, documents of several types and an application opened from the Finder on Plus and SE/30, three Samba configurations and a macOS share; `HSetVol` served ([FS-08](notes/fs-08-hsetvol-default-directory.md)); NAS and hardware open |
 | M6 | Writing and metadata | not started on SMB; write contract exercised on the RAM volume |
 | M7 | Chooser and discovery | not started |
 | M8 | Performance, compatibility and installation | not started; first memory measurements done |
@@ -32,7 +32,7 @@ The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regr
 
 In order of priority, as of 18 October 2026:
 
-1. **Close M5**: serve `HSetVol`, which the Finder calls when it launches an application of the volume; try a NAS if one is available.
+1. **Close M5**: try a NAS if one is available; `HSetVol` is served ([FS-08](notes/fs-08-hsetvol-default-directory.md)).
 2. **Coexistence with AppleShare**: mount an AFP volume (Netatalk server) while the Mamba volume is served.
 3. **Hardware**: establish the transfer to a real Plus and SE/30, then validate M1, M3 and M5.
 

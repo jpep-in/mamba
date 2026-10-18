@@ -80,7 +80,7 @@ Observations :
 - **Alertes de verrouillage.** À chaque ouverture depuis le Finder, celui-ci prévient d'abord que le document est verrouillé. TeachText affiche ensuite sa propre alerte ; MacPaint n'en affiche pas.
 - **Fenêtre du volume non rouverte.** Après ⌘Q dans TeachText, le Finder revient sans rouvrir la fenêtre du volume : l'état des fenêtres ne peut pas être enregistré sur un volume verrouillé. Un nouveau double-clic sur l'icône la rouvre.
 - **Menus de TeachText 1.2.** « New » et « Open… » restent grisés tant qu'une fenêtre est ouverte : l'application ne gère qu'un document à la fois.
-- **`HSetVol` refusé.** Au lancement de TeachText depuis le partage, le journal de MambaTrace montre un `HSetVol` sur le volume (`$A215`) auquel Mamba répond `paramErr` (-50). Dans les sources (`TFSVOL.a`, `SetDir`), la variante HFS de `SetVol` passe par `FndFilName`, qui renvoie la requête à l'external file system d'un volume étranger. Ni le volume SMB ni le volume en mémoire ne servent cet appel. Le lancement aboutit malgré ce refus, et le dialogue d'ouverture s'ouvre sur le bon volume.
+- **`HSetVol` refusé.** Au lancement de TeachText depuis le partage, le journal de MambaTrace montre un `HSetVol` sur le volume (`$A215`) auquel Mamba répond `paramErr` (-50). Dans les sources (`TFSVOL.a`, `SetDir`), la variante HFS de `SetVol` passe par `FndFilName`, qui renvoie la requête à l'external file system d'un volume étranger. Ni le volume SMB ni le volume en mémoire ne servent cet appel. Le lancement aboutit malgré ce refus, et le dialogue d'ouverture s'ouvre sur le bon volume. Les deux volumes servent désormais cet appel, et l'essai B refait le montre accepté ([FS-08](fs-08-hsetvol-default-directory.md)).
 
 ## Essais de non-régression
 
@@ -98,7 +98,7 @@ Le refus de connexion du premier passage sur le Plus venait du NAT de Snow, qui 
 
 - Exécuté en émulation seulement ; les durées ne valent pas mesure.
 - Deux applications tierces seulement, et des documents à la racine du partage ; un document ouvert depuis un sous-dossier reste à essayer.
-- `HSetVol` n'est pas servi : un programme qui dépend du répertoire par défaut posé par le Finder au lancement pourrait ne pas trouver ses fichiers.
+- `HSetVol` n'était pas servi lors de cet essai ; il l'est depuis [FS-08](fs-08-hsetvol-default-directory.md). Depuis [FN-05](fn-05-list-view-by-name.md), la fenêtre du volume s'ouvre en liste : les coordonnées de l'essai B ne valent plus que pour la vue par icônes.
 - L'application du partage montre une icône générique : le Desktop synthétisé ne contient pas ses `BNDL`, `FREF` et icônes.
 
 ## Révisions
@@ -107,3 +107,4 @@ Le refus de connexion du premier passage sur le Plus venait du NAT de Snow, qui 
 | --- | --- |
 | 18 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Origine du refus de connexion sur le Plus, d'après SM-10. |
+| 19 octobre 2026 | `HSetVol` servi : renvoi vers FS-08, qui refait l'essai B. |

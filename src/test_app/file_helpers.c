@@ -206,6 +206,64 @@ OSErr unmount_volume(short vref)
     return PBUnmountVol(&pb);
 }
 
+OSErr set_default_folder(short vref, long dir, const char *path)
+{
+    WDPBRec wpb;
+
+    memset(&wpb, 0, sizeof(wpb));
+    if (path != NULL) {
+        c2p(gName, path);
+        wpb.ioNamePtr = gName;
+    }
+    wpb.ioVRefNum = vref;
+    wpb.ioWDDirID = dir;
+    return PBHSetVolSync(&wpb);
+}
+
+OSErr get_default_folder(short *def_vref, short *volume, long *dir)
+{
+    WDPBRec wpb;
+    OSErr err;
+
+    memset(&wpb, 0, sizeof(wpb));
+    err = PBHGetVolSync(&wpb);
+    *def_vref = wpb.ioVRefNum;
+    *volume = wpb.ioWDVRefNum;
+    *dir = wpb.ioWDDirID;
+    return err;
+}
+
+OSErr get_default_volume(short *def_vref, unsigned char *name)
+{
+    ParamBlockRec pb;
+    OSErr err;
+
+    memset(&pb, 0, sizeof(pb));
+    name[0] = 0;
+    pb.volumeParam.ioNamePtr = name;
+    err = PBGetVolSync(&pb);
+    *def_vref = pb.volumeParam.ioVRefNum;
+    return err;
+}
+
+void save_default(SavedDefault *saved)
+{
+    get_default_folder(&saved->def_vref, &saved->volume, &saved->dir);
+}
+
+void restore_default(const SavedDefault *saved)
+{
+    ParamBlockRec pb;
+
+    if (saved->def_vref > -4096) {                          /* not a WD refnum */
+        set_default_folder(saved->volume, saved->dir, NULL);
+        return;
+    }
+    memset(&pb, 0, sizeof(pb));
+    pb.volumeParam.ioVRefNum = saved->def_vref;
+    PBSetVolSync(&pb);
+}
+
 long volume_free_bytes(short vref)
 {
     HParamBlockRec hpb;

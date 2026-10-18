@@ -160,6 +160,64 @@ static void test_default_volume(short wd)
           "tree default volume on a WD", err ? err : err2);
 }
 
+/* Default directory after HSetVol, read back by HGetVol and GetVol. */
+static int default_is(short vref, long dir, const char *volume_name)
+{
+    unsigned char name[64];
+    short def, volume, def2;
+    long current;
+
+    if (get_default_folder(&def, &volume, &current) != noErr ||
+        get_default_volume(&def2, name) != noErr)
+        return 0;
+    line("tree: HGetVol vref=%d volume=%d dir=%ld, GetVol vref=%d", def, volume, current, def2);
+    return def == vref && volume == vref && current == dir && def2 == vref &&
+           name[0] == strlen(volume_name) && memcmp(name + 1, volume_name, name[0]) == 0;
+}
+
+/* HSetVol (TFSVOL.a, SetDir): to the root, to a folder by name, to a folder
+ * relative to a WD. DefVRefNum is always the volume's vRefNum; a relative
+ * name with ioVRefNum 0 then opens in the folder. Errors leave the default
+ * directory as it was. */
+static void test_hsetvol(short vref, short wd)
+{
+    static const char content[] = "\x83t\x8E \x88 Cupertino, 1987.\r";
+    SavedDefault saved;
+    unsigned char buf[100];
+    short refnum, def, volume;
+    long actual = 0, dir;
+    OSErr err, err2;
+    int ok;
+
+    save_default(&saved);
+    err = set_default_folder(vref, 2, NULL);
+    check(err == noErr && default_is(vref, 2, "Mamba"), "tree HSetVol to the root", err);
+
+    err = set_default_folder(vref, 2, "Dossier");
+    ok = err == noErr && default_is(vref, kRamDossierID, "Mamba");
+    err2 = err ? err : open_data_fork(0, kSummer, fsRdPerm, &refnum);
+    if (err2 == noErr) {
+        err2 = read_at(refnum, fsAtMark, 0, buf, sizeof(buf), &actual);
+        close_file(refnum);
+    }
+    line("tree: HSetVol Dossier err=%d, Open by relative name err=%d read=%ld", err, err2,
+         actual);
+    check(ok && err2 == eofErr && actual == 23 && memcmp(buf, content, 23) == 0,
+          "tree HSetVol to a folder, file opened by relative name", err ? err : err2);
+
+    err = set_default_folder(wd, 0, "Sous-dossier");
+    check(err == noErr && default_is(vref, kRamSubfolderID, "Mamba"),
+          "tree HSetVol relative to a WD gives the vRefNum", err);
+
+    err = set_default_folder(vref, 2, kMambaWitnessName);
+    err2 = set_default_folder(vref, 2, "Absent");
+    get_default_folder(&def, &volume, &dir);
+    line("tree: HSetVol file err=%d missing err=%d, dir=%ld", err, err2, dir);
+    check(err == dirNFErr && err2 == fnfErr && dir == kRamSubfolderID,
+          "tree HSetVol errors keep the default directory", err);
+    restore_default(&saved);
+}
+
 /* Name limits and path errors, without truncation. */
 static void test_path_errors(short vref)
 {
@@ -244,6 +302,7 @@ void test_ram_tree(short vref)
     wd = test_working_directory(vref);
     test_calls_through_working_directory(wd);
     test_default_volume(wd);
+    test_hsetvol(vref, wd);
     test_path_errors(vref);
     test_large_file(vref);
     test_close_working_directory(wd);

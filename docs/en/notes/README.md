@@ -37,6 +37,7 @@ Page: [Volume and File Manager](../how-it-works/file-manager.md)
 | FS-05 | [Tree and names](fs-05-tree-and-names.md) | WDCBs, pathnames, MacRoman names, volume signature, Finder Info |
 | FS-06 | [Writing on the RAM volume](fs-06-writing-on-ram-volume.md) | Contract of the modifying operations, tests in the real Finder |
 | FS-07 | [Uninstall and coexistence with AppleShare](fs-07-uninstall-and-appleshare.md) | Hook chaining, uninstall at the head or under another hook |
+| FS-08 | [`HSetVol` and the default directory](fs-08-hsetvol-default-directory.md) | Default directory set through `SetupDef`, HFS rules, MambaTest checks |
 
 ## AS · Asynchronous calls
 

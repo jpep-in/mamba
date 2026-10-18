@@ -131,5 +131,6 @@ short ram_set_lock(char *pb, int lock);
 short ram_open_wd(char *pb);
 short ram_close_wd(char *wdcb);
 short ram_get_wd_info(char *pb, char *wdcb);
+short ram_set_default_folder(char *pb);
 
 #endif

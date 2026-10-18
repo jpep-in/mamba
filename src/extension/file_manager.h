@@ -30,7 +30,7 @@ enum {
     kTrapGetVolInfo = 0x07, kTrapCreate = 0x08, kTrapDelete = 0x09, kTrapOpenRF = 0x0A,
     kTrapRename = 0x0B, kTrapGetFileInfo = 0x0C, kTrapSetFileInfo = 0x0D,
     kTrapUnmountVol = 0x0E, kTrapMountVol = 0x0F, kTrapAllocate = 0x10, kTrapGetEOF = 0x11,
-    kTrapSetEOF = 0x12, kTrapFlushVol = 0x13, kTrapEject = 0x17, kTrapGetFPos = 0x18,
+    kTrapSetEOF = 0x12, kTrapFlushVol = 0x13, kTrapSetVol = 0x15, kTrapEject = 0x17, kTrapGetFPos = 0x18,
     kTrapOffline = 0x35, kTrapSetFilLock = 0x41, kTrapRstFilLock = 0x42,
     kTrapSetFilType = 0x43, kTrapSetFPos = 0x44, kTrapFlushFile = 0x45,
     kTrapHFSDispatch = 0x60
@@ -38,9 +38,15 @@ enum {
 
 /* _HFSDispatch selectors (D0). */
 enum {
-    kSelOpenWD = 1, kSelCloseWD = 2, kSelCatMove = 5, kSelDirCreate = 6, kSelGetWDInfo = 7,
+    kSelOpenWD = 1, kSelCloseWD = 2, kSelSetDir = 3, kSelCatMove = 5, kSelDirCreate = 6, kSelGetWDInfo = 7,
     kSelGetCatInfo = 9, kSelSetCatInfo = 10, kSelSetVolInfo = 11
 };
+
+/* WDCB fields (FSEqu.a: WDVCBPtr, WDDirID, WDCatHint, WDProcID), 16 bytes
+ * each; the array at WDCBsPtr starts with its length word, and the entry at
+ * offset 2 is the default WDCB (TFSVOL.a, SetDefWDCB). */
+enum { kWdcbVCB = 0, kWdcbDirID = 4, kWdcbCatHint = 8, kWdcbProcID = 12, kWdcbSize = 16,
+       kDefaultWdcb = 2 };
 
 /* FCB fields (IM IV-179) and fcbMdRByt flags. */
 enum {
@@ -80,5 +86,12 @@ void return_name(char *pb, const unsigned char *pname);
  * systems since October 1985: it reuses a WDCB of the same volume, directory
  * and ioWDProcID. Safe from the hook (TFS.a, TFSVOL.a). */
 short setup_working_directory(short vref, long proc_id, long dir_id, short *wd);
+
+/* SetupDef (_HFSDispatch $0E), the raw call offered to external file
+ * systems with SetupWDCB (TFSVOL.a, 26 September 1985): sets DefVRefNum to
+ * the volume's vRefNum, DefVCBPtr, and the default WDCB (dirID, no catalog
+ * hint, ioWDProcID). What HSetVol does on an HFS volume (TFSVOL.a, SetDir,
+ * SetDefDir). */
+short set_default_directory(short vref, long proc_id, long dir_id);
 
 #endif
