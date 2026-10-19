@@ -18,7 +18,7 @@ CONFIGURATION REQUISE
 
 - Macintosh Plus, SE/30 ou modèle plus récent, 4 Mo de mémoire.
 - System 6.0.8, System 7.0.1 ou System 7.5.3.
-- Une carte Ethernet ; les essais emploient une carte SCSI DaynaPORT.
+- Une interface Ethernet dont le driver est installé : carte native, carte Ethernet SCSI, ou BlueSCSI v2 en Wi-Fi. Les essais emploient une carte DaynaPORT SCSI, émulée par un BlueSCSI ; aucune carte native n'a été essayée.
 - MacTCP (System 6.0.8 et 7.0.1) ou Open Transport (System 7.5.3), réglé dans son tableau de bord : adresse IP, masque et passerelle.
 - Un serveur SMB 2 joignable depuis le Macintosh, avec un compte et son mot de passe. Sur un Mac serveur, le compte doit être coché dans « Options… », « Partage de fichiers Windows ».
 
@@ -86,7 +86,7 @@ REQUIREMENTS
 
 - Macintosh Plus, SE/30 or later model, 4 MB of memory.
 - System 6.0.8, System 7.0.1 or System 7.5.3.
-- An Ethernet card; the tests use a DaynaPORT SCSI card.
+- An Ethernet interface with its driver installed: native card, SCSI Ethernet card, or BlueSCSI v2 over Wi-Fi. The tests use a DaynaPORT SCSI card, emulated by a BlueSCSI; no native card has been tried.
 - MacTCP (System 6.0.8 and 7.0.1) or Open Transport (System 7.5.3), set in its control panel: IP address, mask and gateway.
 - An SMB 2 server reachable from the Macintosh, with an account and its password. On a Mac server, the account must be ticked in "Options…", "Windows File Sharing".
 

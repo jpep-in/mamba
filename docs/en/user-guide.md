@@ -12,7 +12,7 @@ This guide describes how to install Mamba on a classic Macintosh, connect to a s
 | --- | --- |
 | Macintosh | Macintosh Plus or SE/30, 4 MB of memory |
 | System | System 6.0.8; System 7.0.1 and 7.5.3 on the SE/30 ([NT-03](notes/nt-03-system-7-network.md)) |
-| Network | MacTCP 2.0.6 (6.0.8 and 7.0.1) or Open Transport (7.5.3), DaynaPORT SCSI Ethernet card with the SCSI/Link 1.2.2 driver, AppleTalk over EtherTalk; on hardware, DaynaPORT emulated by a BlueSCSI v2 with a Pico W, over Wi-Fi |
+| Network | MacTCP 2.0.6 (6.0.8 and 7.0.1) or Open Transport (7.5.3), DaynaPORT SCSI Ethernet card with the SCSI/Link 1.2.2 driver, AppleTalk over EtherTalk: emulated by Snow and, on hardware, by a BlueSCSI v2 over Wi-Fi. Native Ethernet cards not tried |
 | Server | Samba 4.19: with the `vfs_fruit` module, with named streams only, or without named streams (AppleDouble `._name` files); macOS file sharing, with an account ticked in "Options…", "Windows File Sharing"; SMB dialect 2.1, NTLMv2 authentication, signing accepted |
 
 MacTCP, or Open Transport's TCP/IP control panel, must be configured: IP address, mask and gateway. The server is designated by its IPv4 address or its `.local` name; Mamba does not resolve classic DNS names.
@@ -21,13 +21,28 @@ At startup the extension reserves part of the memory, taken from that of applica
 
 ## Preparing the network
 
-Mamba uses MacTCP, or Open Transport under System 7.5.3, which must already work. With a BlueSCSI v2 with a Pico W, which presents a DaynaPORT card linked over Wi-Fi, the preparation tried is the following ([BlueSCSI documentation](https://bluescsi.com/docs/WiFi-DaynaPORT)):
+Mamba only uses MacTCP, or Open Transport under System 7.5.3, which must already work with an Ethernet interface. Any interface whose driver MacTCP knows should do: native card (NuBus, SE/30 PDS), SCSI Ethernet card, or SCSI card emulated by a BlueSCSI. Only the DaynaPORT SCSI card has been tried, emulated by Snow and, on hardware, by a BlueSCSI v2 over Wi-Fi; no native card has been.
 
-1. **BlueSCSI.** At the root of its SD card, an empty `NE4.hda` file creates the network card, at SCSI ID 4, which must be free. The `bluescsi.ini` file gives the Wi-Fi network, in the `[SCSI]` section: `WiFiSSID=` and `WiFiPassword=`. The Pico W only knows the 2.4 GHz band. The network can also be chosen in the Wi-Fi DA desk accessory, but the connection proved less steady that way than with the `bluescsi.ini` file.
-2. **DaynaPORT driver.** The Installer of the "DaynaPORT 7.5.3" archive looks for its files on a volume named exactly "DaynaPORT Installer": copy the folder's contents to the root of a disk or floppy of that name, launch the Installer, choose "Customize" then "DaynaPORT SCSI/Link". The "Network Resources …" files are not extensions: the Installer takes the driver from them.
-3. **MacTCP.** At the root of the System Folder under System 6, in Control Panels under System 7. In its control panel, select "Ethernet Built-In", which must appear in black, then, through "More…", choose "Manually" and give the mask and the gateway; then type the Macintosh's IP address. Restart: MacTCP only takes its settings at startup.
+### Native Ethernet card
 
-The "Ethernet Built-In" icon does not always appear when the control panel opens; closing and reopening it brings it back. The saved choice stays valid.
+Install the driver supplied by the card's maker, following its documentation, then set MacTCP ([Setting MacTCP](#setting-mactcp)). Nothing is specific to Mamba.
+
+### DaynaPORT SCSI card, real or emulated
+
+The Installer of the "DaynaPORT 7.5.3" archive looks for its files on a volume named exactly "DaynaPORT Installer": copy the folder's contents to the root of a disk or floppy of that name, launch the Installer, choose "Customize" then "DaynaPORT SCSI/Link". The "Network Resources …" files are not extensions: the Installer takes the driver from them.
+
+### BlueSCSI v2 over Wi-Fi
+
+A BlueSCSI v2 with a Pico W presents a DaynaPORT SCSI card linked over Wi-Fi ([BlueSCSI documentation](https://bluescsi.com/docs/WiFi-DaynaPORT)). Besides the DaynaPORT driver above, it needs:
+
+- at the root of its SD card, an empty `NE4.hda` file, which creates the network card at SCSI ID 4, which must be free;
+- in `bluescsi.ini`, `[SCSI]` section, the Wi-Fi network: `WiFiSSID=` and `WiFiPassword=`. The Pico W only knows the 2.4 GHz band. The network can also be chosen in the Wi-Fi DA desk accessory, but the connection proved less steady that way than with the `bluescsi.ini` file.
+
+### Setting MacTCP
+
+MacTCP goes at the root of the System Folder under System 6, in Control Panels under System 7. In its control panel, select the Ethernet interface's icon, which must appear in black: "Ethernet Built-In" for a DaynaPORT card. Through "More…", choose "Manually" and give the mask and the gateway; then type the Macintosh's IP address. Restart: MacTCP only takes its settings at startup.
+
+With the BlueSCSI, the "Ethernet Built-In" icon does not always appear when the control panel opens; closing and reopening it brings it back. The saved choice stays valid.
 
 ## Installation
 
@@ -65,7 +80,7 @@ The volume bears the share's name and a network disk icon. It is locked: the win
 - **Text files.** Mamba does not convert line ends. A text file coming from a modern system is shown on a single line in TeachText, which is also limited to 32 KB of text.
 - **Large folders.** A folder of several hundred files opens normally; Mamba reads again, when needed, the files it forgot to make room.
 - **Capacity shown.** The volume's size and free space do not reflect the server's capacity.
-- **Throughput.** On an SE/30 linked through a BlueSCSI over Wi-Fi, a copy to the local disk proceeds at a few tens of kilobytes per second: allow half an hour for a few tens of megabytes ([CH-05](notes/ch-05-broadcast-discovery-and-dialog.md)).
+- **Throughput.** On an SE/30 linked through a BlueSCSI over Wi-Fi, a copy to the local disk proceeds at a few tens of kilobytes per second: allow half an hour for a few tens of megabytes ([CH-05](notes/ch-05-broadcast-discovery-and-dialog.md)). With a native Ethernet card, the throughput is not measured.
 
 ## Disconnecting
 
@@ -79,8 +94,8 @@ To connect again, choose the server in the Chooser's list and click "Connect".
 | --- | --- | --- |
 | "The server could not be reached" | Server stopped, wrong address or port, MacTCP misconfigured | Check the server's address and port, then the gateway in the MacTCP control panel |
 | "MacTCP has no room in the system heap" (MacTCP -108) | At its first opening, MacTCP does not find enough room in the system heap; observed on a Plus | Restart and connect before opening other applications; or open MacTCP right at startup, for example with MacTCP Ping |
-| Empty Chooser list | No server answers the search: network not linked ("Ethernet Built-In" not selected in MacTCP, BlueSCSI Wi-Fi disconnected), or a server that announces itself neither through Bonjour nor NetBIOS | Check MacTCP and the Wi-Fi; otherwise, "New…" and the server's address |
-| MacTCP only offers LocalTalk | DaynaPORT driver missing from the System, or card not found at startup (`NE4.hda` missing, SCSI ID already taken) | See [Preparing the network](#preparing-the-network) |
+| Empty Chooser list | No server answers the search: network not linked (Ethernet interface not selected in MacTCP, cable unplugged, BlueSCSI Wi-Fi disconnected), or a server that announces itself neither through Bonjour nor NetBIOS | Check MacTCP and the link; otherwise, "New…" and the server's address |
+| MacTCP only offers LocalTalk | Card driver missing, or card not found at startup; with a BlueSCSI, `NE4.hda` missing or SCSI ID already taken | See [Preparing the network](#preparing-the-network) |
 | "The server refused the user name or the password" | Unknown account or wrong password; on a Mac server, account not ticked for Windows file sharing | Check the account and the password |
 | I/O error when opening a file, while the volume is still shown | Connection lost (server stopped, cable unplugged) | Drag the volume to the Trash, then connect again |
 | A wait of several seconds, then an error | The server no longer answers; Mamba waits for its reply during a bounded delay before declaring the connection lost | Same remedy |
