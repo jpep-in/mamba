@@ -53,7 +53,7 @@ sequenceDiagram
 
 - Tried in emulation: connection on Plus and SE/30 under 6.0.8; under 7.0.1, dialog and alert only, for lack of MacTCP in the image. Not yet under 6.0.7 nor on hardware.
 - The connection is synchronous: the Chooser stays blocked for about 30 seconds on a Plus.
-- A server is designated by its IPv4 address: no name resolution, no server discovery, which the current bench cannot check ([CH-03](../notes/ch-03-shares-and-discovery.md)).
+- A server is still designated by its IPv4 address. Server discovery and `.local` names will go through unicast mDNS and NBNS questions, checked on the bench but not yet programmed ([CH-03](../notes/ch-03-shares-and-discovery.md)).
 - A share name typed in the dialog is passed as it is; a non-ASCII name must be chosen from the list.
 
 ## Notes

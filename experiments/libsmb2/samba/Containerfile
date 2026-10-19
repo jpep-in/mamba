@@ -4,10 +4,12 @@
 # du conteneur ; run.sh le publie sur 127.0.0.1 seulement.
 FROM docker.io/library/alpine:3.20
 
-RUN apk add --no-cache samba attr
+RUN apk add --no-cache samba attr avahi
 
 COPY smb.conf /etc/samba/smb.conf
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY avahi-daemon.conf /etc/avahi/avahi-daemon.conf
+COPY smb.service /etc/avahi/services/smb.service
 
 # Fichiers témoins déterministes : le cksum attendu se recalcule sur l'hôte avec
 # la même commande (voir README.md).

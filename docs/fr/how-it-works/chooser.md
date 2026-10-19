@@ -53,7 +53,7 @@ sequenceDiagram
 
 - Essayée en émulation : connexion sur Plus et SE/30 sous 6.0.8 ; sous 7.0.1, dialogue et alerte seulement, faute de MacTCP dans l'image. Pas encore sous 6.0.7 ni sur matériel.
 - La connexion est synchrone : le Chooser reste bloqué pendant environ 30 secondes sur un Plus.
-- Un serveur se désigne par son adresse IPv4 : ni résolution de noms, ni découverte des serveurs, que le banc actuel ne permet pas de vérifier ([CH-03](../notes/ch-03-shares-and-discovery.md)).
+- Un serveur se désigne encore par son adresse IPv4. La découverte des serveurs et les noms `.local` passeront par des questions unicast mDNS et NBNS, vérifiées sur le banc mais pas encore programmées ([CH-03](../notes/ch-03-shares-and-discovery.md)).
 - Un nom de partage tapé dans le dialogue est transmis tel quel ; un nom non ASCII doit être choisi dans la liste.
 
 ## Notes

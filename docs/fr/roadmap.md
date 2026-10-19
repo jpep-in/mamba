@@ -33,7 +33,8 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 Par ordre de priorité, au 19 octobre 2026 :
 
 1. **Matériel** : établir le transfert vers un Plus et une SE/30 réels, puis valider M1, M3, M5 et la connexion par le Chooser ([CH-02](notes/ch-02-chooser-connection.md)), qui remplace MambaTest pour ces essais.
-2. **Chooser** : essai sous 7.0.1 avec MacTCP et sous 6.0.7 ; résolution de noms et découverte avec un banc capable de les vérifier ([CH-03](notes/ch-03-shares-and-discovery.md)).
+2. **Découverte des serveurs** : couche UDP sur MacTCP, questions unicast mDNS (port 5353) et NBNS (port 137) à chaque adresse du sous-réseau, serveurs trouvés affichés dans le Chooser, noms `.local` résolus par les mêmes réponses ([CH-03](notes/ch-03-shares-and-discovery.md)).
+3. **Chooser** : essai sous 7.0.1 avec MacTCP et sous 6.0.7.
 3. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi.
 4. **NAS** : en essayer un si l'un est disponible, pour clore M5.
 
@@ -148,8 +149,8 @@ Par ordre de priorité, au 19 octobre 2026 :
 - [x] Conventions d'un module Chooser compatible System 6, sans y déplacer le client : entrée `RDEV` minimale sous 6.0.8 et 7.0.1, en émulation (19 octobre 2026, [CH-01](notes/ch-01-chooser-device-package.md)).
 - [x] Saisie du serveur, du partage et du compte ; montage et démontage avec erreurs compréhensibles, sans secret dans les journaux (19 octobre 2026, en émulation sur Plus et SE/30, [CH-02](notes/ch-02-chooser-connection.md)).
 - [x] Découverte des partages d'un serveur, connectés dans la même session (19 octobre 2026, en émulation sur Plus et SE/30, [CH-03](notes/ch-03-shares-and-discovery.md)).
-- [ ] Résolution DNS par le resolver de MacTCP ; DNS-SD `_smb._tcp` exclu, faute de multicast dans MacTCP ([CH-03](notes/ch-03-shares-and-discovery.md)).
-- [ ] Balayage NBNS du sous-réseau en unicast (proposé, [analyse](notes/sm-07-nbns-discovery-proposal.md) ; à vérifier sur Windows, macOS et Samba).
+- [ ] Découverte des serveurs sans multicast : questions unicast mDNS `_smb._tcp` (Mac, Linux avec Avahi, NAS) et NBNS (Windows, Samba avec `nmbd`), vérifiées sur le banc de l'hôte ([CH-03](notes/ch-03-shares-and-discovery.md), [SM-07](notes/sm-07-nbns-discovery-proposal.md)).
+- [ ] Noms `.local` par les réponses mDNS ; noms DNS par le resolver de MacTCP.
 - [ ] Validé sur matériel.
 
 **Acceptation :** montage depuis le Chooser sans outil de développement ; la découverte reste facultative tant que la saisie manuelle est fiable.

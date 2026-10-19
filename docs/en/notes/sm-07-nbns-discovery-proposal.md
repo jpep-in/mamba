@@ -12,4 +12,4 @@ Sweep of the subnet without multicast, in the manner of `nbtscan`: one *node sta
 | --- | --- |
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as SM-07; links and file names updated. |
-| 19 October 2026 | Snow's bench does not forward broadcasts, and the host Mac does not answer NBNS: see [CH-03](ch-03-shares-and-discovery.md). |
+| 19 October 2026 | Bench: NBNS answers in unicast with Samba and `nmbd`; the Mac answers unicast mDNS, not NBNS: see [CH-03](ch-03-shares-and-discovery.md). |

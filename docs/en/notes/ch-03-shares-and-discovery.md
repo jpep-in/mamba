@@ -1,82 +1,101 @@
-# CH-03 · Share list, forgotten servers, names and discovery
+# CH-03 · A server's shares and server discovery
 
 [Français](../../fr/notes/ch-03-shares-and-discovery.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, real Finder, witness Samba 4.19 and macOS file sharing. Base revision `36ac019` plus this change. Status: run in emulation, except the part on names and discovery, which remains a study.
+Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, real Finder; witness Samba 4.19, with `nmbd` and Avahi for the discovery bench; macOS file sharing on the bench's Mac (`john-mbpro.local`). Base revision `36ac019` plus this change. Status: share list run in emulation; discovery studied on the host bench, not yet programmed in Mamba.
 
 ## Purpose
 
-Complete the connection through the Chooser ([CH-02](ch-02-chooser-connection.md)): choose a share from the list of the server's shares, forget a saved server, then establish what name resolution and server discovery would require under MacTCP.
+From the Chooser, the user can now choose the share from the list of the server's shares, and forget a saved server. This note describes these two functions and their tests. It then establishes, through a bench, how Mamba will be able to find the network's servers without multicast, which MacTCP does not offer.
+
+## Three distinct needs
+
+| Need | What the user types | Mechanism | State |
+| --- | --- | --- | --- |
+| A server's shares | the server's address; Mamba offers its shares | srvsvc on `IPC$` | done |
+| Server name | a name (`john-mbpro.local`, `nas.home`) instead of the address | mDNS or DNS | studied |
+| Server discovery | nothing: the Chooser shows the network's servers | mDNS (`_smb._tcp`) and NetBIOS | studied |
 
 ## Share list
 
-**libsmb2.** The pinned revision contains a self-contained srvsvc client, `smb2_share_enum_async` ([smb2-share-enum.c](../../../external/libsmb2/lib/smb2-share-enum.c)): opening of the `srvsvc` pipe on `IPC$`, `NetrShareEnum` through `FSCTL_PIPE_TRANSCEIVE`, without libdcerpc. It allocates its 64 KB read buffer only if the reply exceeds the IOCTL's output, itself 64 KB: that case does not arise for a few dozen shares, and no patch is needed.
+- **libsmb2.** The pinned revision contains a self-contained srvsvc client, `smb2_share_enum_async` ([smb2-share-enum.c](../../../external/libsmb2/lib/smb2-share-enum.c)), without libdcerpc. Its 64 KB read buffer is allocated only if the reply exceeds the IOCTL's output, also 64 KB, which does not happen for a few dozen shares.
+- **A single login.** A libsmb2 connection targets a single share. Once the share is chosen, Mamba sends a raw `TREE_CONNECT` (`smb2_cmd_tree_connect_async`) in the same session; libsmb2 makes the new tree the one of the requests that follow. The negotiation and the login, about 20 seconds on the Plus, are done only once.
+- **Driver.** `Control` 130 (`kMambaCsListShares`) opens a session on `IPC$`, returns up to 24 disk shares (without hidden shares nor those whose name ends with `$`) and keeps the session. The `Control` 129 that follows, for the same server and user, only does the `TREE_CONNECT` and says so through the `same_session` field of `MambaConnect`. `Control` 131 (`kMambaCsCloseSession`) closes the session without a choice.
+- **Chooser.** "Shares…" presents the list in a second dialog; a double-click or "Connect" mounts the share. "Forget" removes a saved server.
 
-**A single login.** A libsmb2 connection targets a single share. To avoid repeating the negotiation and the login, about 20 seconds on the Plus, once a share is chosen Mamba sends a raw `TREE_CONNECT` (`smb2_cmd_tree_connect_async`) on `\\server\share` in the same session. libsmb2 makes the new tree the one of the requests that follow.
-
-**Driver.** Two `Control` codes are added ([mamba_api.h](../../../src/extension/mamba_api.h)):
-
-| Code | Effect |
+| Test | Result |
 | --- | --- |
-| 130 (`kMambaCsListShares`) | Session on `IPC$`, list of the disk shares (type `STYPE_DISKTREE`, without hidden shares nor those whose name ends with `$`), 24 at most; the session stays open |
-| 131 (`kMambaCsCloseSession`) | Closes the session left open without a share chosen |
-
-A `Control` 129 that follows, for the same server and user, only does the `TREE_CONNECT`, then mounts the volume. It says so through the `same_session` field of `MambaConnect`. For another server, the list session is closed, then a complete connection takes place.
-
-**Chooser.** The dialog gains a "Shares…" button: it asks the driver for the list, presents it in a second dialog (List Manager list in a user item, double-click or "Connect"), then connects the chosen share. A "Forget" button, present for a saved server, removes it from the `'MbSv'` resource and from the list.
-
-## Tests
-
-MambaTest checks the new calls on the witness Samba: the list of the three shares without `IPC$`, the connection of `temoin-ad` in the same session (`same_session`), then the unmount, and finally a list followed by a close without a choice.
-
-| Test | Result (exit code 0) |
-| --- | --- |
+| Plus, witness Samba: "Shares…", then "temoin" | three shares listed; "temoin" mounted; a single TCP connection seen by the relay |
+| SE/30, macOS share: "Shares…", then "Mac Classic" | five shares listed, including the account's home folder; volume mounted, window opened |
+| Plus: "Forget" on a saved server | server removed from the list |
 | Network bench, diagnostic, Plus and SE/30 | 123 checks out of 123 |
 | Network bench, production, Plus and SE/30 | 66 checks out of 66 |
 | System matrix, RAM volume | 57 checks out of 57 in all six cells |
 
-| Measurement, Plus | Value |
-| --- | ---: |
-| Share list (login included) | 1,351 ticks |
-| Connection of the chosen share, in the same session, mount included | 1,095 ticks, 4 SMB requests |
-| libsmb2 block peak after the list and the connection | 72,888 bytes |
+MambaTest checks the list, the connection in the same session and the close without a choice. On the Plus, the list takes 1,351 ticks, login included, and the connection of the chosen share 1,095 ticks with 4 SMB requests, mount included; the libsmb2 block peaks at 72,888 bytes. A MambaTest throughput test failed once on the SE/30 with MacTCP error -23016 (`duplicateSocket`), without happening again.
 
-Durations are Snow's and only serve for comparison.
+## How a Mac finds servers
 
-In the Chooser:
+The macOS Finder finds SMB servers through Bonjour: mDNS, service `_smb._tcp`. On the bench's network, `dns-sd -B _smb._tcp` shows the Mac itself, "moode" and "Freebox Server".
 
-| Test | Result |
+mDNS normally asks by multicast, which MacTCP does not offer. But an mDNS responder also answers a question sent **in unicast** to its port 5353, from an ordinary port, if it comes from its subnet (RFC 6762, sections 5.5 and 6.7). The bench checks it:
+
+| Unicast question | Responder | Answer |
+| --- | --- | --- |
+| PTR `_smb._tcp.local`, to `192.168.1.175:5353` | the Mac's mDNSResponder | 270 bytes: instance "MacBook Pro de Jonathan", SRV port 445 on `john-mbpro.local`, A `192.168.1.175` |
+| PTR `_smb._tcp.local`, from a neighbouring container | the witness Samba's Avahi | instance "Samba temoin", SRV port 445 on `temoin.local`, A `10.88.0.26` |
+| The same, from the host through Podman's port redirection | the witness Samba's Avahi | none: the question does not come from the container's subnet |
+
+A single question therefore returns the server's name, its port and its IPv4 address.
+
+## NetBIOS with a Linux server
+
+With `nmbd` running, the witness Samba answers in unicast, on its port 137, from the host:
+
+| Question | Answer |
 | --- | --- |
-| Plus, witness Samba: "Shares…", list "temoin", "temoin-flux", "temoin-ad", "Connect" | "temoin" mounted; the relay saw a single TCP connection |
-| SE/30, macOS share: "Shares…" | five shares: the three public folders, "Mac Classic" and the "mamba" home folder |
-| SE/30, macOS share: double-click on "Mac Classic" | volume mounted, window opened in the Finder |
-| Plus: "Connect" on a saved server, then "Forget" | server removed from the list |
+| *Node status* | `TEMOIN <00>`, `TEMOIN <03>`, `TEMOIN <20>` (file server), `WORKGROUP <00>`, `WORKGROUP <1E>` |
+| Name `TEMOIN <20>` | address `10.88.0.26` |
 
-A MambaTest throughput test failed once on the SE/30 with MacTCP error -23016 (`duplicateSocket`); it did not happen again on the next pass.
+The bench's Mac, for its part, answers no NBNS question.
 
-## Server names: study
+## Consequences for Mamba
 
-A server is still designated by its IPv4 address. Three resolution routes are possible:
+- **Discovery.** Mamba can ask each address of its subnet, 254 at most, in unicast UDP: on port 5353 for Macs, Linux with Avahi and NAS devices that announce Bonjour; on port 137 for Windows and Samba with `nmbd`. Neither multicast nor broadcast is needed: MacTCP is enough, with a UDP layer (UDPCreate, UDPWrite, UDPRead) to write.
+- **`.local` names.** The answers of that search also give the names: `john-mbpro.local` can be resolved without a name server.
+- **Limit.** A responder only answers questions from its subnet. A Mac linked through a MacIP gateway must receive an address on that subnet, which is the usual case.
+- **Bench in emulation.** Snow's NAT sends the emulated Macintosh's questions from the host: the bench's Mac and the devices of the local network see them come from their subnet and will answer. The container's Samba will not answer in mDNS, because of Podman's redirection, but will answer in NBNS on the host's port 1137.
 
-- **DNS through MacTCP's resolver.** The resolver is the `dnrp` code of the MacTCP file, opened by an `OPENRESOLVER` selector then called with `STRTOADDR`. Two versions of its interface were read, without taking any line from them: Apple's `DNR.c` (1988), which passes the selector as a long integer, and the copy from Cloud 7 0.5.4 in the MacPack image, which declares it `short`. The exact form of the call is to be established by an experiment. For that, `STRTOADDR` on an address in digits, resolved without a network, is enough. A real resolution requires a name server configured in MacTCP and local names known to that server, which the bench does not provide.
-- **NetBIOS (NBNS).** A name query goes out as a UDP broadcast to port 137. Snow's NAT does not forward broadcasts: it forwards only unicast UDP whose source port is above 1023. The host Mac answered no NBNS query, neither name nor *node status*, not even for its own NetBIOS name (`MAC-036C2F`). The witness Samba has NetBIOS disabled.
-- **mDNS (`.local`).** It requires multicast, which MacTCP does not offer.
+## mdns library
 
-## Discovery: study
+[mjansson/mdns](https://github.com/mjansson/mdns) is a C mDNS and DNS-SD library, with no allocation, in the public domain (Unlicense), with no published version. It was not cloned; its `mdns.h` file was read online.
 
-- **Unicast NBNS sweep** ([SM-07](sm-07-nbns-discovery-proposal.md)). It passes Snow's NAT and needs no broadcast. However, it only finds servers that answer NBNS: Windows, and Samba with `nmbd`. macOS file sharing did not answer it. Trying it would require an NBNS responder reachable from the host on port 137, already taken on this Mac.
-- **DNS-SD (`_smb._tcp`).** It relies on mDNS, hence on multicast: impossible with MacTCP, possible with Open Transport, outside the System 6 targets.
-- **Conclusion.** M7's acceptance criterion leaves discovery optional as long as manual entry is reliable. With the share list and saved servers, entry comes down to the server's address and the account. Discovery and name resolution are deferred. They will be taken up with a bench able to check them: a real local network with a Windows server or Samba with `nmbd`, and a name server configured in MacTCP.
+- **Reusable as is.** Record decoding: `mdns_string_extract`, `mdns_record_parse_ptr`, `mdns_record_parse_srv`, `mdns_record_parse_txt`, `mdns_record_parse_a`. These functions work on a buffer, read fields through `memcpy`, which suits the 68000, bound compression pointers (16 jumps) and use neither 64-bit integers nor floating point.
+- **To replace.** Sending and receiving, `mdns_query_send` and `mdns_query_recv`, assume BSD UDP sockets and call `sendto`, `recvfrom` and `getsockname`. Under MacTCP, the question, a few dozen bytes, will be built by Mamba, and the answers passed to the decoder.
+- **Integration.** Submodule pinned on a SHA in `external/`, unmodified; `mdns_record_parse_a` writes a `struct sockaddr_in`, already provided by Mamba's socket layer.
+
+## Method
+
+Bonjour search on the host: `dns-sd -B _smb._tcp local.` and `dns-sd -G v4 john-mbpro.local`. Unicast questions written for this bench in Python (outside the repository): PTR `_smb._tcp.local` then SRV to port 5353 of an address; NBNS *node status* and name question to port 137.
+
+The witness Samba now starts `nmbd` (name `TEMOIN`) and Avahi, which announces `_smb._tcp` through a service file ([smb.service](../../../experiments/libsmb2/samba/smb.service)). `run.sh samba-start` publishes their UDP ports on the host:
+
+```bash
+experiments/libsmb2/run.sh samba-start
+```
+
+The container's port 137 on `127.0.0.1:1137`, port 5353 on `127.0.0.1:15353`.
 
 ## Limits
 
-- Run in emulation only.
-- Names typed in the dialog are passed as they are: a non-ASCII share name must be chosen from the list, where it keeps its UTF-8 encoding.
-- The list session stays open if the Chooser is closed other than by "Cancel"; it is closed by the next connection.
-- 24 shares at most are presented; the total number is given to the driver.
+- Discovery and `.local` names are studied, not programmed.
+- A classic DNS name (`nas.home`) requires MacTCP's resolver and a name server. Two versions of the resolver's interface, read without taking lines from them, differ on the selector's size: an experiment must settle it.
+- A share name typed in the dialog is passed as it is; a non-ASCII name must be chosen from the list.
+- The list session stays open if the Chooser is closed other than by "Cancel"; the next connection closes it.
 
 ## Revisions
 
 | Date | Revision |
 | --- | --- |
 | 19 October 2026 | Written. |
+| 19 October 2026 | Rewritten around the three needs; discovery bench: unicast mDNS on the Mac and Avahi, NBNS with `nmbd`, review of the mdns library. |

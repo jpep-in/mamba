@@ -59,4 +59,8 @@ ad=${ad}00000002000000520000014d                # resource fork : ID 2, $52, 333
 ad=${ad}5445585474747874000000000000000000000000000000000000000000000000 # TEXT ttxt
 printf '%s%s' "$ad" "${rsrc#0x}" | xxd -r -p > /srv/temoin-ad/._Avec-ressources
 
+# Découverte : NBNS (nmbd) et mDNS (Avahi), en arrière-plan.
+nmbd --daemon
+avahi-daemon --daemonize --no-drop-root
+
 exec smbd --foreground --no-process-group --debug-stdout

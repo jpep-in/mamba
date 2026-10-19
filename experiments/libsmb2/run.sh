@@ -18,6 +18,9 @@ RETRO68_ROOT="${RETRO68_ROOT:-${REPO_ROOT}/../Retro68-build/toolchain}"
 SAMBA_IMAGE=mamba-samba-temoin
 SAMBA_CONTAINER=mamba-samba-temoin
 SAMBA_PORT=1445
+# Banc de découverte : NBNS (137) et mDNS (5353) du conteneur, en UDP.
+SAMBA_NBNS_PORT=1137
+SAMBA_MDNS_PORT=15353
 
 usage() {
     cat <<EOF
@@ -117,7 +120,8 @@ samba_start() {
     podman build -q -t "$SAMBA_IMAGE" "${HERE}/samba" >/dev/null
     podman rm -f "$SAMBA_CONTAINER" >/dev/null 2>&1 || true
     podman run -d --name "$SAMBA_CONTAINER" --env-file "${BUILD}/samba/test.env" \
-        -p "127.0.0.1:${SAMBA_PORT}:445" "$SAMBA_IMAGE" >/dev/null
+        -p "127.0.0.1:${SAMBA_PORT}:445" -p "127.0.0.1:${SAMBA_NBNS_PORT}:137/udp" \
+        -p "127.0.0.1:${SAMBA_MDNS_PORT}:5353/udp" "$SAMBA_IMAGE" >/dev/null
     # Application de l'utilisateur, hors Git, posée sur le partage « temoin »
     # pour les essais du Finder (MAMBA_SHARE_APPLICATION= pour s'en passer).
     local app="${MAMBA_SHARE_APPLICATION-${REPO_ROOT}/build/snow/applications/TeachText-1.2.bin}"

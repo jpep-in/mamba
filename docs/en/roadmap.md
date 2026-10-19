@@ -33,7 +33,8 @@ The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regr
 In order of priority, as of 19 October 2026:
 
 1. **Hardware**: establish the transfer to a real Plus and SE/30, then validate M1, M3, M5 and the connection through the Chooser ([CH-02](notes/ch-02-chooser-connection.md)), which replaces MambaTest for these tests.
-2. **Chooser**: test under 7.0.1 with MacTCP and under 6.0.7; name resolution and discovery with a bench able to check them ([CH-03](notes/ch-03-shares-and-discovery.md)).
+2. **Server discovery**: UDP layer on MacTCP, unicast mDNS (port 5353) and NBNS (port 137) questions to each address of the subnet, servers found shown in the Chooser, `.local` names resolved by the same answers ([CH-03](notes/ch-03-shares-and-discovery.md)).
+3. **Chooser**: test under 7.0.1 with MacTCP and under 6.0.7.
 3. **Coexistence with AppleShare**: mount an AFP volume (Netatalk server) while the Mamba volume is served.
 4. **NAS**: try one if one is available, to close M5.
 
@@ -148,8 +149,8 @@ In order of priority, as of 19 October 2026:
 - [x] Conventions of a System 6 compatible Chooser module, without moving the client into it: minimal `RDEV` entry under 6.0.8 and 7.0.1, in emulation (19 October 2026, [CH-01](notes/ch-01-chooser-device-package.md)).
 - [x] Server, share and account entry; mount and unmount with understandable errors, no secret in the logs (19 October 2026, in emulation on Plus and SE/30, [CH-02](notes/ch-02-chooser-connection.md)).
 - [x] Discovery of a server's shares, connected in the same session (19 October 2026, in emulation on Plus and SE/30, [CH-03](notes/ch-03-shares-and-discovery.md)).
-- [ ] DNS resolution through MacTCP's resolver; DNS-SD `_smb._tcp` excluded, for lack of multicast in MacTCP ([CH-03](notes/ch-03-shares-and-discovery.md)).
-- [ ] Unicast NBNS sweep of the subnet (proposed, [analysis](notes/sm-07-nbns-discovery-proposal.md); to check on Windows, macOS and Samba).
+- [ ] Server discovery without multicast: unicast mDNS `_smb._tcp` questions (Macs, Linux with Avahi, NAS) and NBNS (Windows, Samba with `nmbd`), checked on the host bench ([CH-03](notes/ch-03-shares-and-discovery.md), [SM-07](notes/sm-07-nbns-discovery-proposal.md)).
+- [ ] `.local` names through the mDNS answers; DNS names through MacTCP's resolver.
 - [ ] Validated on hardware.
 
 **Acceptance:** mount from the Chooser with no development tool; discovery stays optional while manual entry is reliable.
