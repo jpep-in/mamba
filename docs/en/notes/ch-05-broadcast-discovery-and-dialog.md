@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/ch-05-broadcast-discovery-and-dialog.md)
 
-Bench: real Macintosh Plus and SE/30 under French System 6.0.8, BlueSCSI v2 as a Wi-Fi DaynaPORT, MacTCP 2.0.6; Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, witness Samba 4.19. Base revision `19841ae` plus this change. Status: first hardware test reported by the user; fixes run in emulation, not yet on hardware.
+Bench: real Macintosh Plus and SE/30 under French System 6.0.8, BlueSCSI v2 as a Wi-Fi DaynaPORT, MacTCP 2.0.6; Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, witness Samba 4.19. Base revision `19841ae` plus this change. Status: hardware tests reported by the user, before and after the fixes; fixes also run in emulation.
 
 ## Purpose
 
@@ -62,9 +62,22 @@ MAMBA_CHOOSER=1 MAMBA_SECONDS=200 scripts/network-bench.sh --drag 20,9,40,123,26
 
 No bench log contains the test password.
 
+## Hardware test after the fixes
+
+Revision `0e1bd53`, real SE/30, reported by the user:
+
+| Test | Observation |
+| --- | --- |
+| BlueSCSI Wi-Fi set through `bluescsi.ini` rather than through the Wi-Fi DA | steadier connection |
+| Server search by broadcast | fast, list filled |
+| Copy of a 38 MB file from the Mamba volume to the local disk | completed; throughput seen by the Freebox between 130 and 220 kbit/s, that is 16 to 27 KB/s, headers included |
+
+For comparison, the BlueSCSI documentation gives about 60 KB/s with Fetch on a PowerBook 180 (68030 at 33 MHz) linked through the same BlueSCSI, and 80 KB/s with a real DaynaPORT. The SE/30 has a 68030 at 16 MHz: its ceiling with this hardware is not measured. The copy's duration was not timed.
+
 ## Limits
 
-- The search by broadcast was not tried on hardware; only the servers' answers were, from the host Mac.
+- The search by broadcast was only tried on the SE/30; the servers found were not recorded.
+- The throughput is not compared with the SE/30's ceiling with this hardware, through Fetch for example.
 - A Windows server that does not answer a broadcast *node status* is not found; none was tried.
 - Mounting a single share directly was not tried: the witness Samba and the bench's Mac offer several.
 - The room MacTCP needs on the real Plus is not measured; the 24 KB reservation stays that of [CH-02](ch-02-chooser-connection.md).
@@ -74,3 +87,4 @@ No bench log contains the test password.
 | Date | Revision |
 | --- | --- |
 | 19 October 2026 | Written. |
+| 20 October 2026 | Hardware test after the fixes: search by broadcast, 38 MB copy. |

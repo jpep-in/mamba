@@ -4,7 +4,7 @@
 
 Ce guide décrit l'installation de Mamba sur un Macintosh classique, la connexion à un partage et l'utilisation du volume dans le Finder. Mamba est en développement : le volume est en lecture seule. Le guide décrit l'état actuel, sans anticiper les fonctions à venir ; celles-ci sont suivies dans la [roadmap](roadmap.md).
 
-> Tous les essais ont été menés en émulation, sous Snow. Aucun n'a encore été mené sur un Macintosh réel.
+> La plupart des essais ont été menés en émulation, sous Snow. Les premiers essais sur un Macintosh réel, un Plus et une SE/30 sous System 6.0.8 avec un BlueSCSI en DaynaPORT Wi-Fi, sont décrits dans [CH-05](notes/ch-05-broadcast-discovery-and-dialog.md) : sur la SE/30, la recherche des serveurs, la connexion, le montage et la copie d'un gros fichier ont abouti.
 
 ## Configuration requise
 
@@ -12,12 +12,22 @@ Ce guide décrit l'installation de Mamba sur un Macintosh classique, la connexio
 | --- | --- |
 | Macintosh | Macintosh Plus ou SE/30, 4 Mo de mémoire |
 | Système | System 6.0.8 ; System 7.0.1 et 7.5.3 sur la SE/30 ([NT-03](notes/nt-03-system-7-network.md)) |
-| Réseau | MacTCP 2.0.6 (6.0.8 et 7.0.1) ou Open Transport (7.5.3), carte Ethernet SCSI DaynaPORT avec le driver SCSI/Link 1.2.2, AppleTalk sur EtherTalk |
+| Réseau | MacTCP 2.0.6 (6.0.8 et 7.0.1) ou Open Transport (7.5.3), carte Ethernet SCSI DaynaPORT avec le driver SCSI/Link 1.2.2, AppleTalk sur EtherTalk ; sur matériel, DaynaPORT émulée par un BlueSCSI v2 avec Pico W, en Wi-Fi |
 | Serveur | Samba 4.19 : avec le module `vfs_fruit`, avec des flux nommés seuls, ou sans flux nommés (fichiers AppleDouble `._nom`) ; partage de fichiers de macOS, avec un compte coché dans « Options… », « Partage de fichiers Windows » ; dialecte SMB 2.1, authentification NTLMv2, signature acceptée |
 
 MacTCP, ou le tableau de bord TCP/IP d'Open Transport, doit être configuré : adresse IP, masque et passerelle. Le serveur est désigné par son adresse IPv4 ou son nom `.local` ; Mamba ne résout pas les noms DNS classiques.
 
 L'extension réserve au démarrage une part de la mémoire, prise sur celle des applications ; la page [Mémoire](how-it-works/memory.md) en donne la mesure sur un Plus de 4 Mo.
+
+## Préparer le réseau
+
+Mamba emploie MacTCP, ou Open Transport sous System 7.5.3, qui doit déjà fonctionner. Avec un BlueSCSI v2 à Pico W, qui présente une carte DaynaPORT reliée en Wi-Fi, la préparation essayée est la suivante ([documentation de BlueSCSI](https://bluescsi.com/docs/WiFi-DaynaPORT)) :
+
+1. **BlueSCSI.** À la racine de sa carte SD, un fichier vide `NE4.hda` crée la carte réseau, à l'ID SCSI 4, qui doit être libre. Le fichier `bluescsi.ini` donne le réseau Wi-Fi, dans la section `[SCSI]` : `WiFiSSID=` et `WiFiPassword=`. Le Pico W ne connaît que la bande de 2,4 GHz. Le réseau peut aussi se choisir dans le desk accessory Wi-Fi DA, mais la connexion s'est montrée moins régulière ainsi qu'avec le fichier `bluescsi.ini`.
+2. **Driver DaynaPORT.** L'Installer de l'archive « DaynaPORT 7.5.3 » cherche ses fichiers sur un volume nommé exactement « DaynaPORT Installer » : copier le contenu du dossier à la racine d'un disque ou d'une disquette de ce nom, lancer l'Installer, choisir « Customize » puis « DaynaPORT SCSI/Link ». Les fichiers « Network Resources … » ne sont pas des extensions : l'Installer y prend le driver.
+3. **MacTCP.** À la racine du System Folder sous System 6, dans Control Panels sous System 7. Dans son tableau de bord, sélectionner « Ethernet Built-In », qui doit apparaître en noir, puis, par « More… », choisir « Manually » et indiquer le masque et la passerelle ; taper ensuite l'adresse IP du Macintosh. Redémarrer : MacTCP ne prend ses réglages qu'au démarrage.
+
+L'icône « Ethernet Built-In » n'apparaît pas toujours à l'ouverture du tableau de bord ; le fermer et le rouvrir la fait revenir. Le choix enregistré reste valable.
 
 ## Installation
 
@@ -34,7 +44,7 @@ Pour désinstaller Mamba, retirer Mamba et MambaChooser du System Folder, ou du 
 
 La connexion se fait dans le Chooser, par l'entrée MambaChooser installée avec l'extension.
 
-1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « MambaChooser ». Mamba cherche alors les serveurs du réseau, pendant environ deux secondes : la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés.
+1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « MambaChooser ». Mamba cherche alors les serveurs du réseau, pendant environ deux secondes : la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés. Sont trouvés les serveurs du même sous-réseau qui s'annoncent par Bonjour (Mac, NAS, Linux avec Avahi) ou par NetBIOS (Samba avec `nmbd`).
 2. Choisir un serveur dans la liste et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… ».
 3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`john-mbpro.local`), suivi au besoin de `:port` (445 par défaut). Indiquer l'utilisateur et le mot de passe, puis cliquer sur « Connect ». Si le serveur offre plusieurs partages, Mamba en présente la liste : choisir le partage et cliquer sur « Connect ». S'il n'en offre qu'un, il est monté directement.
 
@@ -55,6 +65,7 @@ Le volume porte le nom du partage et une icône de disque réseau. Il est verrou
 - **Fichiers texte.** Mamba ne convertit pas les fins de ligne. Un fichier texte venu d'un système moderne s'affiche sur une seule ligne dans TeachText, qui se limite par ailleurs à 32 Ko de texte.
 - **Grands dossiers.** Un dossier de plusieurs centaines de fichiers s'ouvre normalement ; Mamba relit au besoin ceux qu'il a oubliés pour faire de la place.
 - **Capacité affichée.** La taille et la place libre du volume n'indiquent pas la capacité du serveur.
+- **Débit.** Sur une SE/30 reliée par un BlueSCSI en Wi-Fi, une copie vers le disque local avance à quelques dizaines de kilo-octets par seconde : compter une demi-heure pour quelques dizaines de mégaoctets ([CH-05](notes/ch-05-broadcast-discovery-and-dialog.md)).
 
 ## Déconnexion
 
@@ -67,6 +78,9 @@ Pour se reconnecter, choisir le serveur dans la liste du Chooser et cliquer sur 
 | Symptôme | Cause probable | Remède |
 | --- | --- | --- |
 | « The server could not be reached » | Serveur arrêté, mauvaise adresse ou mauvais port, MacTCP mal configuré | Vérifier l'adresse et le port du serveur, puis la passerelle dans le tableau de bord MacTCP |
+| « MacTCP has no room in the system heap » (MacTCP -108) | À sa première ouverture, MacTCP ne trouve pas assez de place dans le system heap ; constaté sur un Plus | Redémarrer et se connecter avant d'ouvrir d'autres applications ; ou ouvrir MacTCP dès le démarrage, par exemple avec MacTCP Ping |
+| Liste du Chooser vide | Aucun serveur ne répond à la recherche : réseau non relié (« Ethernet Built-In » non sélectionné dans MacTCP, Wi-Fi du BlueSCSI déconnecté), ou serveur qui ne s'annonce ni par Bonjour ni par NetBIOS | Vérifier MacTCP et le Wi-Fi ; sinon, « New… » et l'adresse du serveur |
+| MacTCP ne propose que LocalTalk | Driver DaynaPORT absent du System, ou carte non trouvée au démarrage (`NE4.hda` absent, ID SCSI déjà pris) | Voir [Préparer le réseau](#préparer-le-réseau) |
 | « The server refused the user name or the password » | Compte inconnu ou mot de passe faux ; sur un Mac serveur, compte non coché dans le partage de fichiers Windows | Vérifier le compte et le mot de passe |
 | Erreur d'entrée-sortie à l'ouverture d'un fichier, alors que le volume reste affiché | Connexion perdue (serveur arrêté, câble débranché) | Glisser le volume vers la corbeille, puis se reconnecter |
 | Attente de plusieurs secondes, puis erreur | Le serveur ne répond plus ; Mamba attend sa réponse pendant un délai borné avant de déclarer la connexion perdue | Même remède |
@@ -75,7 +89,8 @@ Pour se reconnecter, choisir le serveur dans la liste du Chooser et cliquer sur 
 ## Limites actuelles
 
 - Lecture seule.
-- Un seul partage, nommé `temoin`, et une connexion par l'application de test.
-- Seul un serveur Samba a été essayé.
+- Un seul volume Mamba monté à la fois.
+- Serveurs essayés : Samba et le partage de fichiers de macOS ; ni Windows ni NAS.
+- Débit modeste ; la recherche par broadcast et le nouveau dialogue n'ont été essayés que sur la SE/30 réelle.
 - Aucune reconnexion automatique après une perte du réseau.
 - Pendant une requête au serveur, l'application qui l'a émise attend la réponse et ne réagit plus ; les autres volumes attendent également.

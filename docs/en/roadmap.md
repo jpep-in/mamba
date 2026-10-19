@@ -32,7 +32,7 @@ The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regr
 
 In order of priority, as of 19 October 2026:
 
-1. **Hardware**: the distribution floppy installs, and a real SE/30 mounted a volume from the Chooser; on a real Plus, MacTCP lacks room at its first opening ([CH-05](notes/ch-05-broadcast-discovery-and-dialog.md)). Remaining: try the search by broadcast and the new dialog on hardware, measure the Plus's system heap, then validate M1, M3 and M5.
+1. **Hardware**: the distribution floppy installs, and a real SE/30 mounted a volume from the Chooser; on a real Plus, MacTCP lacks room at its first opening ([CH-05](notes/ch-05-broadcast-discovery-and-dialog.md)). After the fix, the search by broadcast is fast on the real SE/30, and a 38 MB copy succeeded. Remaining: compare the throughput with the hardware's ceiling, measure the Plus's system heap, then validate M1, M3 and M5.
 2. **Chooser**: duration of the sweep on a real subnet; connection through the Chooser under 7.0.1, 7.5.3 and 6.0.7 ([CH-04](notes/ch-04-server-discovery.md)). The network bench already passes on the SE/30 under 7.0.1 with MacTCP and under 7.5.3 with Open Transport ([NT-03](notes/nt-03-system-7-network.md)).
 3. **Coexistence with AppleShare**: mount an AFP volume (Netatalk server) while the Mamba volume is served.
 4. **NAS**: try one if one is available, to close M5.

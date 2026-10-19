@@ -2,7 +2,7 @@
 
 [English](../../en/notes/ch-05-broadcast-discovery-and-dialog.md)
 
-Banc : Macintosh Plus et SE/30 réels sous System 6.0.8 français, BlueSCSI v2 en DaynaPORT Wi-Fi, MacTCP 2.0.6 ; Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, Samba 4.19 témoin. Révision de base `19841ae` plus ce changement. Statut : premier essai sur matériel rapporté par l'utilisateur ; correctifs exécutés en émulation, pas encore sur matériel.
+Banc : Macintosh Plus et SE/30 réels sous System 6.0.8 français, BlueSCSI v2 en DaynaPORT Wi-Fi, MacTCP 2.0.6 ; Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, Samba 4.19 témoin. Révision de base `19841ae` plus ce changement. Statut : essais sur matériel rapportés par l'utilisateur, avant et après les correctifs ; correctifs exécutés aussi en émulation.
 
 ## Objet
 
@@ -62,9 +62,22 @@ MAMBA_CHOOSER=1 MAMBA_SECONDS=200 scripts/network-bench.sh --drag 20,9,40,123,26
 
 Aucun journal du banc ne contient le mot de passe de test.
 
+## Essai sur matériel après les correctifs
+
+Révision `0e1bd53`, SE/30 réelle, rapporté par l'utilisateur :
+
+| Essai | Constat |
+| --- | --- |
+| Wi-Fi du BlueSCSI réglé par `bluescsi.ini` plutôt que par le Wi-Fi DA | connexion plus régulière |
+| Recherche des serveurs par broadcast | rapide, liste remplie |
+| Copie d'un fichier de 38 Mo du volume Mamba vers le disque local | aboutie ; débit vu par la Freebox entre 130 et 220 kbit/s, soit 16 à 27 Ko/s, en-têtes compris |
+
+Pour comparaison, la documentation de BlueSCSI donne environ 60 Ko/s avec Fetch sur un PowerBook 180 (68030 à 33 MHz) relié par le même BlueSCSI, et 80 Ko/s avec une vraie DaynaPORT. La SE/30 a un 68030 à 16 MHz : son plafond avec ce matériel n'est pas mesuré. La durée de la copie n'a pas été chronométrée.
+
 ## Limites
 
-- La recherche par broadcast n'a pas été essayée sur matériel ; seules les réponses des serveurs l'ont été, depuis le Mac hôte.
+- La recherche par broadcast n'a été essayée que sur la SE/30 ; les serveurs trouvés n'ont pas été relevés.
+- Le débit n'est pas comparé au plafond de la SE/30 avec ce matériel, par Fetch par exemple.
 - Un serveur Windows qui ne répond pas à un *node status* en broadcast n'est pas trouvé ; aucun n'a été essayé.
 - Le montage direct d'un partage unique n'a pas été essayé : le Samba témoin et le Mac du banc en offrent plusieurs.
 - La place que demande MacTCP sur le Plus réel n'est pas mesurée ; la réservation de 24 Ko reste celle de [CH-02](ch-02-chooser-connection.md).
@@ -74,3 +87,4 @@ Aucun journal du banc ne contient le mot de passe de test.
 | Date | Révision |
 | --- | --- |
 | 19 octobre 2026 | Rédaction. |
+| 20 octobre 2026 | Essai sur matériel après les correctifs : recherche par broadcast, copie de 38 Mo. |
