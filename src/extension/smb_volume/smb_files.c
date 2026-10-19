@@ -7,8 +7,10 @@
  * Read-ahead: a single buffer of kReadAheadSize bytes, taken from the
  * libsmb2 block when first used, shared by the open files and tied to the
  * last refnum read. A read shorter than the buffer fills it from its
- * position; a longer read goes straight into the caller's buffer. The
- * volume is read-only: the buffer is invalidated only when the file closes.
+ * position; a longer read goes straight into the caller's buffer, in
+ * several READs sent together, so that the latency of each one overlaps
+ * the data of the others. The volume is read-only: the buffer is
+ * invalidated only when the file closes.
  *
  * The resource fork of a file with an AppleDouble companion is read in the
  * "._name" file, from the offset its header gives (smb_metadata.c).
@@ -22,7 +24,16 @@
 #include "../desktop_file.h"
 #include "smb_volume_internal.h"
 
-enum { kMaxOpenFiles = 8, kReadAheadSize = 16384, kMaxReadSize = 32768 };
+/* Read sizes: under Snow, a 32 KB read-ahead reads a file in 4 KB FSReads
+ * 30% faster than 16 KB; a larger one would not fit the production block.
+ * A long read is split into READs of kMaxReadSize, at most kReadsInFlight
+ * sent together (docs/en/notes/sm-11-read-throughput.md). */
+enum {
+    kMaxOpenFiles = 8,
+    kReadAheadSize = 32768,
+    kMaxReadSize = 61440,           /* one credit: at most 64 KB */
+    kReadsInFlight = 4
+};
 
 static struct {
     int16_t refnum;
@@ -143,6 +154,56 @@ static int read_from_server(int slot, unsigned char *buffer, uint32_t count, int
     return status;
 }
 
+/* Reads up to kReadsInFlight * kMaxReadSize bytes from pos straight into
+ * buf, the READs sent together, then waits for all of them: none is left
+ * pending with the caller's buffer. Returns the bytes read contiguously
+ * from pos, or a negative error when the first READ failed. */
+static int read_in_flight(int slot, unsigned char *buf, int32_t n, int32_t pos)
+{
+    static SmbWait waits[kReadsInFlight];
+    int32_t sizes[kReadsInFlight];
+    int count = 0, i;
+    int32_t done = 0, at = 0;
+
+    int32_t total, share;
+
+    if (gConnectionLost)
+        return -ENOTCONN;
+    /* Equal READs, in 4 KB units: 64 KB as two of 32 KB, not 60 + 4. */
+    total = n < kReadsInFlight * (int32_t)kMaxReadSize ? n : kReadsInFlight * (int32_t)kMaxReadSize;
+    share = (total + kMaxReadSize - 1) / kMaxReadSize;
+    share = ((total + share - 1) / share + 4095) & ~4095L;
+    while (count < kReadsInFlight && at < total) {
+        sizes[count] = total - at > share ? share : total - at;
+        memset(&waits[count], 0, sizeof(waits[count]));
+        if (smb2_pread_async(gSmb, gOpenFiles[slot].handle, buf + at, (uint32_t)sizes[count],
+                             (uint64_t)gOpenFiles[slot].base + (uint64_t)(pos + at),
+                             smb_wait_callback, &waits[count]) != 0)
+            break;
+        at += sizes[count];
+        count++;
+    }
+    for (i = 0; i < count; i++) {
+        int got = smb_pump(&waits[i], kRequestTicks);
+
+        gStats.requests++;
+        if (got > 0)
+            gStats.bytes += (uint32_t)got;
+    }
+    /* Contiguous bytes: stop at the first READ that came back short. */
+    for (i = 0; i < count; i++) {
+        if (waits[i].status != sizes[i]) {
+            if (waits[i].status > 0)
+                done += waits[i].status;
+            break;
+        }
+        done += sizes[i];
+    }
+    if (done == 0 && count > 0 && waits[0].status < 0)
+        return waits[0].status;
+    return count == 0 ? -EIO : (int)done;
+}
+
 /* Reads n bytes from pos, through the read-ahead buffer; returns the bytes
  * read. */
 static int32_t read_through_cache(int slot, int16_t refnum, unsigned char *buf, int32_t pos,
@@ -168,8 +229,7 @@ static int32_t read_through_cache(int slot, int16_t refnum, unsigned char *buf, 
             continue;
         }
         if (gReadAhead.buffer == NULL || left >= kReadAheadSize) {
-            status = read_from_server(slot, buf + done,
-                                      left > kMaxReadSize ? kMaxReadSize : (uint32_t)left, at);
+            status = read_in_flight(slot, buf + done, left, at);
             if (status <= 0)
                 break;
             done += status;

@@ -272,6 +272,34 @@ static void test_read_witness(void)
     }
 }
 
+/* The same file in a single FSRead, as a copy with a large buffer reads it:
+ * the extension splits it into SMB2 READs sent together. */
+static void test_read_whole(void)
+{
+    Ptr buf = NewPtr(65536);
+    long count = 65536, ticks = (long)TickCount();
+    unsigned long crc;
+    short refnum = 0;
+    OSErr err;
+
+    if (buf == NULL) {
+        check(0, "smb volume: whole file in one FSRead", memFullErr);
+        return;
+    }
+    err = open_data_fork(kSmbVRefNum, "temoin:temoin-64k.txt", fsRdPerm, &refnum);
+    if (err == noErr)
+        err = FSRead(refnum, &count, buf);
+    ticks = (long)TickCount() - ticks;
+    crc = cksum_final(cksum_update(0, (unsigned char *)buf, count), (unsigned long)count);
+    line("smb volume: one FSRead of 65536 bytes: %ld bytes in %ld ticks, cksum %lu, err %d",
+         count, ticks, crc, err);
+    check(err == noErr && count == 65536 && crc == kWitnessCksum,
+          "smb volume: whole file in one FSRead (cksum)", err);
+    if (refnum != 0)
+        FSClose(refnum);
+    DisposePtr(buf);
+}
+
 /* Server names that HFS cannot hold as they are (folder "Noms" of the share):
  * decomposed accents are recomposed, ':' (U+F022 on the wire) becomes '/', and a name
  * that lost characters, is too long or collides gets '#' and its ID. Every
@@ -423,6 +451,7 @@ void test_smb_volume(void)
     test_file_types();
     test_resource_fork();
     test_read_witness();
+    test_read_whole();
     test_name_mapping();
     report_client_stats();
     test_eviction();

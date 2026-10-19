@@ -1,0 +1,71 @@
+# SM-11 · Débit de lecture
+
+[English](../../en/notes/sm-11-read-throughput.md)
+
+Banc : SE/30 réelle sous System 6.0.8, BlueSCSI v2 en DaynaPORT Wi-Fi, MacTCP 2.0.6 ; Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, Samba 4.19 témoin derrière le relais du banc. Révision de base `8baa7f7` plus ce changement. Statut : écart mesuré sur matériel ; correctifs exécutés en émulation, pas encore sur matériel.
+
+## Objet
+
+Sur la SE/30 réelle, Mamba lit environ quatre fois moins vite que Fetch sur le même matériel ([CH-05](ch-05-broadcast-discovery-and-dialog.md)). Cette note cherche où passe le temps et décrit deux changements de la lecture : une lecture anticipée plus grande, et des requêtes READ envoyées ensemble.
+
+## Écart sur matériel
+
+| Transfert, SE/30 réelle | Débit |
+| --- | --- |
+| Fetch 3, FTP passif, 10 Mo | environ 88 Ko/s |
+| Mamba, copie de 38 Mo dans le Finder, révision `0e1bd53` | environ 21 Ko/s |
+
+## Où passe le temps
+
+**Sous Snow, le même écart.** Dans MambaTest, 64 Ko de TCP brut arrivent en 235 à 281 ticks ; les mêmes 64 Ko lus par libsmb2, en requêtes de 16 Ko, en 1 100 ticks. L'écart est en dessous du File Manager.
+
+**Capture.** Une capture de la carte DaynaPORT émulée (`snow-runner --pcap`) montre, pour chaque READ de 16 Ko :
+
+| Étape, depuis l'envoi du READ | Temps |
+| --- | --- |
+| Premier octet de la réponse | 0,32 s |
+| Réponse reçue, sauf le dernier segment | 0,36 s |
+| Dernier segment, envoyé seulement après l'acquittement du Macintosh | 0,46 s |
+| READ suivant | 0,50 s |
+
+Chaque requête paie donc un coût fixe, latence et attente du dernier segment, plus grand que le transfert de ses données. Sous Snow, le NAT et le relais du banc grossissent ce coût ; sur matériel, il n'est pas mesuré.
+
+**Lectures du Finder.** Un point d'arrêt sur la trap `_Read`, pendant la copie d'un fichier de 64 Ko par le Finder du Plus, montre une lecture asynchrone et une lecture de 64 Ko ; le parameter block n'a pas pu être relevé, son adresse portant un bit de poids fort. Le Finder semble donc lire par grands blocs : c'est le chemin de lecture directe, sans lecture anticipée, qui compte pour une copie.
+
+## Changements
+
+| Élément | Avant | Après |
+| --- | --- | --- |
+| Lecture anticipée, pour une lecture plus courte qu'elle | 16 Ko | 32 Ko |
+| Lecture longue | READ de 32 Ko au plus, l'un après l'autre | READ de 60 Ko au plus, jusqu'à quatre envoyés ensemble, de tailles égales par multiples de 4 Ko |
+
+Les READ envoyés ensemble se recouvrent : pendant que la réponse de l'un arrive, les autres sont déjà au serveur, et le dernier segment de l'un part avec le début du suivant. Chaque READ de moins de 64 Ko ne coûte qu'un crédit SMB 2.1. Toutes les réponses sont attendues avant de rendre la main : aucune requête ne reste en cours avec le tampon de l'appelant ([smb_files.c](../../../src/extension/smb_volume/smb_files.c)).
+
+**Mémoire.** Le pic du bloc de libsmb2 passe de 73 752 à 90 140 octets, sur 114 688 en production. Une lecture anticipée de 64 Ko ne tiendrait pas dans le bloc de production.
+
+## Résultats en émulation
+
+```bash
+MAMBA_MACHINE=SE30 scripts/network-bench.sh
+```
+
+MambaTest ajoute un contrôle : le fichier de 64 Ko lu en un seul `FSRead`.
+
+| Lecture de 64 Ko, volume Mamba | SE/30, avant | SE/30, après | Plus, avant | Plus, après |
+| --- | --- | --- | --- | --- |
+| `FSRead` de 4 Ko (lecture anticipée) | 955 ticks | 682 ticks | 1 531 ticks | 1 174 ticks |
+| Un seul `FSRead` de 64 Ko (lecture directe) | 613 ticks | 514 à 533 ticks | non mesuré | 712 à 811 ticks |
+
+Sous Snow, le gain des READ envoyés ensemble est faible : le NAT et le relais imposent leur propre attente. Seul le matériel dira le gain réel.
+
+## Limites
+
+- Le gain sur la SE/30 réelle n'est pas mesuré.
+- La taille des lectures du Finder sur un gros fichier n'est pas relevée.
+- Le temps propre de libsmb2 sur le 68030 et la copie des données hors du tampon de MacTCP ne sont pas mesurés.
+
+## Révisions
+
+| Date | Révision |
+| --- | --- |
+| 20 octobre 2026 | Rédaction. |

@@ -47,7 +47,7 @@ When the table is full, the files of the least recently listed folder are forgot
 
 ### Reading
 
-`Open` opens the file on the server and fills the FCB provided by the File Manager; at most eight files can be open at the same time. A 16 KB read-ahead buffer, taken from the libsmb2 block on first use, is shared by the open files: a shorter read fills it from its position, a longer read goes straight into the caller's buffer.
+`Open` opens the file on the server and fills the FCB provided by the File Manager; at most eight files can be open at the same time. A 32 KB read-ahead buffer, taken from the libsmb2 block on first use, is shared by the open files: a shorter read fills it from its position. A longer read goes straight into the caller's buffer, in READs of at most 60 KB, up to four sent together.
 
 ### Connection loss and unmounting
 
@@ -61,7 +61,9 @@ A transport error, or a request without a reply within its delay, declares the c
 
 **AAPL `readdirattr`.** Without this extension, the Finder opening a folder costs two requests per file. With it, the number of requests of a test series goes from 40 to 18 and opening a folder of 200 files no longer causes any traffic ([FN-03](../notes/fn-03-folder-opening-performance.md)).
 
-**16 KB read-ahead.** The Finder and applications often read in blocks of 4 KB. Read-ahead brings the reading of a 64 KB file from 4,180 to 1,483 ticks on the Plus, from 1,926 to 896 on the SE/30, and reduces the number of requests ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
+**32 KB read-ahead.** Applications often read in 4 KB blocks. A 16 KB read-ahead brought the read of a 64 KB file from 4,180 down to 1,483 ticks on the Plus ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)); 32 KB bring it further from 955 down to 682 ticks on the SE/30 under Snow. A larger size would not fit the production block ([SM-11](../notes/sm-11-read-throughput.md)).
+
+**READs sent together.** On the real SE/30, Mamba read about four times slower than Fetch: each READ waited for the end of the previous one and paid its own latency. A long read, like the Finder's during a copy, now leaves as several READs sent together. The gain on hardware remains to be measured ([SM-11](../notes/sm-11-read-throughput.md)).
 
 **Shortened rather than hidden names.** Hiding a file whose name does not fit HFS made it unreachable from the Macintosh. The `#` suffix followed by the identifier takes Netatalk's format for its AFP 2 clients; since Mamba's identifiers are stable and unique, the shortened name stays the same from one listing to the next and is never confused with another ([SM-08](../notes/sm-08-mac-names.md)). To be reconsidered with writing: a name typed on the Macintosh will have to be translated the other way.
 
@@ -90,5 +92,6 @@ A transport error, or a request without a reply within its delay, declares the c
 - [SM-08 · Macintosh names of the server's files](../notes/sm-08-mac-names.md)
 - [SM-09 · macOS file sharing](../notes/sm-09-macos-file-sharing.md)
 - [SM-10 · Intermittent connection refusal on the Plus](../notes/sm-10-intermittent-connection-refusal.md)
+- [SM-11 · Read throughput](../notes/sm-11-read-throughput.md)
 - [NT-02 · libsmb2 on MacTCP: first SMB session](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)

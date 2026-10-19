@@ -47,7 +47,7 @@ Quand la table est pleine, les fichiers du dossier listé le moins récemment so
 
 ### Lecture
 
-`Open` ouvre le fichier sur le serveur et remplit le FCB fourni par le File Manager ; huit fichiers au plus peuvent être ouverts en même temps. Un tampon de lecture anticipée de 16 Ko, pris dans le bloc de libsmb2 au premier usage, est partagé par les fichiers ouverts : une lecture plus courte le remplit depuis sa position, une lecture plus longue va directement dans le tampon de l'appelant.
+`Open` ouvre le fichier sur le serveur et remplit le FCB fourni par le File Manager ; huit fichiers au plus peuvent être ouverts en même temps. Un tampon de lecture anticipée de 32 Ko, pris dans le bloc de libsmb2 au premier usage, est partagé par les fichiers ouverts : une lecture plus courte le remplit depuis sa position. Une lecture plus longue va directement dans le tampon de l'appelant, en READ d'au plus 60 Ko, jusqu'à quatre envoyés ensemble.
 
 ### Perte de connexion et démontage
 
@@ -61,7 +61,9 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 
 **AAPL `readdirattr`.** Sans cette extension, le Finder qui ouvre un dossier coûte deux requêtes par fichier. Avec elle, le nombre de requêtes d'une série d'essais passe de 40 à 18 et l'ouverture d'un dossier de 200 fichiers ne provoque plus aucun trafic ([FN-03](../notes/fn-03-folder-opening-performance.md)).
 
-**Lecture anticipée de 16 Ko.** Le Finder et les applications lisent souvent par blocs de 4 Ko. La lecture anticipée ramène la lecture d'un fichier de 64 Ko de 4 180 à 1 483 ticks sur le Plus, de 1 926 à 896 sur la SE/30, et réduit le nombre de requêtes ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)).
+**Lecture anticipée de 32 Ko.** Les applications lisent souvent par blocs de 4 Ko. Une lecture anticipée de 16 Ko ramenait la lecture d'un fichier de 64 Ko de 4 180 à 1 483 ticks sur le Plus ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)) ; 32 Ko la ramènent encore de 955 à 682 ticks sur la SE/30 sous Snow. Une taille plus grande ne tiendrait pas dans le bloc de production ([SM-11](../notes/sm-11-read-throughput.md)).
+
+**READ envoyés ensemble.** Sur la SE/30 réelle, Mamba lisait environ quatre fois moins vite que Fetch : chaque READ attendait la fin du précédent et payait sa propre latence. Une lecture longue, comme celles du Finder pendant une copie, part désormais en plusieurs READ envoyés ensemble. Le gain sur matériel reste à mesurer ([SM-11](../notes/sm-11-read-throughput.md)).
 
 **Noms raccourcis plutôt que masqués.** Masquer un fichier dont le nom ne tient pas dans HFS le rendait inaccessible depuis le Macintosh. Le suffixe `#` suivi de l'identifiant reprend le format de Netatalk pour ses clients AFP 2 ; comme les identifiants de Mamba sont stables et uniques, le nom raccourci reste le même d'un listage à l'autre et ne se confond avec aucun autre ([SM-08](../notes/sm-08-mac-names.md)). À réexaminer avec l'écriture : un nom saisi sur le Macintosh devra être traduit dans l'autre sens.
 
@@ -90,5 +92,6 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 - [SM-08 · Noms Macintosh des fichiers du serveur](../notes/sm-08-mac-names.md)
 - [SM-09 · Partage de fichiers de macOS](../notes/sm-09-macos-file-sharing.md)
 - [SM-10 · Refus de connexion intermittent sur le Plus](../notes/sm-10-intermittent-connection-refusal.md)
+- [SM-11 · Débit de lecture](../notes/sm-11-read-throughput.md)
 - [NT-02 · libsmb2 sur MacTCP : première session SMB](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Sous-dossiers et métadonnées Macintosh](../notes/mf-01-subfolders-and-metadata.md)

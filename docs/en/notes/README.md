@@ -96,6 +96,7 @@ Page: [SMB volume](../how-it-works/smb-volume.md)
 | SM-08 | [Macintosh names of the server's files](sm-08-mac-names.md) | NFD, `:`, long names, characters absent from MacRoman, collisions |
 | SM-09 | [macOS file sharing](sm-09-macos-file-sharing.md) | NT hash, signing, NTLMv2 timestamp (patch 0003), permissions, SFM characters |
 | SM-10 | [Intermittent connection refusal on the Plus](sm-10-intermittent-connection-refusal.md) | Snow's NAT, local port reused by MacTCP, NTLMv2 checked on the host |
+| SM-11 | [Read throughput](sm-11-read-throughput.md) | Gap with Fetch on hardware, READ capture, 32 KB read-ahead and READs sent together |
 
 ## MF · Macintosh files
 
