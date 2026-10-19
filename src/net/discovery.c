@@ -30,6 +30,7 @@ typedef struct Wds {
 static uint32_t gStream;
 static TcpCall gRead, gWrite, gControl;
 static int gReading;
+static int gWriteBusy;           /* a write MacTCP did not complete */
 static DiscoveryStats gStats;
 
 const DiscoveryStats *discovery_stats(void)
@@ -99,14 +100,22 @@ static int already_found(const DiscoveredServer *servers, int found, uint32_t ad
     return 0;
 }
 
-static int send_question(const DiscoveryTarget *target, uint16_t id)
+/* Sends one question without reusing a call MacTCP still holds: a write
+ * whose completion did not come within kSendTicks is left alone, and no
+ * other question is sent (gWriteBusy). The answers are read meanwhile. */
+static int send_question(const DiscoveryTarget *target, uint16_t id, const DiscoveryTarget *targets,
+                         int count, DiscoveredServer *servers, int *found, int max)
 {
     static uint8_t question[kQuestionSize];
     static Wds wds;
     unsigned char *pb;
-    size_t n = target->is_mdns ? discovery_mdns_query(question, sizeof(question), id)
-                               : discovery_nbns_query(question, sizeof(question), id);
+    unsigned long deadline;
+    size_t n;
 
+    if (gWriteBusy)
+        return 0;
+    n = target->is_mdns ? discovery_mdns_query(question, sizeof(question), id)
+                        : discovery_nbns_query(question, sizeof(question), id);
     wds.length = (uint16_t)n;
     wds.ptr = (Ptr)question;
     wds.end = 0;
@@ -115,7 +124,21 @@ static int send_question(const DiscoveryTarget *target, uint16_t id)
     pb_write16(pb, 38, target->port);
     pb_write32(pb, 40, (uint32_t)&wds);
     pb[44] = 1;                                             /* checksum */
-    if (tcp_call(&gWrite, UDPWrite, kSendTicks) != noErr) {
+    if (tcp_start(&gWrite, UDPWrite) != noErr) {
+        gStats.last_error = (int16_t)pb_read16(pb, 16);
+        return 0;
+    }
+    deadline = TickCount() + kSendTicks;
+    while (!gWrite.done && TickCount() < deadline) {
+        if (gRead.done && gReading)
+            *found = take_answer(targets, count, servers, *found, max);
+    }
+    if (!gWrite.done) {
+        gWriteBusy = 1;
+        gStats.last_error = commandTimeout;
+        return 0;
+    }
+    if ((OSErr)pb_read16(pb, 16) != noErr) {
         gStats.last_error = (int16_t)pb_read16(pb, 16);
         return 0;
     }
@@ -127,33 +150,34 @@ int discovery_subnet_targets(DiscoveryTarget *targets, int max)
 {
     static TcpCall call;
     unsigned char *pb;
-    uint32_t address, mask, net, host;
-    int n = 0;
+    uint32_t address, mask, broadcast;
+    OSErr err;
 
-    if (tcp_open_driver() != noErr)
+    if (max < 2)
         return 0;
+    if ((err = tcp_open_driver()) != noErr)
+        return err;
     pb = tcp_prepare(&call, 0);
-    if (tcp_call(&call, ipctlGetAddr, 600) != noErr)
-        return 0;
+    if ((err = tcp_call(&call, ipctlGetAddr, 600)) != noErr)
+        return err;
     address = pb_read32(pb, 28);
-    mask = pb_read32(pb, 32) | 0xFFFFFF00UL;                /* at most a /24 */
+    mask = pb_read32(pb, 32);
     if (address == 0)
-        return 0;
-    net = address & mask;
-    for (host = net + 1; host < (net | ~mask) && n + 2 <= max; host++) {
-        if (host == address)
-            continue;
-        targets[n].address = host;
-        targets[n].port = kMdnsPort;
-        targets[n].is_mdns = 1;
-        targets[n].reserved = 0;
-        n++;
-        targets[n] = targets[n - 1];
-        targets[n].port = kNbnsPort;
-        targets[n].is_mdns = 0;
-        n++;
-    }
-    return n;
+        return ipBadCnfgErr;
+    /* One question of each kind to the subnet's broadcast address: the
+     * responders answer to our port (observed: macOS, a Freebox and
+     * Samba's nmbd, docs/en/notes/ch-05-broadcast-discovery-and-dialog.md).
+     * A question to each address costs an ARP request per absent host:
+     * minutes on a real /24. */
+    broadcast = mask != 0 ? (address | ~mask) : 0xFFFFFFFFUL;
+    targets[0].address = broadcast;
+    targets[0].port = kMdnsPort;
+    targets[0].is_mdns = 1;
+    targets[0].reserved = 0;
+    targets[1] = targets[0];
+    targets[1].port = kNbnsPort;
+    targets[1].is_mdns = 0;
+    return 2;
 }
 
 int discovery_search(const DiscoveryTarget *targets, int count, DiscoveredServer *servers,
@@ -166,6 +190,8 @@ int discovery_search(const DiscoveryTarget *targets, int count, DiscoveredServer
     int found = 0, i, round;
 
     memset(&gStats, 0, sizeof(gStats));
+    gWriteBusy = 0;
+    gWrite.done = 1;
     if ((err = tcp_open_driver()) != noErr)
         return err;
     if ((buffer = NewPtr(kReceiveBufferSize)) == NULL)
@@ -188,9 +214,8 @@ int discovery_search(const DiscoveryTarget *targets, int count, DiscoveredServer
         for (i = 0; i < count; i++) {
             if (round > 0 && already_found(servers, found, targets[i].address))
                 continue;
-            send_question(&targets[i], (uint16_t)(0x4D00 + i));
-            if (gRead.done && gReading)
-                found = take_answer(targets, count, servers, found, max);
+            send_question(&targets[i], (uint16_t)(0x4D00 + i), targets, count, servers, &found,
+                          max);
         }
         deadline = TickCount() + (unsigned long)listen_ticks / kRounds;
         while (TickCount() < deadline) {
@@ -198,11 +223,14 @@ int discovery_search(const DiscoveryTarget *targets, int count, DiscoveredServer
                 found = take_answer(targets, count, servers, found, max);
         }
     }
-    /* UDPRelease ends the pending read; wait for it before the buffer goes. */
+    /* UDPRelease ends the pending calls; wait for them before the buffer
+     * and the question go. */
     pb = tcp_prepare(&gControl, gStream);
     tcp_call(&gControl, UDPRelease, 600);
     tcp_wait(&gRead, 120, NULL);
+    tcp_wait(&gWrite, 120, NULL);
     gReading = 0;
+    gWriteBusy = 0;
     gStream = 0;
     DisposePtr(buffer);
     return found;

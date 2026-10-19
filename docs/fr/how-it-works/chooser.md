@@ -20,11 +20,11 @@ L'entrée « Mamba » est construite dans [chooser.c](../../../src/chooser/choos
 
 **Serveurs enregistrés.** La ressource `'MbSv'` -4080 du fichier de l'entrée garde, pour chaque serveur, l'adresse (suivie au besoin de `:port`), le partage et l'utilisateur, jamais le mot de passe. `fillList` les place dans la liste sous la forme `serveur/partage`. Une connexion réussie est enregistrée par `ChangedResource` et `WriteResource`.
 
-**Dialogue.** « Connect » ouvre le dialogue de connexion sur le serveur choisi, « New… » sur un serveur vide. Un filtre de `ModalDialog` garde le mot de passe hors du champ de saisie, qui n'affiche que des puces. L'état du dialogue est atteint par le `refCon` de sa fenêtre, le package n'ayant pas de globales. « Forget », présent pour un serveur enregistré, le retire de `'MbSv'` et de la liste.
+**Dialogue.** « Connect » ouvre le dialogue de connexion sur le serveur choisi, « New… » sur un serveur vide : serveur, utilisateur et mot de passe, sans champ de partage. Après un échec, le dialogue s'ouvre de nouveau avec le serveur et l'utilisateur, le mot de passe vide ([CH-05](../notes/ch-05-broadcast-discovery-and-dialog.md)). Un filtre de `ModalDialog` garde le mot de passe hors du champ de saisie, qui n'affiche que des puces. L'état du dialogue est atteint par le `refCon` de sa fenêtre, le package n'ayant pas de globales. « Forget », présent pour un serveur enregistré, le retire de `'MbSv'` et de la liste.
 
-**Découverte des serveurs.** Au message `fillList`, le package demande au driver une recherche (`Control` 132) : une question mDNS et une question NetBIOS en UDP unicast à chaque adresse du sous-réseau, en deux tours. Les serveurs trouvés qui ne sont pas enregistrés suivent les serveurs enregistrés dans la liste. Ils sont gardés dans un handle accroché au `refCon` de la liste, libéré au message `terminate`, et servent aussi à remplacer un nom `.local` tapé dans le dialogue par son adresse ([CH-04](../notes/ch-04-server-discovery.md)).
+**Découverte des serveurs.** Au message `fillList`, le package demande au driver une recherche (`Control` 132) : une question mDNS et une question NetBIOS à l'adresse de broadcast du sous-réseau, en deux tours ; les serveurs répondent en unicast ([CH-05](../notes/ch-05-broadcast-discovery-and-dialog.md)). Si MacTCP ne s'ouvre pas, une alerte le signale. Les serveurs trouvés qui ne sont pas enregistrés suivent les serveurs enregistrés dans la liste. Ils sont gardés dans un handle accroché au `refCon` de la liste, libéré au message `terminate`, et servent aussi à remplacer un nom `.local` tapé dans le dialogue par son adresse ([CH-04](../notes/ch-04-server-discovery.md)).
 
-**Liste des partages.** « Shares… » demande au driver la liste des partages du serveur (`Control` 130), qui ouvre pour cela une session sur `IPC$` et la garde ouverte. Un second dialogue présente les partages ; le partage choisi est connecté dans la même session, sans second login, par le `Control` 129. Sans choix, le `Control` 131 ferme la session ([CH-03](../notes/ch-03-shares-and-discovery.md)).
+**Liste des partages.** Le « Connect » du dialogue demande au driver la liste des partages du serveur (`Control` 130), qui ouvre pour cela une session sur `IPC$` et la garde ouverte. S'il n'y a qu'un partage, il est monté directement ; sinon un second dialogue présente les partages, celui enregistré pour ce serveur sélectionné d'avance. Le partage choisi est connecté dans la même session, sans second login, par le `Control` 129. Sans choix, le `Control` 131 ferme la session ([CH-03](../notes/ch-03-shares-and-discovery.md)).
 
 **Connexion.** Le package ouvre le driver `.Mamba` et lui passe la demande par son `Control` 129, qui connecte et monte le volume ([Driver `.Mamba`](driver.md)). Il efface ensuite sa copie du mot de passe. En cas d'échec, une alerte affiche le message, le code rendu et, s'il y en a une, la dernière erreur de MacTCP, que le driver publie dans ses statistiques ([CH-02](../notes/ch-02-chooser-connection.md)).
 
@@ -37,7 +37,10 @@ sequenceDiagram
     U->>C: clic sur Connect
     C->>P: message button
     P->>U: dialogue de connexion
-    U->>P: partage, utilisateur, mot de passe
+    U->>P: serveur, utilisateur, mot de passe
+    P->>D: Control 130 (liste des partages)
+    D-->>P: partages, session gardée
+    U->>P: partage choisi
     P->>D: Control 129 (MambaConnect)
     D-->>P: résultat, volume monté
     P->>P: serveur enregistré dans 'MbSv'
@@ -53,10 +56,9 @@ sequenceDiagram
 
 ## Limites
 
-- Essayée en émulation : connexion sur Plus et SE/30 sous 6.0.8 ; sous 7.0.1, dialogue et alerte seulement, faute de MacTCP dans l'image. Pas encore sous 6.0.7 ni sur matériel.
+- Essayée en émulation : connexion sur Plus et SE/30 sous 6.0.8 ; sous 7.0.1, dialogue et alerte seulement. Sur matériel, connexion réussie sur une SE/30 sous 6.0.8, avant les corrections de [CH-05](../notes/ch-05-broadcast-discovery-and-dialog.md) ; sur un Plus, échec de l'ouverture de MacTCP (-108).
 - La connexion est synchrone : le Chooser reste bloqué pendant environ 30 secondes sur un Plus.
-- La recherche des serveurs bloque le Chooser pendant environ deux secondes ; sa durée sur le sous-réseau réel d'un Plus n'est pas mesurée ([CH-04](../notes/ch-04-server-discovery.md)).
-- Un nom de partage tapé dans le dialogue est transmis tel quel ; un nom non ASCII doit être choisi dans la liste.
+- La recherche des serveurs bloque le Chooser pendant environ deux secondes ; la recherche par broadcast n'a pas encore été essayée sur matériel ([CH-05](../notes/ch-05-broadcast-discovery-and-dialog.md)).
 
 ## Notes
 
@@ -64,3 +66,4 @@ sequenceDiagram
 - [CH-02 · Connexion depuis le Chooser](../notes/ch-02-chooser-connection.md)
 - [CH-03 · Partages d'un serveur et découverte des serveurs](../notes/ch-03-shares-and-discovery.md)
 - [CH-04 · Découverte des serveurs](../notes/ch-04-server-discovery.md)
+- [CH-05 · Premier essai sur matériel, découverte par broadcast et dialogue simplifié](../notes/ch-05-broadcast-discovery-and-dialog.md)

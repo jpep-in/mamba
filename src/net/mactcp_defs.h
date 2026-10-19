@@ -59,6 +59,7 @@ enum {
     kTCPTimeoutActionValid = 0x40,
 
     /* Common error codes */
+    ipBadCnfgErr = -23001,
     ipBadAddr = -23004,
     connectionClosing = -23005,
     connectionExists = -23007,

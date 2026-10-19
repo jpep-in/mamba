@@ -26,23 +26,21 @@ resource 'STR ' (-4092, purgeable) {
 
 /* Connection dialog; the password field shows bullets (chooser.c). */
 resource 'DLOG' (-4080, purgeable) {
-	{70, 96, 250, 416}, dBoxProc, visible, noGoAway, 0x0, -4080, "", noAutoCenter
+	{70, 96, 220, 416}, dBoxProc, visible, noGoAway, 0x0, -4080, "", noAutoCenter
 };
 
+/* No share field: "Connect" lists the server's shares (chooser.c). */
 resource 'DITL' (-4080, purgeable) {
 	{
-		{150, 230, 170, 300}, Button { enabled, "Connect" };
-		{150, 140, 170, 210}, Button { enabled, "Cancel" };
+		{120, 230, 140, 300}, Button { enabled, "Connect" };
+		{120, 140, 140, 210}, Button { enabled, "Cancel" };
 		{15, 15, 31, 95}, StaticText { disabled, "Server:" };
 		{15, 100, 31, 300}, EditText { enabled, "" };
-		{45, 15, 61, 95}, StaticText { disabled, "Share:" };
-		{45, 100, 61, 210}, EditText { enabled, "" };
-		{75, 15, 91, 95}, StaticText { disabled, "User:" };
+		{45, 15, 61, 95}, StaticText { disabled, "User:" };
+		{45, 100, 61, 300}, EditText { enabled, "" };
+		{75, 15, 91, 95}, StaticText { disabled, "Password:" };
 		{75, 100, 91, 300}, EditText { enabled, "" };
-		{105, 15, 121, 95}, StaticText { disabled, "Password:" };
-		{105, 100, 121, 300}, EditText { enabled, "" };
-		{43, 220, 63, 300}, Button { enabled, "Shares\0xC9" };
-		{150, 15, 170, 85}, Button { enabled, "Forget" }
+		{120, 15, 140, 85}, Button { enabled, "Forget" }
 	}
 };
 
@@ -62,15 +60,15 @@ resource 'DITL' (-4078, purgeable) {
 
 /* Connection errors: message and code, through ParamText. */
 resource 'ALRT' (-4079, purgeable) {
-	{100, 100, 200, 412}, -4079,
+	{100, 100, 215, 412}, -4079,
 	{ OK, visible, sound1; OK, visible, sound1; OK, visible, sound1; OK, visible, sound1 },
 	noAutoCenter
 };
 
 resource 'DITL' (-4079, purgeable) {
 	{
-		{70, 230, 90, 300}, Button { enabled, "OK" };
-		{10, 60, 60, 300}, StaticText { disabled, "^0 ^1^2." }
+		{85, 230, 105, 300}, Button { enabled, "OK" };
+		{10, 60, 76, 300}, StaticText { disabled, "^0 ^1^2." }
 	}
 };
 

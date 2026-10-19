@@ -80,3 +80,4 @@ The search allocates its buffers in the heap of the application that calls the d
 | --- | --- |
 | 19 October 2026 | Written. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
+| 19 October 2026 | The unicast subnet sweep is replaced by a search by broadcast: see [CH-05](ch-05-broadcast-discovery-and-dialog.md). |

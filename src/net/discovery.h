@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Server discovery over MacTCP UDP: one stream, an mDNS and a NetBIOS
- * question to each target, the answers read while the questions leave and
+ * question to each target (the subnet's broadcast address by default), the answers read while the questions leave and
  * for a bounded time after (docs/en/notes/ch-04). Synchronous, application
  * context: it allocates its receive buffer with the Memory Manager.
  */
@@ -22,10 +22,9 @@ typedef struct DiscoveryTarget {
     uint8_t reserved;
 } DiscoveryTarget;
 
-/* Targets for the local subnet: both questions to every address of the
- * subnet given by MacTCP (at most the /24 holding our address), ours and
- * the network and broadcast addresses left out. Returns the count, 0 if
- * MacTCP gives no address. */
+/* Targets for the local subnet: an mDNS and a NetBIOS question to the
+ * broadcast address of the subnet given by MacTCP. Returns the count, or a
+ * negative MacTCP error (driver not opened, no address). */
 int discovery_subnet_targets(DiscoveryTarget *targets, int max);
 
 /* Asks the targets and fills servers (at most max, merged by address);

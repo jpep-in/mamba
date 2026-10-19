@@ -36,13 +36,13 @@ La connexion se fait dans le Chooser, par l'entrée MambaChooser installée avec
 
 1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « MambaChooser ». Mamba cherche alors les serveurs du réseau, pendant environ deux secondes : la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés.
 2. Choisir un serveur dans la liste et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… ».
-3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`john-mbpro.local`), suivi au besoin de `:port` (445 par défaut). Indiquer l'utilisateur et le mot de passe. Pour choisir le partage dans la liste de ceux du serveur, cliquer sur « Shares… », puis choisir le partage et cliquer sur « Connect ». Si le nom du partage est connu, le taper et cliquer directement sur « Connect ».
+3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`john-mbpro.local`), suivi au besoin de `:port` (445 par défaut). Indiquer l'utilisateur et le mot de passe, puis cliquer sur « Connect ». Si le serveur offre plusieurs partages, Mamba en présente la liste : choisir le partage et cliquer sur « Connect ». S'il n'en offre qu'un, il est monté directement.
 
 Pour retirer un serveur de la liste du Chooser, le choisir, cliquer sur « Connect », puis sur « Forget ».
 
 Le curseur montre une montre pendant la connexion, qui dure environ 30 secondes sur un Plus. L'icône du volume apparaît ensuite sur le bureau, et le serveur s'ajoute à la liste du Chooser. Le mot de passe n'est jamais enregistré : il est demandé à chaque connexion, et l'extension l'efface de sa mémoire dès la connexion établie.
 
-En cas d'échec, une alerte en donne la raison : extension absente, nom ou mot de passe refusé, serveur injoignable avec l'erreur de MacTCP, ou volume non monté.
+En cas d'échec, une alerte en donne la raison : extension absente, nom ou mot de passe refusé, serveur injoignable avec l'erreur de MacTCP, MacTCP sans place dans le system heap, ou volume non monté. Le dialogue s'ouvre ensuite de nouveau avec le serveur et l'utilisateur : il suffit de retaper le mot de passe.
 
 ## Utilisation dans le Finder
 

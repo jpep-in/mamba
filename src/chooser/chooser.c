@@ -10,14 +10,15 @@
  *
  * The list shows the saved servers ('MbSv' -4080: server, share and user,
  * never a password). "Connect" opens the connection dialog on the selected
- * server, "New..." on an empty one; the request goes to the .Mamba driver
- * (Control 129), which connects and mounts the volume. A connection that
- * succeeds is saved, "Forget" removes a saved server. "Shares..." asks the
- * driver for the server's shares (Control 130), which keeps the session
- * open: the share chosen is then connected without a second login.
+ * server, "New..." on an empty one: server, user and password. Its "Connect"
+ * asks the .Mamba driver for the server's shares (Control 130), which keeps
+ * the session open; the share chosen, or the only one, is then connected and
+ * mounted in that session (Control 129). After a failure the dialog opens
+ * again with the server and the user, the password empty. A connection that
+ * succeeds is saved with its share, "Forget" removes a saved server.
  *
  * Discovery (Control 132): when the entry is chosen, the driver asks the
- * subnet; the servers found that are not saved follow the saved ones in
+ * subnet's broadcast address; the servers found that are not saved follow the saved ones in
  * the list. They are kept in a handle hung on the list's refCon (Chooser
  * 3.0 and later, Inside Macintosh V-430) until terminate, and also resolve
  * the ".local" names typed in the dialog.
@@ -44,18 +45,22 @@ enum {
     kUserNotAuthErr = -5023                     /* afpUserNotAuth, from Control 129 (mamba_api.h) */
 };
 
+/* MacTCP could not open for want of system heap (CH-02): what to do. */
+#define kMacTCPMemory "\pMacTCP has no room in the system heap. Restart, then connect before opening other applications. Error"
+
+static void show_error(ConstStringPtr message, long code, long net_error);
+
 /* Items of the connection dialog (DITL -4080). */
 enum {
     kConnectItem = 1, kCancelItem = 2,
-    kServerItem = 4, kShareItem = 6, kUserItem = 8, kPasswordItem = 10,
-    kSharesItem = 11, kForgetItem = 12
+    kServerItem = 4, kUserItem = 6, kPasswordItem = 8, kForgetItem = 9
 };
 
 /* Items of the share dialog (DITL -4078). */
 enum { kChooseItem = 1, kListItem = 3 };
 
 /* Outcome of the connection dialog. */
-enum { kDialogCancelled, kDialogConnected, kDialogForget, kDialogShares };
+enum { kDialogCancelled, kDialogConnected, kDialogForget, kDialogRetry };
 
 /* Flags of the package (IV-217, V-430): left and right buttons; fillList,
  * getSel, select, deselect and terminate accepted; not an AppleTalk device. */
@@ -289,11 +294,14 @@ static void discover(ListHandle list, int saved_count, Handle saved)
     Found *found;
     Handle h;
     short ref;
+    OSErr err;
     int i, j;
 
     forget_found(list);
-    if (OpenDriver("\p.Mamba", &ref) != noErr)
+    if ((err = OpenDriver("\p.Mamba", &ref)) != noErr) {
+        show_error("\pThe Mamba extension is not installed. Error", err, 0);
         return;
+    }
     if ((d = (MambaDiscovery *)NewPtrClear(sizeof(MambaDiscovery))) == NULL)
         return;
     d->target_count = (int16_t)bench_targets(d);
@@ -304,6 +312,10 @@ static void discover(ListHandle list, int saved_count, Handle saved)
     SetCursor(*GetCursor(watchCursor));
     PBControlSync((ParmBlkPtr)&cp);
     InitCursor();
+    if (d->result < 0)
+        show_error(d->result == memFullErr ? kMacTCPMemory
+                                           : "\pThe network could not be searched. MacTCP error",
+                   d->result, 0);
     if ((h = NewHandleClear(sizeof(Found))) != NULL) {
         HLock(h);
         found = (Found *)*h;
@@ -568,7 +580,12 @@ static int call_driver(short code, MambaConnect *request, void *extra)
         return 0;
     }
     if (err != noErr) {
-        show_error("\pThe server could not be reached. Error", request->result, net_error(ref));
+        long net = net_error(ref);
+
+        if (net == memFullErr)
+            show_error(kMacTCPMemory, net, 0);
+        else
+            show_error("\pThe server could not be reached. Error", request->result, net);
         return 0;
     }
     if (code == kMambaCsConnect && request->mount != noErr) {
@@ -639,8 +656,9 @@ static pascal Boolean shares_filter(DialogPtr d, EventRecord *event, INTEGER *it
     return false;
 }
 
-/* Lets the user choose one of the shares; returns its index, or -1. */
-static int choose_share(const MambaShareList *shares)
+/* Lets the user choose one of the shares, the one named like the saved
+ * share selected first; returns its index, or -1. */
+static int choose_share(const MambaShareList *shares, const unsigned char *saved)
 {
     SharesState state;
     DialogPtr d;
@@ -674,6 +692,10 @@ static int choose_share(const MambaShareList *shares)
                  state.list);
     }
     cell.h = cell.v = 0;
+    for (i = 0; i < shares->count; i++)
+        if (strlen(shares->shares[i].name) == saved[0] &&
+            memcmp(shares->shares[i].name, saved + 1, saved[0]) == 0)
+            cell.v = (short)i;
     if (shares->count > 0)
         LSetSelect(true, cell, state.list);
     SetWRefCon(d, (long)&state);
@@ -697,8 +719,8 @@ static int choose_share(const MambaShareList *shares)
     return chosen;
 }
 
-/* "Shares...": lists the server's shares in a session kept open, then
- * connects the share chosen in that session. Returns 1 when the volume is
+/* Lists the server's shares in a session kept open, then connects the share
+ * chosen, or the only one, in that session. Returns 1 when the volume is
  * mounted, e->share then holding the share. */
 static int browse_and_connect(ServerEntry *e, DialogState *state)
 {
@@ -719,7 +741,7 @@ static int browse_and_connect(ServerEntry *e, DialogState *state)
     if (shares->count == 0) {
         close_session();
         show_error("\pThe server offers no share to this user. Shares", shares->total, 0);
-    } else if ((chosen = choose_share(shares)) < 0) {
+    } else if ((chosen = shares->count == 1 ? 0 : choose_share(shares, e->share)) < 0) {
         close_session();
     } else {
         unsigned char name[32];
@@ -736,11 +758,11 @@ static int browse_and_connect(ServerEntry *e, DialogState *state)
     return ok;
 }
 
-/* Connection dialog on entry e (saved at index, or new when -1). */
-static int run_dialog(ServerEntry *e, int index, Handle found)
+/* Connection dialog on entry e (saved at index, or new when -1); returns
+ * kDialogRetry after a failed connection, the entry keeping what was typed. */
+static int run_dialog_once(ServerEntry *e, int index, Handle found, int retry)
 {
     DialogState state;
-    MambaConnect request;
     DialogPtr d;
     INTEGER item = 0;
     int outcome = kDialogCancelled;
@@ -751,12 +773,11 @@ static int run_dialog(ServerEntry *e, int index, Handle found)
         return kDialogCancelled;
     SetWRefCon(d, (long)&state);
     set_item_text(d, kServerItem, e->server);
-    set_item_text(d, kShareItem, e->share);
     set_item_text(d, kUserItem, e->user);
     if (index < 0)
         HideDialogItem(d, kForgetItem);
     SelectDialogItemText(d, e->server[0] == 0 ? kServerItem
-                            : e->user[0] == 0 ? kUserItem : kPasswordItem, 0, 32767);
+                            : e->user[0] == 0 && !retry ? kUserItem : kPasswordItem, 0, 32767);
     for (;;) {
         ModalDialog(connection_filter, &item);
         if (item == kCancelItem)
@@ -765,25 +786,31 @@ static int run_dialog(ServerEntry *e, int index, Handle found)
             outcome = kDialogForget;
             break;
         }
-        if (item != kConnectItem && item != kSharesItem)
+        if (item != kConnectItem)
             continue;
         item_text(d, kServerItem, e->server, sizeof(e->server));
-        item_text(d, kShareItem, e->share, sizeof(e->share));
         item_text(d, kUserItem, e->user, sizeof(e->user));
-        if (e->server[0] != 0 && (item == kSharesItem || e->share[0] != 0)) {
-            outcome = item == kSharesItem ? kDialogShares : kDialogConnected;
+        if (e->server[0] != 0) {
+            outcome = kDialogConnected;
             break;
         }
         SysBeep(1);
     }
     DisposeDialog(d);
-    if (outcome == kDialogConnected)
-        outcome = (make_request(&request, e, &state),
-                   call_driver(kMambaCsConnect, &request, NULL)) ? kDialogConnected
-                                                                 : kDialogCancelled;
-    else if (outcome == kDialogShares)
-        outcome = browse_and_connect(e, &state) ? kDialogConnected : kDialogCancelled;
+    if (outcome == kDialogConnected && !browse_and_connect(e, &state))
+        outcome = kDialogRetry;
     memset(state.password, 0, sizeof(state.password));
+    return outcome;
+}
+
+/* The dialog, opened again after each failure until a connection, Cancel
+ * or Forget. */
+static int run_dialog(ServerEntry *e, int index, Handle found)
+{
+    int outcome = run_dialog_once(e, index, found, 0);
+
+    while (outcome == kDialogRetry)
+        outcome = run_dialog_once(e, index, found, 1);
     return outcome;
 }
 

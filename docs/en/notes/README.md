@@ -66,6 +66,7 @@ Page: [Chooser](../how-it-works/chooser.md)
 | CH-02 | [Connection from the Chooser](ch-02-chooser-connection.md) | Saved servers, dialog, `Control` 129, room kept for MacTCP |
 | CH-03 | [A server's shares and server discovery](ch-03-shares-and-discovery.md) | srvsvc on `IPC$`, `TREE_CONNECT` in the same session, "Forget"; DNS, NBNS, mDNS study |
 | CH-04 | [Server discovery](ch-04-server-discovery.md) | Unicast mDNS and NetBIOS questions over MacTCP UDP, two rounds, `.local` names, `Control` 132 |
+| CH-05 | [First hardware test, broadcast discovery and simplified dialog](ch-05-broadcast-discovery-and-dialog.md) | Real Plus and SE/30, search by broadcast, dialog without a share field |
 
 ## FN · Finder
 

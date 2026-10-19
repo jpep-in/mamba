@@ -36,13 +36,13 @@ The connection is made in the Chooser, through the MambaChooser entry installed 
 
 1. Open the Chooser from the Apple menu and choose the "MambaChooser" icon. Mamba then looks for the network's servers, for about two seconds: the list shows the servers already used, then those it found.
 2. Choose a server in the list and click "Connect". For a server missing from the list, click "New…".
-3. In the dialog, the address of a server found is already filled in. Otherwise, give its IPv4 address or its `.local` name (`john-mbpro.local`), followed by `:port` if needed (445 by default). Give the user and the password. To choose the share from the server's list, click "Shares…", then choose the share and click "Connect". If the share name is known, type it and click "Connect" directly.
+3. In the dialog, the address of a server found is already filled in. Otherwise, give its IPv4 address or its `.local` name (`john-mbpro.local`), followed by `:port` if needed (445 by default). Give the user and the password, then click "Connect". If the server offers several shares, Mamba presents their list: choose the share and click "Connect". If it offers only one, it is mounted directly.
 
 To remove a server from the Chooser's list, choose it, click "Connect", then "Forget".
 
 The cursor shows a watch during the connection, which takes about 30 seconds on a Plus. The volume's icon then appears on the desktop, and the server is added to the Chooser's list. The password is never saved: it is asked for at each connection, and the extension wipes it from its memory as soon as the connection is established.
 
-On failure, an alert gives the reason: extension missing, name or password refused, server unreachable with the MacTCP error, or volume not mounted.
+On failure, an alert gives the reason: extension missing, name or password refused, server unreachable with the MacTCP error, MacTCP without room in the system heap, or volume not mounted. The dialog then opens again with the server and the user: only the password needs typing again.
 
 ## Using the volume in the Finder
 

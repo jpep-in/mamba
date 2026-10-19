@@ -80,3 +80,4 @@ La recherche alloue ses tampons dans le heap de l'application qui appelle le dri
 | --- | --- |
 | 19 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
+| 19 octobre 2026 | Le balayage unicast du sous-réseau est remplacé par une recherche par broadcast : voir [CH-05](ch-05-broadcast-discovery-and-dialog.md). |

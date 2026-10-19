@@ -39,8 +39,10 @@ CONNEXION À UN PARTAGE
 
 1. Ouvrir le Chooser dans le menu Pomme et cliquer sur l'icône MambaChooser. Mamba cherche les serveurs du réseau pendant environ deux secondes ; la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés.
 2. Choisir un serveur et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… » et taper son adresse IP ou son nom en .local.
-3. Taper le nom d'utilisateur et le mot de passe.
-4. Cliquer sur « Shares… » pour choisir le partage dans la liste de ceux du serveur, puis sur « Connect ».
+3. Taper le nom d'utilisateur et le mot de passe, puis cliquer sur « Connect ».
+4. Si le serveur offre plusieurs partages, choisir le partage dans la liste et cliquer sur « Connect ». S'il n'en offre qu'un, il est monté directement.
+
+Après un échec, le dialogue revient avec le serveur et l'utilisateur : retaper seulement le mot de passe.
 
 Le volume apparaît sur le bureau après la connexion, qui dure environ 30 secondes sur un Plus. Le mot de passe n'est jamais enregistré : il est demandé à chaque connexion.
 
@@ -105,8 +107,10 @@ CONNECTING TO A SHARE
 
 1. Open the Chooser from the Apple menu and click the MambaChooser icon. Mamba looks for the network's servers for about two seconds; the list shows the servers already used, then those it found.
 2. Choose a server and click "Connect". For a server missing from the list, click "New…" and type its IP address or its .local name.
-3. Type the user name and the password.
-4. Click "Shares…" to choose the share from the server's list, then "Connect".
+3. Type the user name and the password, then click "Connect".
+4. If the server offers several shares, choose the share from the list and click "Connect". If it offers only one, it is mounted directly.
+
+After a failure, the dialog comes back with the server and the user: only type the password again.
 
 The volume appears on the desktop after the connection, which takes about 30 seconds on a Plus. The password is never saved: it is asked for at each connection.
 

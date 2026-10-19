@@ -6,7 +6,9 @@
  * docs/en/notes/ch-04), against the bench host: its mDNSResponder on port
  * 5353, and the witness Samba's nmbd through the UDP relay on port 1137.
  * Under Snow, the subnet of the emulated Mac is the NAT's: the questions
- * go to these explicit targets, not to the subnet.
+ * go to these explicit targets. The subnet search is also run: its two
+ * broadcast questions must leave and the search end within its bound, but
+ * the NAT drops broadcasts and nothing answers.
  */
 #include <stdio.h>
 #include <string.h>
@@ -63,4 +65,10 @@ void test_discovery(uint32_t host)
     check(err == noErr && d.count == 1 && d.servers[0].found_by == 2 &&
               d.servers[0].mac_name[0] == 6 && memcmp(d.servers[0].mac_name + 1, "TEMOIN", 6) == 0,
           "discovery: the witness Samba found by NetBIOS node status", err);
+
+    memset(&d, 0, sizeof(d));
+    err = mamba_discover(&d);
+    report("subnet", &d, err);
+    check(err == noErr && d.result >= 0 && d.sent == 4 && d.last_error == 0 && d.ticks < 5 * 60L,
+          "discovery: subnet search by broadcast, bounded", err);
 }

@@ -18,7 +18,6 @@
 #include "smb_volume/smb_volume.h"
 
 enum {
-    kSubnetTargets = 2 * 254,
     kDefaultListenTicks = 120
 };
 
@@ -30,7 +29,7 @@ OSErr discovery_control(MambaDiscovery *request)
     int count, found, i;
 
     request->count = 0;
-    targets = (DiscoveryTarget *)NewPtr(kSubnetTargets * (long)sizeof(DiscoveryTarget));
+    targets = (DiscoveryTarget *)NewPtr(kMambaMaxTargets * (long)sizeof(DiscoveryTarget));
     servers = (DiscoveredServer *)NewPtr(kMambaMaxFound * (long)sizeof(DiscoveredServer));
     if (targets == NULL || servers == NULL) {
         if (targets != NULL)
@@ -51,9 +50,9 @@ OSErr discovery_control(MambaDiscovery *request)
             targets[i].reserved = 0;
         }
     } else {
-        count = discovery_subnet_targets(targets, kSubnetTargets);
+        count = discovery_subnet_targets(targets, kMambaMaxTargets);
     }
-    found = discovery_search(targets, count, servers, kMambaMaxFound,
+    found = count < 0 ? count : discovery_search(targets, count, servers, kMambaMaxFound,
                              request->listen_ticks > 0 ? request->listen_ticks
                                                        : kDefaultListenTicks);
     request->result = (int16_t)found;
