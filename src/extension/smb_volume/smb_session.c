@@ -20,6 +20,7 @@
 #include <Memory.h>
 
 #include <errno.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "../driver.h"
@@ -28,6 +29,8 @@
 #include "smb_volume_internal.h"
 #include "socket_shim.h"
 #include "tcp_stream.h"
+
+#include <smb2/libsmb2-share-enum.h>     /* after libsmb2.h, which it needs */
 
 #define kStackFillPattern 0x4D4D4D4DUL /* pattern of the unused private stack */
 
@@ -175,14 +178,41 @@ static void remember_share(const char *share)
     gShare[n] = 0;
 }
 
-static long connect_on_private_stack(void *arg)
+/* Browsing session: opened on IPC$ by smb_volume_list_shares and kept for
+ * the connect that follows, which then only connects the chosen share. */
+static int gBrowsing;
+static char gBrowseServer[32], gBrowseUser[32];
+
+static int same_text(const char *a, const char *b)
 {
-    MambaConnect *request = (MambaConnect *)arg;
+    return strcmp(a, b) == 0;
+}
+
+/* Ends a session that holds no volume, without asking for the block's
+ * release: a connection follows. */
+static void end_browsing(void)
+{
+    if (gSmb != NULL && gBrowsing) {
+        static SmbWait wait;
+
+        memset(&wait, 0, sizeof(wait));
+        if (smb2_disconnect_share_async(gSmb, smb_wait_callback, &wait) == 0)
+            smb_pump(&wait, 5 * 60L);
+        smb2_destroy_context(gSmb);
+        gSmb = NULL;
+    }
+    gBrowsing = 0;
+    gConnectionLost = 0;
+}
+
+/* Negotiation, login and connection to share; on failure, records whether
+ * the login was refused and the last MacTCP error, and destroys the
+ * context. */
+static int open_session(const MambaConnect *request, const char *share)
+{
     static SmbWait wait;
     int status;
 
-    if (gSmb != NULL)
-        return -EISCONN;
     gStats.net_error = 0;
     tcp_last_error();                                       /* cleared */
     gConnectionLost = 0;
@@ -193,9 +223,8 @@ static long connect_on_private_stack(void *arg)
     smb2_set_password(gSmb, request->password);
     smb2_set_security_mode(gSmb, SMB2_NEGOTIATE_SIGNING_ENABLED);
     smb2_set_version(gSmb, SMB2_VERSION_0210);
-    remember_share(request->share);
     memset(&wait, 0, sizeof(wait));
-    status = smb2_connect_share_async(gSmb, request->server, request->share, request->user,
+    status = smb2_connect_share_async(gSmb, request->server, share, request->user,
                                       smb_wait_callback, &wait);
     if (status == 0)
         status = smb_pump(&wait, 60 * 60L);
@@ -209,6 +238,129 @@ static long connect_on_private_stack(void *arg)
         gConnectionLost = 0;
     }
     return status;
+}
+
+/* Connects another share in the open session: TREE_CONNECT on
+ * \\server\share, which becomes the tree of the requests that follow. */
+static int switch_share(const char *server, const char *share)
+{
+    static SmbWait wait;
+    struct smb2_tree_connect_request req;
+    struct smb2_utf16 *path;
+    struct smb2_pdu *pdu;
+    char unc[100];
+    size_t n = strcspn(server, ":");                        /* without the port */
+
+    if (n + strlen(share) + 4 > sizeof(unc))
+        return -ENAMETOOLONG;
+    unc[0] = unc[1] = '\\';
+    memcpy(unc + 2, server, n);
+    unc[2 + n] = '\\';
+    strcpy(unc + 3 + n, share);
+    if ((path = smb2_utf8_to_utf16(unc)) == NULL)
+        return -ENOMEM;
+    memset(&req, 0, sizeof(req));
+    req.path_length = (uint16_t)(2 * path->len);
+    req.path = path->val;
+    memset(&wait, 0, sizeof(wait));
+    pdu = smb2_cmd_tree_connect_async(gSmb, &req, smb_wait_callback, &wait);
+    free(path);                                             /* copied by the encoder */
+    if (pdu == NULL)
+        return -ENOMEM;
+    smb2_queue_pdu(gSmb, pdu);
+    if (smb_pump(&wait, 60 * 60L) != 0)
+        return -EIO;
+    gAaplReadDirAttr = 0;
+    /* Raw command: the callback receives the NT status. */
+    return wait.status == SMB2_STATUS_SUCCESS ? 0 : -ENOENT;
+}
+
+static long connect_on_private_stack(void *arg)
+{
+    MambaConnect *request = (MambaConnect *)arg;
+    int status;
+
+    if (gSmb != NULL && !gBrowsing)
+        return -EISCONN;
+    remember_share(request->share);
+    if (gBrowsing && same_text(request->server, gBrowseServer) &&
+        same_text(request->user, gBrowseUser)) {
+        status = switch_share(request->server, request->share);
+        gBrowsing = 0;
+        if (status != 0) {
+            gBrowsing = 1;                                  /* the session is still usable */
+            return status;
+        }
+        request->same_session = 1;
+        return 0;
+    }
+    end_browsing();
+    return open_session(request, request->share);
+}
+
+typedef struct ListArgs {
+    MambaConnect *request;
+    MambaShareList *list;
+} ListArgs;
+
+static void fill_share_list(const struct smb2_share_enum_reply *rep, MambaShareList *list)
+{
+    uint32_t i;
+
+    list->count = list->total = 0;
+    for (i = 0; i < rep->entries_read; i++) {
+        const struct smb2_share_info_1 *info = &rep->share_info.info_1[i];
+        size_t n = info->netname != NULL ? strlen(info->netname) : 0;
+        MambaShareEntry *e;
+
+        if ((info->type & 3) != SMB2_SHARE_TYPE_DISKTREE ||
+            (info->type & SMB2_SHARE_TYPE_HIDDEN) != 0 || n == 0 ||
+            info->netname[n - 1] == '$')                    /* administrative shares */
+            continue;
+        list->total++;
+        if (list->count >= kMambaMaxShares || n >= sizeof(e->name))
+            continue;
+        e = &list->shares[list->count++];
+        memcpy(e->name, info->netname, n + 1);
+        mac_name_from_utf8(info->netname, e->mac_name);
+        if (e->mac_name[0] > 31)
+            e->mac_name[0] = 31;
+    }
+}
+
+static long list_on_private_stack(void *arg)
+{
+    ListArgs *a = (ListArgs *)arg;
+    static SmbWait wait;
+    int status;
+
+    if (gSmb != NULL && !gBrowsing)
+        return -EISCONN;
+    end_browsing();
+    if ((status = open_session(a->request, "IPC$")) != 0)
+        return status;
+    gBrowsing = 1;
+    strcpy(gBrowseServer, a->request->server);
+    strcpy(gBrowseUser, a->request->user);
+    memset(&wait, 0, sizeof(wait));
+    status = smb2_share_enum_async(gSmb, SMB2_SHARE_INFO_1, smb_wait_callback, &wait);
+    if (status == 0)
+        status = smb_pump(&wait, 60 * 60L);
+    if (wait.data != NULL) {
+        if (status == 0)
+            fill_share_list((const struct smb2_share_enum_reply *)wait.data, a->list);
+        smb2_free_data(gSmb, wait.data);
+    }
+    if (status != 0)
+        end_browsing();
+    return status;
+}
+
+static long close_on_private_stack(void *arg)
+{
+    (void)arg;
+    end_browsing();
+    return 0;
 }
 
 /* Room kept in the system heap for MacTCP's first opening, released just
@@ -260,6 +412,43 @@ short smb_volume_connect(MambaConnect *request)
     if (request->result == 0)
         return noErr;
     return gLogonRefused ? kUserNotAuthErr : ioErr;
+}
+
+short smb_volume_list_shares(MambaConnect *request, MambaShareList *list)
+{
+    ListArgs args;
+    long start = TickCount();
+
+    memset(list, 0, sizeof(*list));
+    if (gBlock == NULL && !smb_volume_reserve_memory(gBlockSize, gStackSize)) {
+        memset(request->password, 0, sizeof(request->password));
+        return memFullErr;
+    }
+    gReleaseWanted = 0;
+    gLogonRefused = 0;
+    open_mactcp();
+    args.request = request;
+    args.list = list;
+    request->result = smb_on_private_stack(list_on_private_stack, &args);
+    memset(request->password, 0, sizeof(request->password));
+    request->ticks = TickCount() - start;
+    if (request->result == 0)
+        return noErr;
+    if (gSmb == NULL) {                                     /* nothing left open */
+        gReleaseWanted = 1;
+        driver_request_periodic_time(1);
+    }
+    return gLogonRefused ? kUserNotAuthErr : ioErr;
+}
+
+short smb_volume_close_session(void)
+{
+    if (!gBrowsing)
+        return noErr;
+    smb_on_private_stack(close_on_private_stack, NULL);
+    gReleaseWanted = 1;
+    driver_request_periodic_time(1);
+    return noErr;
 }
 
 /* Disconnect on unmount, in the hook: end the session if the connection is

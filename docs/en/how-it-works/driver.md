@@ -27,6 +27,8 @@ The driver is written in [driver.c](../../../src/extension/driver.c). Its code i
 | `Control` | 65 (`accRun`) | Releases the libsmb2 block and the private stack after a disconnection |
 | `Control` | 128 | Uninstall (see [Installation](installation.md)) |
 | `Control` | 129 | Connection to a share, then mounting of the SMB volume |
+| `Control` | 130 | Session on `IPC$` and list of the shares, session kept for the next `Control` 129 ([CH-03](../notes/ch-03-shares-and-discovery.md)) |
+| `Control` | 131 | Closing of the session opened by `Control` 130 |
 | `Status` | 128 | Address of the trace log |
 | `Status` | 129 | Address of the SMB client statistics |
 | `Prime` | — | `readErr`: the driver reads no block |

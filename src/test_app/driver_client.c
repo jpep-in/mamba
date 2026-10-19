@@ -59,6 +59,61 @@ OSErr mamba_uninstall(short *unhooked)
     return err;
 }
 
+/* Request to host:port with the bench test account; 0 if the account file
+ * is missing. */
+static int make_request(MambaConnect *request, uint32_t host, uint16_t port, const char *share)
+{
+    memset(request, 0, sizeof(*request));
+    if (!read_test_account(request->user, sizeof(request->user), request->password,
+                           sizeof(request->password)))
+        return 0;
+    sprintf(request->server, "%lu.%lu.%lu.%lu:%u", (unsigned long)(host >> 24),
+            (unsigned long)(host >> 16 & 255), (unsigned long)(host >> 8 & 255),
+            (unsigned long)(host & 255), port);
+    strncpy(request->share, share, sizeof(request->share) - 1);
+    return 1;
+}
+
+OSErr mamba_list_shares(uint32_t host, uint16_t port, MambaShareList *list)
+{
+    static MambaConnect request;                /* read by the driver during the call */
+    MambaConnect *address = &request;
+    CntrlParam cp;
+    short ref;
+    OSErr err;
+
+    if (!make_request(&request, host, port, "") || open_mamba_driver(&ref) != noErr)
+        return kConnectFailed;
+    memset(&cp, 0, sizeof(cp));
+    cp.ioCRefNum = ref;
+    cp.csCode = kMambaCsListShares;
+    memcpy(&cp.csParam[0], &address, sizeof(address));
+    memcpy(&cp.csParam[2], &list, sizeof(list));
+    err = PBControlSync((ParmBlkPtr)&cp);
+    line("shares: list err=%d result=%ld in %ld ticks, password wiped=%d, %d of %d shares", err,
+         (long)request.result, (long)request.ticks, request.password[0] == 0, list->count,
+         list->total);
+    return err;
+}
+
+OSErr mamba_close_session(void)
+{
+    CntrlParam cp;
+    short ref;
+    OSErr err = open_mamba_driver(&ref);
+
+    if (err != noErr)
+        return err;
+    memset(&cp, 0, sizeof(cp));
+    cp.ioCRefNum = ref;
+    cp.csCode = kMambaCsCloseSession;
+    return PBControlSync((ParmBlkPtr)&cp);
+}
+
+static int gLastSameSession;
+
+int mamba_last_same_session(void) { return gLastSameSession; }
+
 OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *share, const char *what)
 {
     static MambaConnect request;                /* read by the driver during the call */
@@ -67,15 +122,7 @@ OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *share, const
     short ref;
     OSErr err;
 
-    memset(&request, 0, sizeof(request));
-    if (!read_test_account(request.user, sizeof(request.user), request.password,
-                           sizeof(request.password)))
-        return kConnectFailed;
-    sprintf(request.server, "%lu.%lu.%lu.%lu:%u", (unsigned long)(host >> 24),
-            (unsigned long)(host >> 16 & 255), (unsigned long)(host >> 8 & 255),
-            (unsigned long)(host & 255), port);
-    strncpy(request.share, share, sizeof(request.share) - 1);
-    if (open_mamba_driver(&ref) != noErr)
+    if (!make_request(&request, host, port, share) || open_mamba_driver(&ref) != noErr)
         return kConnectFailed;
     memset(&cp, 0, sizeof(cp));
     cp.ioCRefNum = ref;
@@ -84,6 +131,7 @@ OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *share, const
     err = PBControlSync((ParmBlkPtr)&cp);
     line("%s: connect err=%d result=%ld in %ld ticks, password wiped=%d, mount %d", what, err,
          (long)request.result, (long)request.ticks, request.password[0] == 0, request.mount);
+    gLastSameSession = request.same_session;
     if (err != noErr || request.result != 0)
         return kConnectFailed;
     return request.mount;

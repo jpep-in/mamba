@@ -35,7 +35,9 @@ The connection is made in the Chooser. The `MambaChooser.bin` file must be place
 
 1. Open the Chooser from the Apple menu and choose the "MambaChooser" icon.
 2. For a new server, click "New…". For a server already used, choose it in the list then click "Connect".
-3. In the dialog, give the server's IPv4 address, followed by `:port` if needed (445 by default), the share name, the user and the password, then click "Connect".
+3. In the dialog, give the server's IPv4 address, followed by `:port` if needed (445 by default), the user and the password. To choose the share from the server's list, click "Shares…", then choose the share and click "Connect". If the share name is known, type it and click "Connect" directly.
+
+To remove a server from the Chooser's list, choose it, click "Connect", then "Forget".
 
 The cursor shows a watch during the connection, which takes about 30 seconds on a Plus. The volume's icon then appears on the desktop, and the server is added to the Chooser's list. The password is never saved: it is asked for at each connection, and the extension wipes it from its memory as soon as the connection is established.
 

@@ -444,5 +444,6 @@ void test_resident_smb(uint32_t host, uint16_t port, const char *share, int run_
         test_smb_volume();
         test_smb_resilience(host, port);
         test_metadata_shares(host, port);
+        test_share_list(host, port);
     }
 }

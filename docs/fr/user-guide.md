@@ -35,7 +35,9 @@ La connexion se fait dans le Chooser. Le fichier `MambaChooser.bin` doit être p
 
 1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « MambaChooser ».
 2. Pour un nouveau serveur, cliquer sur « New… ». Pour un serveur déjà employé, le choisir dans la liste puis cliquer sur « Connect ».
-3. Dans le dialogue, indiquer l'adresse IPv4 du serveur, suivie au besoin de `:port` (445 par défaut), le nom du partage, l'utilisateur et le mot de passe, puis cliquer sur « Connect ».
+3. Dans le dialogue, indiquer l'adresse IPv4 du serveur, suivie au besoin de `:port` (445 par défaut), l'utilisateur et le mot de passe. Pour choisir le partage dans la liste de ceux du serveur, cliquer sur « Shares… », puis choisir le partage et cliquer sur « Connect ». Si le nom du partage est connu, le taper et cliquer directement sur « Connect ».
+
+Pour retirer un serveur de la liste du Chooser, le choisir, cliquer sur « Connect », puis sur « Forget ».
 
 Le curseur montre une montre pendant la connexion, qui dure environ 30 secondes sur un Plus. L'icône du volume apparaît ensuite sur le bureau, et le serveur s'ajoute à la liste du Chooser. Le mot de passe n'est jamais enregistré : il est demandé à chaque connexion, et l'extension l'efface de sa mémoire dès la connexion établie.
 

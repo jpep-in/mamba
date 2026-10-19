@@ -32,6 +32,7 @@ void test_connect_loop(uint32_t host, uint16_t port, const char *share, long cou
 /* Shares that keep Macintosh metadata otherwise: named streams without
  * AAPL ("temoin-flux"), AppleDouble files ("temoin-ad"). */
 void test_metadata_shares(uint32_t host, uint16_t port);
+void test_share_list(uint32_t host, uint16_t port);
 
 void test_ram_volume(void);
 

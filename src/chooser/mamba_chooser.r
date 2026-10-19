@@ -36,11 +36,27 @@ resource 'DITL' (-4080, purgeable) {
 		{15, 15, 31, 95}, StaticText { disabled, "Server:" };
 		{15, 100, 31, 300}, EditText { enabled, "" };
 		{45, 15, 61, 95}, StaticText { disabled, "Share:" };
-		{45, 100, 61, 300}, EditText { enabled, "" };
+		{45, 100, 61, 210}, EditText { enabled, "" };
 		{75, 15, 91, 95}, StaticText { disabled, "User:" };
 		{75, 100, 91, 300}, EditText { enabled, "" };
 		{105, 15, 121, 95}, StaticText { disabled, "Password:" };
-		{105, 100, 121, 300}, EditText { enabled, "" }
+		{105, 100, 121, 300}, EditText { enabled, "" };
+		{43, 220, 63, 300}, Button { enabled, "Shares\0xC9" };
+		{150, 15, 170, 85}, Button { enabled, "Forget" }
+	}
+};
+
+/* Share choice: the list is drawn in the user item (chooser.c). */
+resource 'DLOG' (-4078, purgeable) {
+	{60, 116, 260, 396}, dBoxProc, visible, noGoAway, 0x0, -4078, "", noAutoCenter
+};
+
+resource 'DITL' (-4078, purgeable) {
+	{
+		{170, 190, 190, 260}, Button { enabled, "Connect" };
+		{170, 100, 190, 170}, Button { enabled, "Cancel" };
+		{30, 20, 158, 245}, UserItem { enabled };
+		{8, 20, 24, 260}, StaticText { disabled, "Choose a share:" }
 	}
 };
 

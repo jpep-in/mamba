@@ -20,7 +20,9 @@ The "Mamba" entry is built in [chooser.c](../../../src/chooser/chooser.c) and [m
 
 **Saved servers.** The `'MbSv'` -4080 resource of the entry's file keeps, for each server, the address (followed by `:port` when needed), the share and the user, never the password. `fillList` places them in the list as `server/share`. A successful connection is saved through `ChangedResource` and `WriteResource`.
 
-**Dialog.** "Connect" opens the connection dialog on the chosen server, "New…" on an empty one. A `ModalDialog` filter keeps the password out of the edit field, which shows only bullets. The dialog's state is reached through its window's `refCon`, since the package has no globals.
+**Dialog.** "Connect" opens the connection dialog on the chosen server, "New…" on an empty one. A `ModalDialog` filter keeps the password out of the edit field, which shows only bullets. The dialog's state is reached through its window's `refCon`, since the package has no globals. "Forget", present for a saved server, removes it from `'MbSv'` and from the list.
+
+**Share list.** "Shares…" asks the driver for the list of the server's shares (`Control` 130), which opens a session on `IPC$` for that and keeps it open. A second dialog presents the shares; the share chosen is connected in the same session, without a second login, by `Control` 129. Without a choice, `Control` 131 closes the session ([CH-03](../notes/ch-03-shares-and-discovery.md)).
 
 **Connection.** The package opens the `.Mamba` driver and passes it the request through its `Control` 129, which connects and mounts the volume ([`.Mamba` driver](driver.md)). It then wipes its copy of the password. On failure, an alert shows the message, the code returned and, if there is one, the last MacTCP error, which the driver publishes in its statistics ([CH-02](../notes/ch-02-chooser-connection.md)).
 
@@ -51,9 +53,11 @@ sequenceDiagram
 
 - Tried in emulation: connection on Plus and SE/30 under 6.0.8; under 7.0.1, dialog and alert only, for lack of MacTCP in the image. Not yet under 6.0.7 nor on hardware.
 - The connection is synchronous: the Chooser stays blocked for about 30 seconds on a Plus.
-- A server is designated by its IPv4 address; a saved server cannot yet be removed from the list.
+- A server is designated by its IPv4 address: no name resolution, no server discovery, which the current bench cannot check ([CH-03](../notes/ch-03-shares-and-discovery.md)).
+- A share name typed in the dialog is passed as it is; a non-ASCII name must be chosen from the list.
 
 ## Notes
 
 - [CH-01 · Chooser entry: contract and minimal experiment](../notes/ch-01-chooser-device-package.md)
 - [CH-02 · Connection from the Chooser](../notes/ch-02-chooser-connection.md)
+- [CH-03 · Share list, forgotten servers, names and discovery](../notes/ch-03-shares-and-discovery.md)

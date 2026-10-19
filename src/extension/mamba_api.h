@@ -46,7 +46,32 @@ typedef struct MambaConnect {
     int32_t result;
     int32_t ticks;     /* connection and mount duration */
     int16_t mount;     /* result of the SMB volume MountVol */
+    int16_t same_session; /* 1: share connected in the session of kMambaCsListShares */
 } MambaConnect;
+
+/* Control: open a session on the server's IPC$ share and list its disk
+ * shares. csParam holds the address of a MambaConnect (share ignored, same
+ * results as kMambaCsConnect) then that of a MambaShareList. The session
+ * stays open: a kMambaCsConnect for the same server and user then only
+ * connects the chosen share, without a second login. */
+#define kMambaCsListShares 130
+
+/* Control: close the session left open by kMambaCsListShares, when no
+ * share is chosen. */
+#define kMambaCsCloseSession 131
+
+enum { kMambaMaxShares = 24 };
+
+typedef struct MambaShareEntry {
+    char name[64];              /* name on the server, UTF-8 */
+    unsigned char mac_name[32]; /* Pascal string, MacRoman (mac_names.h) */
+} MambaShareEntry;
+
+typedef struct MambaShareList {
+    int16_t count;              /* entries filled */
+    int16_t total;              /* disk shares reported by the server */
+    MambaShareEntry shares[kMambaMaxShares];
+} MambaShareList;
 
 /* Status: csParam receives the trace log address. */
 #define kMambaCsTraceLog 128

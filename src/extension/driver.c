@@ -105,6 +105,11 @@ int mamba_driver_control(char *pb)
     }
     case kMambaCsConnect:                                   /* csParam: MambaConnect * */
         return smb_volume_connect((MambaConnect *)read32(pb + 28));
+    case kMambaCsListShares:            /* csParam: MambaConnect *, MambaShareList * */
+        return smb_volume_list_shares((MambaConnect *)read32(pb + 28),
+                                      (MambaShareList *)read32(pb + 32));
+    case kMambaCsCloseSession:
+        return smb_volume_close_session();
     case kCsMediaIcon:
     case kCsDriveIcon:
         write32(pb + 28, (int32_t)&gMediaIcon);             /* csParam */

@@ -64,6 +64,7 @@ Page: [Chooser](../how-it-works/chooser.md)
 | --- | --- | --- |
 | CH-01 | [Chooser entry: contract and minimal experiment](ch-01-chooser-device-package.md) | `RDEV` file, `PACK` -4096, messages, building with Retro68 |
 | CH-02 | [Connection from the Chooser](ch-02-chooser-connection.md) | Saved servers, dialog, `Control` 129, room kept for MacTCP |
+| CH-03 | [Share list, forgotten servers, names and discovery](ch-03-shares-and-discovery.md) | srvsvc on `IPC$`, `TREE_CONNECT` in the same session, "Forget"; DNS, NBNS, mDNS study |
 
 ## FN · Finder
 

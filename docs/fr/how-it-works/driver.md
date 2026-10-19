@@ -27,6 +27,8 @@ Le driver est écrit dans [driver.c](../../../src/extension/driver.c). Son code 
 | `Control` | 65 (`accRun`) | Libère le bloc de libsmb2 et la pile privée après une déconnexion |
 | `Control` | 128 | Désinstallation (voir [Installation](installation.md)) |
 | `Control` | 129 | Connexion à un partage, puis montage du volume SMB |
+| `Control` | 130 | Session sur `IPC$` et liste des partages, session gardée pour le `Control` 129 suivant ([CH-03](../notes/ch-03-shares-and-discovery.md)) |
+| `Control` | 131 | Fermeture de la session ouverte par le `Control` 130 |
 | `Status` | 128 | Adresse du trace log |
 | `Status` | 129 | Adresse des statistiques du client SMB |
 | `Prime` | — | `readErr` : le driver ne lit aucun bloc |

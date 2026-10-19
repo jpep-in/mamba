@@ -27,6 +27,15 @@ enum { kConnectFailed = 1 };
 #define kWitnessShare "temoin"
 OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *share, const char *what);
 
+/* Control kMambaCsListShares on host:port with the bench test account;
+ * returns the call's result. kMambaCsCloseSession closes the session left
+ * open. */
+OSErr mamba_list_shares(uint32_t host, uint16_t port, MambaShareList *list);
+
+/* same_session of the last mamba_connect_share. */
+int mamba_last_same_session(void);
+OSErr mamba_close_session(void);
+
 /* Calls logged, kept or overwritten (circular log). */
 short trace_logged_calls(const MambaTraceLog *log);
 /* Answer of the last call logged, always kept. */

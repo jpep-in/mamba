@@ -31,6 +31,12 @@ void smb_volume_remove_drive(void);
 /* Connects to the share (Control kMambaCsConnect), from an application,
  * then mounts the volume on its drive. */
 short smb_volume_connect(MambaConnect *request);
+
+/* Session on IPC$ and list of the disk shares, left open for the connect
+ * that follows; closed by smb_volume_close_session if no share is chosen.
+ * Application context (driver Control). */
+short smb_volume_list_shares(MambaConnect *request, MambaShareList *list);
+short smb_volume_close_session(void);
 int smb_volume_mounted(void);
 
 /* Called by the hook: 1 if the request is for this volume (or its

@@ -12,7 +12,9 @@
  * never a password). "Connect" opens the connection dialog on the selected
  * server, "New..." on an empty one; the request goes to the .Mamba driver
  * (Control 129), which connects and mounts the volume. A connection that
- * succeeds is saved.
+ * succeeds is saved, "Forget" removes a saved server. "Shares..." asks the
+ * driver for the server's shares (Control 130), which keeps the session
+ * open: the share chosen is then connected without a second login.
  */
 #include <Multiverse.h>                 /* List Manager, absent from the other headers */
 #include <Retro68Runtime.h>
@@ -28,7 +30,7 @@ enum {
     kDeviceID = 0x4D62,
     kVersion = 2,
     /* Resources of the device file: IDs -4080 to -4065 (IV-221). */
-    kServersID = -4080, kDialogID = -4080, kAlertID = -4079,
+    kServersID = -4080, kDialogID = -4080, kAlertID = -4079, kSharesDialogID = -4078,
     kOwnerNameID = -16096,                      /* 'STR ' of the System file */
     kMaxServers = 32,
     kDefaultPort = 445,
@@ -39,8 +41,15 @@ enum {
 /* Items of the connection dialog (DITL -4080). */
 enum {
     kConnectItem = 1, kCancelItem = 2,
-    kServerItem = 4, kShareItem = 6, kUserItem = 8, kPasswordItem = 10
+    kServerItem = 4, kShareItem = 6, kUserItem = 8, kPasswordItem = 10,
+    kSharesItem = 11, kForgetItem = 12
 };
+
+/* Items of the share dialog (DITL -4078). */
+enum { kChooseItem = 1, kListItem = 3 };
+
+/* Outcome of the connection dialog. */
+enum { kDialogCancelled, kDialogConnected, kDialogForget, kDialogShares };
 
 /* Flags of the package (IV-217, V-430): left and right buttons; fillList,
  * getSel, select, deselect and terminate accepted; not an AppleTalk device. */
@@ -260,92 +269,287 @@ static long net_error(short ref)
     return st != NULL ? st->net_error : 0;
 }
 
-/* Connects through the .Mamba driver; returns 1 when the volume is mounted. */
-static int connect_volume(const ServerEntry *e, DialogState *state)
+/* Fills a request from entry e and the typed password, which is wiped. */
+static void make_request(MambaConnect *request, const ServerEntry *e, DialogState *state)
 {
     static const char kPort[] = ":445";
-    MambaConnect request;
-    MambaConnect *address = &request;
+    size_t n;
+
+    memset(request, 0, sizeof(*request));
+    to_c(request->server, e->server, sizeof(request->server) - (sizeof(kPort) - 1));
+    if (memchr(e->server + 1, ':', e->server[0]) == NULL) {
+        n = strlen(request->server);
+        memcpy(request->server + n, kPort, sizeof(kPort));
+    }
+    to_c(request->share, e->share, sizeof(request->share));
+    to_c(request->user, e->user, sizeof(request->user));
+    to_c(request->password, state->password, sizeof(request->password));
+    memset(state->password, 0, sizeof(state->password));
+}
+
+/* Calls the driver with a request (and a second pointer for the share
+ * list); shows the error and returns 0 on failure. */
+static int call_driver(short code, MambaConnect *request, void *extra)
+{
+    MambaConnect *address = request;
     CntrlParam cp;
     short ref;
     OSErr err;
-    size_t n;
-
-    memset(&request, 0, sizeof(request));
-    to_c(request.server, e->server, sizeof(request.server) - (sizeof(kPort) - 1));
-    if (memchr(e->server + 1, ':', e->server[0]) == NULL) {
-        n = strlen(request.server);
-        memcpy(request.server + n, kPort, sizeof(kPort));
-    }
-    to_c(request.share, e->share, sizeof(request.share));
-    to_c(request.user, e->user, sizeof(request.user));
-    to_c(request.password, state->password, sizeof(request.password));
-    memset(state->password, 0, sizeof(state->password));
 
     err = OpenDriver("\p.Mamba", &ref);
     if (err != noErr) {
-        memset(request.password, 0, sizeof(request.password));
+        memset(request->password, 0, sizeof(request->password));
         show_error("\pThe Mamba extension is not installed. Error", err, 0);
         return 0;
     }
     memset(&cp, 0, sizeof(cp));
     cp.ioCRefNum = ref;
-    cp.csCode = kMambaCsConnect;
+    cp.csCode = code;
     memcpy(&cp.csParam[0], &address, sizeof(address));
+    memcpy(&cp.csParam[2], &extra, sizeof(extra));
     SetCursor(*GetCursor(watchCursor));
     err = PBControlSync((ParmBlkPtr)&cp);
-    memset(request.password, 0, sizeof(request.password));  /* the driver wipes it too */
+    memset(request->password, 0, sizeof(request->password));  /* the driver wipes it too */
     InitCursor();
     if (err == kUserNotAuthErr) {
         show_error("\pThe server refused the user name or the password. Error", err, 0);
         return 0;
     }
     if (err != noErr) {
-        show_error("\pThe server could not be reached. Error", request.result, net_error(ref));
+        show_error("\pThe server could not be reached. Error", request->result, net_error(ref));
         return 0;
     }
-    if (request.mount != noErr) {
-        show_error("\pThe volume could not be mounted. Error", request.mount, 0);
+    if (code == kMambaCsConnect && request->mount != noErr) {
+        show_error("\pThe volume could not be mounted. Error", request->mount, 0);
         return 0;
     }
     return 1;
 }
 
-/* Connection dialog on entry e, filled in by the user; returns 1 when the
- * volume is mounted, e then holding what was typed. */
-static int run_dialog(ServerEntry *e)
+static void close_session(void)
+{
+    CntrlParam cp;
+    short ref;
+
+    if (OpenDriver("\p.Mamba", &ref) != noErr)
+        return;
+    memset(&cp, 0, sizeof(cp));
+    cp.ioCRefNum = ref;
+    cp.csCode = kMambaCsCloseSession;
+    PBControlSync((ParmBlkPtr)&cp);
+}
+
+/* State of the share dialog, reached through the window refCon. */
+typedef struct SharesState {
+    ListHandle list;
+} SharesState;
+
+static pascal void draw_share_list(DialogPtr d, INTEGER item)
+{
+    SharesState *state = (SharesState *)GetWRefCon(d);
+    short type;
+    Handle h;
+    Rect r;
+
+    (void)item;
+    GetDialogItem(d, kListItem, &type, &h, &r);
+    InsetRect(&r, -1, -1);
+    FrameRect(&r);
+    LUpdate(d->visRgn, state->list);
+}
+
+static pascal Boolean shares_filter(DialogPtr d, EventRecord *event, INTEGER *item)
+{
+    SharesState *state = (SharesState *)GetWRefCon(d);
+    Point where;
+    short type;
+    Handle h;
+    Rect r;
+
+    if (event->what == keyDown && ((event->message & charCodeMask) == '\r' ||
+                                   (event->message & charCodeMask) == 3)) {
+        *item = kChooseItem;
+        return true;
+    }
+    if (event->what != mouseDown)
+        return false;
+    where = event->where;
+    GlobalToLocal(&where);
+    GetDialogItem(d, kListItem, &type, &h, &r);
+    r.right += 15;                                          /* scroll bar */
+    if (!PtInRect(where, &r))
+        return false;
+    if (LClick(where, event->modifiers, state->list)) {
+        *item = kChooseItem;                                /* double-click */
+        return true;
+    }
+    event->what = nullEvent;
+    return false;
+}
+
+/* Lets the user choose one of the shares; returns its index, or -1. */
+static int choose_share(const MambaShareList *shares)
+{
+    SharesState state;
+    DialogPtr d;
+    GrafPtr port;
+    INTEGER item = 0;
+    short type;
+    Handle h;
+    Rect r, bounds;
+    Point size;
+    Cell cell;
+    int i, chosen = -1;
+
+    if ((d = GetNewDialog(kSharesDialogID, NULL, (WindowPtr)-1)) == NULL)
+        return -1;
+    GetPort(&port);
+    SetPort(d);
+    GetDialogItem(d, kListItem, &type, &h, &r);
+    SetRect(&bounds, 0, 0, 1, 0);
+    size.h = size.v = 0;
+    state.list = LNew(&r, &bounds, size, 0, d, true, false, false, true);
+    if (state.list == NULL) {
+        DisposeDialog(d);
+        SetPort(port);
+        return -1;
+    }
+    (*state.list)->selFlags = lOnlyOne;
+    for (i = 0; i < shares->count; i++) {
+        cell.h = 0;
+        cell.v = LAddRow(1, 0x7FFF, state.list);
+        LSetCell((Ptr)shares->shares[i].mac_name + 1, shares->shares[i].mac_name[0], cell,
+                 state.list);
+    }
+    cell.h = cell.v = 0;
+    if (shares->count > 0)
+        LSetSelect(true, cell, state.list);
+    SetWRefCon(d, (long)&state);
+    SetDialogItem(d, kListItem, userItem, (Handle)draw_share_list, &r);
+    for (;;) {
+        ModalDialog(shares_filter, &item);
+        if (item == kCancelItem)
+            break;
+        if (item != kChooseItem)
+            continue;
+        cell.h = cell.v = 0;
+        if (LGetSelect(true, &cell, state.list)) {
+            chosen = cell.v;
+            break;
+        }
+        SysBeep(1);
+    }
+    LDispose(state.list);
+    DisposeDialog(d);
+    SetPort(port);
+    return chosen;
+}
+
+/* "Shares...": lists the server's shares in a session kept open, then
+ * connects the share chosen in that session. Returns 1 when the volume is
+ * mounted, e->share then holding the share. */
+static int browse_and_connect(ServerEntry *e, DialogState *state)
+{
+    MambaConnect request;
+    MambaShareList *shares;
+    int chosen, ok = 0;
+
+    if ((shares = (MambaShareList *)NewPtrClear(sizeof(MambaShareList))) == NULL) {
+        memset(state->password, 0, sizeof(state->password));
+        show_error("\pNot enough memory to list the shares. Error", memFullErr, 0);
+        return 0;
+    }
+    make_request(&request, e, state);
+    if (!call_driver(kMambaCsListShares, &request, shares)) {
+        DisposePtr((Ptr)shares);
+        return 0;
+    }
+    if (shares->count == 0) {
+        close_session();
+        show_error("\pThe server offers no share to this user. Shares", shares->total, 0);
+    } else if ((chosen = choose_share(shares)) < 0) {
+        close_session();
+    } else {
+        unsigned char name[32];
+
+        name[0] = (unsigned char)strlen(shares->shares[chosen].name);
+        memcpy(name + 1, shares->shares[chosen].name, name[0]);
+        copy_pstring(e->share, name, sizeof(e->share));
+        to_c(request.share, e->share, sizeof(request.share));
+        ok = call_driver(kMambaCsConnect, &request, NULL);
+        if (!ok)
+            close_session();
+    }
+    DisposePtr((Ptr)shares);
+    return ok;
+}
+
+/* Connection dialog on entry e (saved at index, or new when -1). */
+static int run_dialog(ServerEntry *e, int index)
 {
     DialogState state;
+    MambaConnect request;
     DialogPtr d;
     INTEGER item = 0;
+    int outcome = kDialogCancelled;
 
     memset(&state, 0, sizeof(state));
     if ((d = GetNewDialog(kDialogID, NULL, (WindowPtr)-1)) == NULL)
-        return 0;
+        return kDialogCancelled;
     SetWRefCon(d, (long)&state);
     set_item_text(d, kServerItem, e->server);
     set_item_text(d, kShareItem, e->share);
     set_item_text(d, kUserItem, e->user);
+    if (index < 0)
+        HideDialogItem(d, kForgetItem);
     SelectDialogItemText(d, e->server[0] == 0 ? kServerItem : kPasswordItem, 0, 32767);
     for (;;) {
         ModalDialog(connection_filter, &item);
         if (item == kCancelItem)
             break;
-        if (item != kConnectItem)
+        if (item == kForgetItem) {
+            outcome = kDialogForget;
+            break;
+        }
+        if (item != kConnectItem && item != kSharesItem)
             continue;
         item_text(d, kServerItem, e->server, sizeof(e->server));
         item_text(d, kShareItem, e->share, sizeof(e->share));
         item_text(d, kUserItem, e->user, sizeof(e->user));
-        if (e->server[0] != 0 && e->share[0] != 0)
+        if (e->server[0] != 0 && (item == kSharesItem || e->share[0] != 0)) {
+            outcome = item == kSharesItem ? kDialogShares : kDialogConnected;
             break;
+        }
         SysBeep(1);
     }
     DisposeDialog(d);
-    if (item != kConnectItem) {
-        memset(state.password, 0, sizeof(state.password));
-        return 0;
-    }
-    return connect_volume(e, &state);
+    if (outcome == kDialogConnected)
+        outcome = (make_request(&request, e, &state),
+                   call_driver(kMambaCsConnect, &request, NULL)) ? kDialogConnected
+                                                                 : kDialogCancelled;
+    else if (outcome == kDialogShares)
+        outcome = browse_and_connect(e, &state) ? kDialogConnected : kDialogCancelled;
+    memset(state.password, 0, sizeof(state.password));
+    return outcome;
+}
+
+/* Removes the saved server at index, and its row. */
+static void forget_server(ListHandle list, int index)
+{
+    Handle h = servers_resource();
+    Servers *s;
+    int count = server_count(h);
+
+    if (h == NULL || index < 0 || index >= count)
+        return;
+    s = (Servers *)*h;
+    memmove(&s->entries[index], &s->entries[index + 1],
+            (size_t)(count - index - 1) * sizeof(ServerEntry));
+    s->count = (int16_t)(count - 1);
+    SetHandleSize(h, (Size)(sizeof(int16_t) + (count - 1) * sizeof(ServerEntry)));
+    ChangedResource(h);
+    WriteResource(h);
+    LDelRow(1, (short)index, list);
 }
 
 static void button(ListHandle list, long p2)
@@ -353,7 +557,7 @@ static void button(ListHandle list, long p2)
     ServerEntry entry;
     Handle h;
     Cell cell;
-    int index = -1, saved;
+    int index = -1, saved, outcome;
 
     memset(&entry, 0, sizeof(entry));
     cell.h = cell.v = 0;
@@ -366,7 +570,12 @@ static void button(ListHandle list, long p2)
     } else if ((h = GetResource('STR ', kOwnerNameID)) != NULL) {
         copy_pstring(entry.user, (unsigned char *)*h, sizeof(entry.user));  /* Chooser user name */
     }
-    if (!run_dialog(&entry))
+    outcome = run_dialog(&entry, index);
+    if (outcome == kDialogForget) {
+        forget_server(list, index);
+        return;
+    }
+    if (outcome != kDialogConnected)
         return;
     saved = save_server(index, &entry);
     if (saved >= 0 && index < 0)

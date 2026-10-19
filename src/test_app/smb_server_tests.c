@@ -131,3 +131,46 @@ void test_metadata_shares(uint32_t host, uint16_t port)
     test_share(host, port, "temoin-flux");
     test_share(host, port, "temoin-ad");
 }
+
+static int share_listed(const MambaShareList *list, const char *name)
+{
+    int i;
+
+    for (i = 0; i < list->count; i++)
+        if (strcmp(list->shares[i].name, name) == 0)
+            return 1;
+    return 0;
+}
+
+/* Share list on IPC$ (Control 130), then a share connected in the same
+ * session (Control 129, tree connect only), unmounted; then a list closed
+ * without a choice (Control 131). */
+void test_share_list(uint32_t host, uint16_t port)
+{
+    static MambaShareList list;
+    const MambaSmbStats *st;
+    uint32_t requests;
+    OSErr err;
+
+    err = mamba_list_shares(host, port, &list);
+    check(err == noErr && list.count == 3 && share_listed(&list, "temoin") &&
+              share_listed(&list, "temoin-flux") && share_listed(&list, "temoin-ad"),
+          "shares: three disk shares listed, IPC$ left out", err);
+    st = mamba_smb_stats();
+    requests = st != NULL ? st->requests : 0;
+    err = mamba_connect_share(host, port, "temoin-ad", "shares");
+    st = mamba_smb_stats();
+    line("shares: connect after the list, %lu SMB requests, block peak %lu",
+         st ? (unsigned long)(st->requests - requests) : 0UL,
+         st ? (unsigned long)st->block_peak : 0UL);
+    check(err == noErr && mamba_last_same_session(),
+          "shares: chosen share connected in the same session", err);
+    if (err == noErr)
+        test_root_items("temoin-ad");
+    err = unmount_volume(kSmbVRefNum);
+    check(err == noErr, "shares: unmounted", err);
+    err = mamba_list_shares(host, port, &list);
+    check(err == noErr && list.count == 3 && mamba_close_session() == noErr &&
+              mamba_smb_stats() != NULL && !mamba_smb_stats()->connected,
+          "shares: session closed without a choice", err);
+}

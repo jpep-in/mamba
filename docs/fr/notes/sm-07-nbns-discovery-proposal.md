@@ -12,3 +12,4 @@ Balayage du sous-réseau sans multicast, à la manière de `nbtscan` : une requ�
 | --- | --- |
 | 17 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code SM-07 ; liens et noms de fichiers mis à jour. |
+| 19 octobre 2026 | Le banc de Snow ne transmet pas les broadcasts, et le Mac hôte ne répond pas à NBNS : voir [CH-03](ch-03-shares-and-discovery.md). |
