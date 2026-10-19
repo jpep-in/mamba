@@ -15,8 +15,12 @@ import tempfile
 
 hfs_bin, extension, chooser, readme, output = sys.argv[1:6]
 repo = pathlib.Path(__file__).resolve().parent.parent
-version = subprocess.run(["git", "-C", str(repo), "describe", "--always", "--dirty"],
+version = subprocess.run(["git", "-C", str(repo), "describe", "--always"],
                          capture_output=True, text=True).stdout.strip() or "unknown"
+# "-dirty" only for changes to what goes on the disk, not to the documentation.
+if subprocess.run(["git", "-C", str(repo), "diff", "--quiet", "HEAD", "--", "src", "external",
+                   "patches", "CMakeLists.txt", "scripts/make-disk.py"]).returncode != 0:
+    version += "-dirty"
 
 text = pathlib.Path(readme).read_text(encoding="utf-8").replace("@VERSION@", version)
 data = text.replace("\r\n", "\n").replace("\n", "\r").encode("mac_roman")
