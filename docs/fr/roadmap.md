@@ -32,7 +32,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 
 Par ordre de priorité, au 19 octobre 2026 :
 
-1. **Matériel** : la disquette de distribution s'installe, et une SE/30 réelle a monté un volume depuis le Chooser ; sur un Plus réel, MacTCP manque de place à sa première ouverture ([CH-05](notes/ch-05-broadcast-discovery-and-dialog.md)). Après correction, la recherche par broadcast est rapide sur la SE/30 réelle, et une copie de 38 Mo a abouti. Restent : comparer le débit au plafond du matériel, mesurer le system heap du Plus, puis valider M1, M3 et M5.
+1. **Matériel** : la disquette de distribution s'installe, et une SE/30 réelle a monté un volume depuis le Chooser ; sur un Plus réel, MacTCP manque de place à sa première ouverture ([CH-05](notes/ch-05-broadcast-discovery-and-dialog.md)). Après correction, la recherche par broadcast est rapide sur la SE/30 réelle, et une copie de 38 Mo a abouti. Fetch reçoit environ quatre fois plus vite que Mamba sur la même SE/30. Restent : trouver où Mamba perd ce temps, mesurer le system heap du Plus, puis valider M1, M3 et M5.
 2. **Chooser** : durée du balayage sur un vrai sous-réseau ; connexion par le Chooser sous 7.0.1, 7.5.3 et 6.0.7 ([CH-04](notes/ch-04-server-discovery.md)). Le banc réseau passe déjà sur la SE/30 sous 7.0.1 avec MacTCP et sous 7.5.3 avec Open Transport ([NT-03](notes/nt-03-system-7-network.md)).
 3. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi.
 4. **NAS** : en essayer un si l'un est disponible, pour clore M5.

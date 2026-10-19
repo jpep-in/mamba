@@ -71,14 +71,15 @@ Révision `0e1bd53`, SE/30 réelle, rapporté par l'utilisateur :
 | Wi-Fi du BlueSCSI réglé par `bluescsi.ini` plutôt que par le Wi-Fi DA | connexion plus régulière |
 | Recherche des serveurs par broadcast | rapide, liste remplie |
 | Copie d'un fichier de 38 Mo du volume Mamba vers le disque local | aboutie en 31 minutes, soit environ 21 Ko/s ; débit vu par la Freebox entre 130 et 220 kbit/s, en-têtes compris |
-| Fetch, FTP en mode actif, depuis un serveur temporaire du Mac hôte | connexion et login acceptés ; chaque connexion de données que le serveur ouvre vers la SE/30 est refusée (`425`), même après 1,5 seconde d'attente. Ce Fetch n'offre pas le mode passif : pas de mesure de plafond |
+| Fetch, FTP en mode actif, depuis un serveur temporaire du Mac hôte | connexion et login acceptés ; chaque connexion de données que le serveur ouvre vers la SE/30 est refusée (`425`), même après 1,5 seconde d'attente. Fetch 2.1.2 n'offre pas le mode passif |
+| Fetch 3, FTP en mode passif, fichier aléatoire de 10 Mo | 116,7 secondes, soit environ 88 Ko/s, selon le serveur comme selon Fetch ; environ 800 kbit/s vus par la Freebox, en-têtes compris |
 
-Pour comparaison, la documentation de BlueSCSI donne environ 60 Ko/s avec Fetch sur un PowerBook 180 (68030 à 33 MHz) relié par le même BlueSCSI, et 80 Ko/s avec une vraie DaynaPORT. La SE/30 a un 68030 à 16 MHz : son plafond avec ce matériel n'est pas mesuré. Les connexions entrantes vers la SE/30 échouent, alors que les connexions qu'elle ouvre aboutissent ; la cause, probablement le BlueSCSI en Wi-Fi, n'est pas établie. Mamba n'ouvre que des connexions sortantes.
+Pour comparaison, la documentation de BlueSCSI donne environ 60 Ko/s avec Fetch sur un PowerBook 180 (68030 à 33 MHz) relié par le même BlueSCSI, et 80 Ko/s avec une vraie DaynaPORT. Sur la même SE/30 et le même BlueSCSI, Fetch reçoit donc environ quatre fois plus vite que Mamba, et plus vite que le PowerBook 180 de la documentation. Fetch écrit aussi sur le disque local : l'écart vient de Mamba, pas du disque. Où Mamba perd ce temps n'est pas mesuré. Les connexions entrantes vers la SE/30 échouent, alors que les connexions qu'elle ouvre aboutissent ; la cause, probablement le BlueSCSI en Wi-Fi, n'est pas établie. Mamba n'ouvre que des connexions sortantes.
 
 ## Limites
 
 - La recherche par broadcast n'a été essayée que sur la SE/30 ; les serveurs trouvés n'ont pas été relevés.
-- Le débit n'est pas comparé au plafond de la SE/30 avec ce matériel, par Fetch par exemple.
+- Mamba reçoit environ quatre fois moins vite que Fetch sur le même matériel ; la cause n'est pas mesurée.
 - Un serveur Windows qui ne répond pas à un *node status* en broadcast n'est pas trouvé ; aucun n'a été essayé.
 - Le montage direct d'un partage unique n'a pas été essayé : le Samba témoin et le Mac du banc en offrent plusieurs.
 - La place que demande MacTCP sur le Plus réel n'est pas mesurée ; la réservation de 24 Ko reste celle de [CH-02](ch-02-chooser-connection.md).
@@ -90,3 +91,4 @@ Pour comparaison, la documentation de BlueSCSI donne environ 60 Ko/s avec Fetch 
 | 19 octobre 2026 | Rédaction. |
 | 20 octobre 2026 | Essai sur matériel après les correctifs : recherche par broadcast, copie de 38 Mo. |
 | 20 octobre 2026 | Durée de la copie ; essai de Fetch en FTP actif, connexions entrantes refusées. |
+| 20 octobre 2026 | Fetch 3 en mode passif : 88 Ko/s, plafond du matériel. |
