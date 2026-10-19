@@ -78,6 +78,7 @@ typedef struct MambaSmbStats {
     int32_t connected;    /* SMB session alive */
     uint32_t losses;      /* connections declared lost */
     uint32_t releases;    /* block released to the system heap */
+    int32_t net_error;    /* last MacTCP error of the last failed connection, 0 if none */
 } MambaSmbStats;
 
 typedef struct MambaTraceEntry {

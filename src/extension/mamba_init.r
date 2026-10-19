@@ -23,17 +23,17 @@ resource 'INIT' (128, sysheap, locked) {
  * system heap has only about 16 KB free without this request.
  * Diagnostic profile: code and data with libsmb2 (184 KB), BSS (69 KB,
  * mostly the SMB node table and the trace log), RAM volume allocation blocks
- * (64 KB), libsmb2 block (128 KB), private stack (32 KB), DCE and margin:
- * 512 KB. */
+ * (64 KB), libsmb2 block (128 KB), private stack (32 KB), DCE and margin,
+ * plus 24 KB kept for MacTCP's first opening (smb_session.c): 536 KB. */
 #ifdef MAMBA_PRODUCTION
 /* Production profile: code and data 168 KB, BSS 48 KB (32-entry trace log,
- * no RAM volume), libsmb2 block 112 KB, private stack 12 KB, DCE and margin:
- * 360 KB. */
+ * no RAM volume), libsmb2 block 112 KB, private stack 12 KB, DCE and margin,
+ * plus 24 KB kept for MacTCP's first opening: 384 KB. */
 data 'sysz' (0) {
-	$"0005A000"
+	$"00060000"
 };
 #else
 data 'sysz' (0) {
-	$"00080000"
+	$"00086000"
 };
 #endif

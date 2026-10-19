@@ -63,6 +63,7 @@ Page : [Chooser](../how-it-works/chooser.md)
 | Code | Note | Objet |
 | --- | --- | --- |
 | CH-01 | [Entrée du Chooser : contrat et expérience minimale](ch-01-chooser-device-package.md) | Fichier `RDEV`, `PACK` -4096, messages, construction avec Retro68 |
+| CH-02 | [Connexion depuis le Chooser](ch-02-chooser-connection.md) | Serveurs enregistrés, dialogue, `Control` 129, place gardée pour MacTCP |
 
 ## FN · Finder
 

@@ -25,15 +25,15 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 | M4 | Portage minimal de libsmb2 | en cours : session complète faite ; signature, 3.x et mesures ouvertes |
 | M5 | Volume SMB en lecture seule | en cours : volume monté, documents de plusieurs types et application ouverts depuis le Finder sur Plus et SE/30, trois configurations Samba et partage macOS ; `HSetVol` servi ([FS-08](notes/fs-08-hsetvol-default-directory.md)) ; NAS et matériel ouverts |
 | M6 | Écriture et métadonnées | non commencé côté SMB ; contrat d'écriture exercé sur le volume en mémoire |
-| M7 | Chooser et découverte | étude en cours : entrée du Chooser et dialogue de connexion, avant les essais sur matériel ; découverte ensuite |
+| M7 | Chooser et découverte | connexion par le Chooser faite en émulation sur Plus et SE/30 ; découverte ensuite |
 | M8 | Performances, compatibilité et installation | non commencé ; premières mesures mémoire faites |
 
 ## Prochaines étapes
 
 Par ordre de priorité, au 19 octobre 2026 :
 
-1. **Connexion par le Chooser (M7, sans découverte)** : une entrée « Mamba » dans le Chooser, la saisie du serveur, du partage et du compte, le montage, sans MambaTest ni fichier de réglage. Elle précède les essais sur matériel, pour qu'ils se fassent sans outil de développement. `HSetVol` est servi ([FS-08](notes/fs-08-hsetvol-default-directory.md)).
-2. **Matériel** : établir le transfert vers un Plus et une SE/30 réels, puis valider M1, M3, M5 et la connexion par le Chooser.
+1. **Matériel** : établir le transfert vers un Plus et une SE/30 réels, puis valider M1, M3, M5 et la connexion par le Chooser ([CH-02](notes/ch-02-chooser-connection.md)), qui remplace MambaTest pour ces essais.
+2. **Chooser** : suppression d'un serveur enregistré, essai sous 7.0.1 avec MacTCP et sous 6.0.7.
 3. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi.
 4. **NAS** : en essayer un si l'un est disponible, pour clore M5.
 
@@ -146,7 +146,7 @@ Par ordre de priorité, au 19 octobre 2026 :
 ## M7 — Chooser et découverte
 
 - [x] Conventions d'un module Chooser compatible System 6, sans y déplacer le client : entrée `RDEV` minimale sous 6.0.8 et 7.0.1, en émulation (19 octobre 2026, [CH-01](notes/ch-01-chooser-device-package.md)).
-- [ ] Saisie du serveur, du partage et du compte ; montage et démontage avec erreurs compréhensibles, sans secret dans les journaux.
+- [x] Saisie du serveur, du partage et du compte ; montage et démontage avec erreurs compréhensibles, sans secret dans les journaux (19 octobre 2026, en émulation sur Plus et SE/30, [CH-02](notes/ch-02-chooser-connection.md)).
 - [ ] Résolution DNS, DNS-SD `_smb._tcp`, découverte des partages ; possibilités multicast de MacTCP.
 - [ ] Balayage NBNS du sous-réseau en unicast (proposé, [analyse](notes/sm-07-nbns-discovery-proposal.md) ; à vérifier sur Windows, macOS et Samba).
 - [ ] Validé sur matériel.

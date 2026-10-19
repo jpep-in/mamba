@@ -2,7 +2,7 @@
 
 [Français](../../fr/how-it-works/chooser.md)
 
-The Chooser is the desk accessory through which a Macintosh user chooses a printer or an AppleShare server. Mamba adds an entry to it to choose an SMB server and mount a share, without MambaTest or settings files. This page describes the contract of a Chooser entry and the state of Mamba's, at the experiment stage.
+The Chooser is the desk accessory through which a Macintosh user chooses a printer or an AppleShare server. Mamba adds an entry to it to choose an SMB server and mount a share, without MambaTest or settings files. This page describes the contract of a Chooser entry and the design of Mamba's.
 
 ## Macintosh concepts
 
@@ -18,20 +18,42 @@ The Chooser is the desk accessory through which a Macintosh user chooses a print
 
 The "Mamba" entry is built in [chooser.c](../../../src/chooser/chooser.c) and [mamba_chooser.r](../../../src/chooser/mamba_chooser.r): an `RDEV` file with creator `Mmbc`, with the Mamba volume icon. Its package is a Retro68 flat code resource; the header is placed in the `.rsrcheader` section, which Retro68's link script puts at the start of the resource, ahead of the entry trampoline.
 
-At the current stage, the package places one fixed row in the list and enables a "Connect" button, with no effect other than a beep. It records every message received in the `'MbLg'` -4080 resource of its file, to check the sequence of calls after a test.
+**Saved servers.** The `'MbSv'` -4080 resource of the entry's file keeps, for each server, the address (followed by `:port` when needed), the share and the user, never the password. `fillList` places them in the list as `server/share`. A successful connection is saved through `ChangedResource` and `WriteResource`.
+
+**Dialog.** "Connect" opens the connection dialog on the chosen server, "New…" on an empty one. A `ModalDialog` filter keeps the password out of the edit field, which shows only bullets. The dialog's state is reached through its window's `refCon`, since the package has no globals.
+
+**Connection.** The package opens the `.Mamba` driver and passes it the request through its `Control` 129, which connects and mounts the volume ([`.Mamba` driver](driver.md)). It then wipes its copy of the password. On failure, an alert shows the message, the code returned and, if there is one, the last MacTCP error, which the driver publishes in its statistics ([CH-02](../notes/ch-02-chooser-connection.md)).
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant C as Chooser
+    participant P as Mamba package
+    participant D as .Mamba driver
+    U->>C: click on Connect
+    C->>P: button message
+    P->>U: connection dialog
+    U->>P: share, user, password
+    P->>D: Control 129 (MambaConnect)
+    D-->>P: result, volume mounted
+    P->>P: server saved in 'MbSv'
+```
 
 ## Choices
 
 **An `RDEV` entry rather than a connection application.** It is the mechanism AppleShare and printers use, known to users, and the same file works under System 6.0.8 and 7.0.1 ([CH-01](../notes/ch-01-chooser-device-package.md)). To be reconsidered if the connection dialog or the connection time turn out to be incompatible with the Chooser's calling context.
 
-**SMB client outside the package.** The package does not contain libsmb2: it will pass the connection request to the `.Mamba` driver, whose `Control` 129 already connects and mounts the volume. The Chooser code stays small and is loaded only while it is in use.
+**SMB client outside the package.** The package does not contain libsmb2: it passes the connection request to the `.Mamba` driver, whose `Control` 129 connects and mounts the volume. The Chooser code stays small and is loaded only while it is in use.
+
+**Password never saved.** Only the server, the share and the user are kept in the entry's file. The password is asked for at each connection and wiped after the call to the driver. To be reconsidered if an encrypted keychain became available on the target.
 
 ## Limits
 
-- The entry is only an experiment: no saved servers, no connection dialog, no call to the driver.
-- Tried in emulation on Plus and SE/30 under 6.0.8 and on Plus under 7.0.1; not yet under 6.0.7 nor on hardware.
-- A connection takes about 30 seconds on a Plus; the Chooser will stay blocked during that time as long as it is synchronous.
+- Tried in emulation: connection on Plus and SE/30 under 6.0.8; under 7.0.1, dialog and alert only, for lack of MacTCP in the image. Not yet under 6.0.7 nor on hardware.
+- The connection is synchronous: the Chooser stays blocked for about 30 seconds on a Plus.
+- A server is designated by its IPv4 address; a saved server cannot yet be removed from the list.
 
 ## Notes
 
 - [CH-01 · Chooser entry: contract and minimal experiment](../notes/ch-01-chooser-device-package.md)
+- [CH-02 · Connection from the Chooser](../notes/ch-02-chooser-connection.md)

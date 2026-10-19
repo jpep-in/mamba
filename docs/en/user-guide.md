@@ -2,7 +2,7 @@
 
 [Français](../fr/user-guide.md)
 
-This guide describes how to install Mamba on a classic Macintosh, connect to a share and use the volume in the Finder. Mamba is under development: connecting still goes through the MambaTest test application, and the volume is read-only. The guide describes the current state, without anticipating features to come; those are tracked in the [roadmap](roadmap.md).
+This guide describes how to install Mamba on a classic Macintosh, connect to a share and use the volume in the Finder. Mamba is under development: the volume is read-only. The guide describes the current state, without anticipating features to come; those are tracked in the [roadmap](roadmap.md).
 
 > All tests have been run in emulation, under Snow. None has yet been run on a real Macintosh.
 
@@ -31,17 +31,15 @@ To uninstall Mamba, remove the extension from the System Folder and restart.
 
 ## Connecting to a share
 
-Mamba has no Chooser module yet. The connection is made by the MambaTest application, in connect mode, from three text files placed in the System Folder:
+The connection is made in the Chooser. The `MambaChooser.bin` file must be placed in the System Folder, with the extension, before restarting.
 
-| File | Content |
-| --- | --- |
-| "Mamba Host" | One line: the server's IPv4 address, a port not used here, then the SMB port. Example: `192.168.1.10 7777 445` |
-| "Mamba Account" | Two lines: user name, then password |
-| "Mamba Connect" | Empty file; its presence turns MambaTest into a mere connection tool |
+1. Open the Chooser from the Apple menu and choose the "MambaChooser" icon.
+2. For a new server, click "New…". For a server already used, choose it in the list then click "Connect".
+3. In the dialog, give the server's IPv4 address, followed by `:port` if needed (445 by default), the share name, the user and the password, then click "Connect".
 
-Double-clicking MambaTest connects the extension to the share named `temoin` on the server, mounts the volume, then returns to the Finder; the volume's icon appears on the desktop.
+The cursor shows a watch during the connection, which takes about 30 seconds on a Plus. The volume's icon then appears on the desktop, and the server is added to the Chooser's list. The password is never saved: it is asked for at each connection, and the extension wipes it from its memory as soon as the connection is established.
 
-> The "Mamba Account" file holds the password in clear text. This mode is reserved for testing, with an account of no value. The extension wipes the password from its memory as soon as the connection is established.
+On failure, an alert gives the reason: extension missing, name or password refused, server unreachable with the MacTCP error, or volume not mounted.
 
 ## Using the volume in the Finder
 
@@ -59,13 +57,14 @@ The volume bears the share's name and a network disk icon. It is locked: the win
 
 Drag the volume's icon to the Trash. The volume disappears from the desktop, the session is closed and the memory reserved for the SMB client is given back to the system heap. Unmounting is refused while a file on the volume is open.
 
-To connect again, launch MambaTest in connect mode again.
+To connect again, choose the server in the Chooser's list and click "Connect".
 
 ## Problems
 
 | Symptom | Probable cause | Remedy |
 | --- | --- | --- |
-| No volume appears after launching MambaTest | Server unreachable, wrong port, account refused, MacTCP misconfigured | Check the address and port in "Mamba Host", the account in "Mamba Account", the gateway in the MacTCP control panel |
+| "The server could not be reached" | Server stopped, wrong address or port, MacTCP misconfigured | Check the server's address and port, then the gateway in the MacTCP control panel |
+| "The server refused the user name or the password" | Unknown account or wrong password; on a Mac server, account not ticked for Windows file sharing | Check the account and the password |
 | I/O error when opening a file, while the volume is still shown | Connection lost (server stopped, cable unplugged) | Drag the volume to the Trash, then connect again |
 | A wait of several seconds, then an error | The server no longer answers; Mamba waits for its reply during a bounded delay before declaring the connection lost | Same remedy |
 | Connection refused for lack of memory | The system heap no longer has room to reserve the SMB client's memory | Restart |

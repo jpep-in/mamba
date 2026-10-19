@@ -34,7 +34,8 @@ Mamba's resident code lives in the system heap of a Macintosh that often has onl
 | RAM volume allocation blocks | — | 64 KB |
 | libsmb2 block | 112 KB | 128 KB |
 | Private stack | 12 KB | 32 KB |
-| `sysz` resource | 360 KB | 512 KB |
+| Room kept for MacTCP's first opening | 24 KB | 24 KB |
+| `sysz` resource | 384 KB | 536 KB |
 
 ## Choices
 
@@ -42,7 +43,9 @@ Mamba's resident code lives in the system heap of a Macintosh that often has onl
 
 **Sizes set from measurements.** With the AAPL extension, the block's peak is 73 KB; without it, 98 KB. The private stack reaches 2.3 KB. The production profile uses 112 KB and 12 KB, which leaves a margin in both cases ([MM-03](../notes/mm-03-production-profile.md)). To be reconsidered after tests on other servers, whose listings may be larger.
 
-**Cost for applications.** On a 4 MB Plus with MacTCP, the production profile takes about 361 KB from applications, against 500 KB for the diagnostic profile. After startup, the system heap keeps exactly the free space it had without Mamba ([MM-02](../notes/mm-02-memory-on-4mb-plus.md), [MM-03](../notes/mm-03-production-profile.md), current measurement in [MF-03](../notes/mf-03-streams-without-aapl-and-appledouble.md)).
+**Cost for applications.** On a 4 MB Plus with MacTCP, the production profile takes about 388 KB from applications, against 529 KB for the diagnostic profile ([MM-02](../notes/mm-02-memory-on-4mb-plus.md), [MM-03](../notes/mm-03-production-profile.md), current measurement in [CH-02](../notes/ch-02-chooser-connection.md)).
+
+**Room kept for MacTCP.** On its first opening, MacTCP takes about 18 KB of system heap on the SE/30, 2 KB on the Plus. Opened from the Chooser, after the Finder had used part of the free space, it failed for lack of memory. The extension therefore reserves 24 KB at startup and gives them back just before opening MacTCP, with the system heap as the current zone ([CH-02](../notes/ch-02-chooser-connection.md)). To be reconsidered if MacTCP is opened by another application before the first connection: the room kept is then given back only at the next connection.
 
 **No temporary memory.** Under System 6 it depends on MultiFinder, whereas Mamba must work without it. To be reconsidered for a System 7 profile, where it is part of the system.
 

@@ -23,7 +23,7 @@ Chaque page traite un composant de Mamba. Elle présente d'abord les mécanismes
 | [Volume et File Manager](how-it-works/file-manager.md) | Hook, drive, VCB, réponses aux appels | Parameter blocks, `ToExtFS`, drive queue, VCB, FCB, WDCB |
 | [Appels asynchrones](how-it-works/asynchronous-calls.md) | Attente d'une réponse réseau sans bloquer le système | FSQueue, `FSBusy`, CmdDone, completion routines, VBL tasks |
 | [Driver `.Mamba`](how-it-works/driver.md) | Connexion, statistiques, temps de traitement périodique | Device Manager, DCE, unit table, `Control`, `Status`, accRun |
-| [Chooser](how-it-works/chooser.md) | Entrée « Mamba » du Chooser, au stade de l'expérience | Fichier `RDEV`, device package `PACK` -4096, messages du Chooser |
+| [Chooser](how-it-works/chooser.md) | Entrée « Mamba » du Chooser : serveurs enregistrés, dialogue de connexion | Fichier `RDEV`, device package `PACK` -4096, messages du Chooser |
 | [Finder](how-it-works/finder.md) | Icône du volume, fichier Desktop, démontage | Fichier Desktop, Finder Info, `Eject` puis `UnmountVol` |
 | [Volume SMB](how-it-works/smb-volume.md) | Session, catalogue, identifiants, lecture anticipée | Catalogue HFS, dirID, noms MacRoman |
 | [Fichiers Macintosh](how-it-works/macintosh-files.md) | Data fork, resource fork, type et creator lus sur le serveur | Forks, carte des ressources, Finder Info |

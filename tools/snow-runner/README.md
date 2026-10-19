@@ -44,7 +44,7 @@ build/snow-runner/release/snow-runner --rom ROM --hdd 0=image.img --work-dir bui
 | `--break adresse`, `--watch adresse` | Point d'arrêt traceur sur exécution, ou sur lecture et écriture d'une adresse : registres, `--break-dump` octets à l'adresse de A0 et 16 octets de pile relevés dans `arrets.log`, puis reprise ; `--break-max` arrêts au plus |
 | `--click X,Y,MS`, `--double-click X,Y,MS` | Clic ou double-clic à la position donnée, à l'instant MS de temps émulé (7 834 cycles par milliseconde sur Plus et SE, 15 667 sur SE/30 et Mac II) |
 | `--drag X1,Y1,X2,Y2,MS` | Glisser : appui en X1,Y1, déplacement en 40 pas de 15 ms, relâchement en X2,Y2 vers 800 ms |
-| `--keys MS,SÉQUENCE` | Frappe à l'instant MS : lettres, chiffres, ponctuation simple, `{return}`, `{tab}`, `{delete}`, `{cmd-X}` ; codes de touches virtuels Macintosh, traduits par Snow pour le clavier du modèle |
+| `--keys MS,SÉQUENCE` | Frappe à l'instant MS : lettres, chiffres, ponctuation simple et ponctuation obtenue avec la majuscule du clavier américain (`:`, `!`, `?`…), `{return}`, `{tab}`, `{delete}`, `{cmd-X}` ; codes de touches virtuels Macintosh, traduits par Snow pour le clavier du modèle |
 | `--screenshot-at MS` | Capture intermédiaire `ecran-MS.png` |
 | `--dump adresse,longueur` | Vidage mémoire en fin d'exécution dans `memoire-ADRESSE.bin` (valeurs hexadécimales) |
 | `--dump-deref adresse,décalage,longueur` | Vidage indirect : pointeur lu à l'adresse, second pointeur au décalage signé, puis la zone ; `3F2,-4,41D0` lit le journal de MambaTrace (400 entrées) ; rien n'est écrit si le pointeur est illisible (MambaTrace unhooked) |

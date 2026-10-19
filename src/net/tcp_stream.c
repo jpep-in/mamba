@@ -13,6 +13,21 @@
 #include "tcp_stream.h"
 
 static short gIPP;
+static OSErr gLastError;            /* last MacTCP result other than noErr */
+
+void tcp_note_error(OSErr err)
+{
+    if (err != noErr)
+        gLastError = err;
+}
+
+OSErr tcp_last_error(void)
+{
+    OSErr err = gLastError;
+
+    gLastError = noErr;
+    return err;
+}
 
 /* MacTCP completion routine: a C function with the parameter block on the
  * stack (TCPIOCompletionProc, kCStackBased in TCPPB.h). The block is the
@@ -22,9 +37,21 @@ static void call_completed(unsigned char *pb)
     ((TcpCall *)pb)->done = 1;
 }
 
+/* The first opening loads MacTCP and lets it allocate its data in the
+ * current zone: with the system heap current, MacTCP outlives the
+ * application that opened it, and does not depend on its heap. Observed:
+ * opened from the Chooser in the Finder's heap, on the SE/30, the opening
+ * failed with memFullErr (docs/en/notes/ch-02-chooser-connection.md). */
 OSErr tcp_open_driver(void)
 {
-    return OpenDriver("\p.IPP", &gIPP);
+    THz zone = GetZone();
+    OSErr err;
+
+    SetZone(LMGetSysZone());                                /* SysZone, $2A6 */
+    err = OpenDriver("\p.IPP", &gIPP);
+    SetZone(zone);
+    tcp_note_error(err);
+    return err;
 }
 
 unsigned char *tcp_prepare(TcpCall *call, uint32_t stream)
@@ -47,8 +74,10 @@ OSErr tcp_start(TcpCall *call, short code)
     pb_write16(pb, 24, (uint16_t)gIPP);                     /* ioCRefNum */
     pb_write16(pb, 26, (uint16_t)code);                     /* csCode */
     err = PBControlAsync((ParmBlkPtr)pb);
-    if (err != noErr)
+    if (err != noErr) {
         call->done = 1;                                     /* refused: nothing to wait for */
+        tcp_note_error(err);
+    }
     return err;
 }
 
@@ -61,8 +90,11 @@ OSErr tcp_wait(TcpCall *call, long ticks, long *spins)
         n++;
     if (spins != NULL)
         *spins = n;
-    if (!call->done)
+    if (!call->done) {
+        tcp_note_error(commandTimeout);
         return commandTimeout;
+    }
+    tcp_note_error((OSErr)pb_read16((unsigned char *)call->pb, 16));
     return (OSErr)pb_read16((unsigned char *)call->pb, 16); /* ioResult */
 }
 

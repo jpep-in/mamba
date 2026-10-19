@@ -83,7 +83,10 @@ static int fail_with(int e)
 
 static OSErr call_result(const TcpCall *call)
 {
-    return (OSErr)pb_read16((const unsigned char *)call->pb, 16);  /* ioResult */
+    OSErr err = (OSErr)pb_read16((const unsigned char *)call->pb, 16);  /* ioResult */
+
+    tcp_note_error(err);
+    return err;
 }
 
 /* Sends the collected data if no send is in flight. */

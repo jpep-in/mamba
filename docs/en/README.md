@@ -23,7 +23,7 @@ Each page covers one component of Mamba. It first presents the Macintosh mechani
 | [Volume and File Manager](how-it-works/file-manager.md) | Hook, drive, VCB, answers to calls | Parameter blocks, `ToExtFS`, drive queue, VCB, FCB, WDCB |
 | [Asynchronous calls](how-it-works/asynchronous-calls.md) | Waiting for a network reply without blocking the system | FSQueue, `FSBusy`, CmdDone, completion routines, VBL tasks |
 | [`.Mamba` driver](how-it-works/driver.md) | Connection, statistics, periodic time | Device Manager, DCE, unit table, `Control`, `Status`, accRun |
-| [Chooser](how-it-works/chooser.md) | "Mamba" Chooser entry, at the experiment stage | `RDEV` file, `PACK` -4096 device package, Chooser messages |
+| [Chooser](how-it-works/chooser.md) | "Mamba" Chooser entry: saved servers, connection dialog | `RDEV` file, `PACK` -4096 device package, Chooser messages |
 | [Finder](how-it-works/finder.md) | Volume icon, Desktop file, unmounting | Desktop file, Finder Info, `Eject` then `UnmountVol` |
 | [SMB volume](how-it-works/smb-volume.md) | Session, catalog, identifiers, read-ahead | HFS catalog, dirIDs, MacRoman names |
 | [Macintosh files](how-it-works/macintosh-files.md) | Data fork, resource fork, type and creator read from the server | Forks, resource map, Finder Info |

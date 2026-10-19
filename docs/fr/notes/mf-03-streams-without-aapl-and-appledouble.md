@@ -79,3 +79,4 @@ Rapportés à la machine sans Mamba (3 477 506 octets libres, [MM-02](mm-02-memo
 | Date | Révision |
 | --- | --- |
 | 18 octobre 2026 | Rédaction. |
+| 19 octobre 2026 | Les coûts mesurés ici ont augmenté avec la place gardée pour MacTCP : voir [CH-02](ch-02-chooser-connection.md). |

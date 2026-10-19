@@ -586,6 +586,14 @@ fn parse_keys(s: &str) -> Result<(u64, String), String> {
 /// Code de touche virtuel Macintosh (clavier « universel » de Snow) et majuscule.
 fn key_code(c: char) -> Option<(u8, bool)> {
     const LOWER: &str = "asdfhgzxcv\0bqweryt123465=97-80]ou[ip\0lj'k;\\,/nm.";
+    // Shifted punctuation of the US layout: typed as the key below it.
+    const SHIFTED: &str = "!@#$%^&*()_+{}|:\"<>?";
+    const BASE: &str = "1234567890-=[]\\;',./";
+    if let Some(i) = SHIFTED.find(c) {
+        let base = BASE.chars().nth(i)?;
+        let code = LOWER.chars().position(|k| k == base)?;
+        return Some((code as u8, true));
+    }
     let lower = c.to_ascii_lowercase();
     let code = LOWER.chars().position(|k| k == lower && k != '\0')?;
     Some((code as u8, c.is_ascii_uppercase()))

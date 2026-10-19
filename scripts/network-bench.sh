@@ -14,7 +14,8 @@
 # Another SMB server of the host (macOS file sharing): MAMBA_NO_SAMBA=1,
 # MAMBA_SMB_PORT (445), MAMBA_SMB_ACCOUNT (file defining MAMBA_SMB_USER and
 # MAMBA_SMB_PASSWORD, never committed) and MAMBA_SHARE (share mounted in
-# connect mode, with MAMBA_FINDER=1).
+# connect mode, with MAMBA_FINDER=1). MAMBA_CHOOSER=1: real Finder and the
+# Mamba Chooser entry instead of MambaTest.
 # Prerequisites outside Git (docs/en/notes/nt-01-mactcp-under-snow.md): build/snow/reseau/system608-reseau.hda,
 # build/snow/reseau/pram-reseau.bin, and for the SE/30 build/snow/systemes/se30-video.rom.
 set -euo pipefail
@@ -72,12 +73,18 @@ fi
 # MAMBA_FINDER=1: real Finder, MambaTest at the root in connect mode ("Mamba
 # Connect" file); the clicks come from the options given to the bench.
 app="${REPO_ROOT}/build/retro68/MambaTest.bin"
-if [ "${MAMBA_FINDER:-0}" = 1 ]; then
+extensions="${MAMBA_INIT:-${REPO_ROOT}/build/retro68/MambaTrace.bin}"
+# MAMBA_CHOOSER=1: real Finder and the "Mamba" Chooser entry, without
+# MambaTest; the connection is typed in the Chooser by the bench's clicks.
+if [ "${MAMBA_CHOOSER:-0}" = 1 ]; then
+    extensions="$extensions,${REPO_ROOT}/build/retro68/MambaChooser.bin"
+    app=--finder
+elif [ "${MAMBA_FINDER:-0}" = 1 ]; then
     export MAMBA_APPLICATIONS="$app${MAMBA_APPLICATIONS:+,$MAMBA_APPLICATIONS}" MAMBA_CONNECT=1
     app=--finder
 fi
 MAMBA_HOST="$HOST $BASE$smb" MAMBA_SYSTEM="$IMAGE" \
-    MAMBA_EXTENSIONS="${MAMBA_INIT:-${REPO_ROOT}/build/retro68/MambaTrace.bin}" MAMBA_SECONDS="${MAMBA_SECONDS:-180}" \
+    MAMBA_EXTENSIONS="$extensions" MAMBA_SECONDS="${MAMBA_SECONDS:-180}" \
     "${REPO_ROOT}/scripts/snow-bench.sh" "$app" "${opts[@]}" "$@" || status=$?
 printf '\n--- host servers ---\n'
 cat "$RUN/servers.log"

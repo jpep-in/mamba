@@ -97,6 +97,7 @@ scripts/network-bench.sh
 | `MAMBA_SMB_ACCOUNT` | Fichier définissant `MAMBA_SMB_USER` et `MAMBA_SMB_PASSWORD`, jamais versionné ; `build/libsmb2/samba/test.env` par défaut |
 | `MAMBA_SHARE` | Partage monté en mode connexion, laissé dans le fichier « Mamba Share » du System Folder ; `temoin` par défaut |
 | `MAMBA_DATETIME` | Horloge du Macintosh émulé, fixe par défaut |
+| `MAMBA_CHOOSER` | `1` : vrai Finder, extension et entrée du Chooser, sans MambaTest ; la connexion est saisie dans le Chooser par les clics et frappes du banc ([CH-02](../notes/ch-02-chooser-connection.md)) |
 
 > Le relais rend le Samba témoin joignable depuis le réseau local. Il n'est actif que pendant l'essai ; ne pas le laisser tourner.
 

@@ -34,7 +34,8 @@ Le code résident de Mamba vit dans le system heap d'un Macintosh qui n'a souven
 | Allocation blocks du volume en mémoire | — | 64 Ko |
 | Bloc de libsmb2 | 112 Ko | 128 Ko |
 | Pile privée | 12 Ko | 32 Ko |
-| Ressource `sysz` | 360 Ko | 512 Ko |
+| Place gardée pour la première ouverture de MacTCP | 24 Ko | 24 Ko |
+| Ressource `sysz` | 384 Ko | 536 Ko |
 
 ## Choix
 
@@ -42,7 +43,9 @@ Le code résident de Mamba vit dans le system heap d'un Macintosh qui n'a souven
 
 **Tailles fixées sur les mesures.** Avec l'extension AAPL, le pic du bloc est de 73 Ko ; sans elle, de 98 Ko. La pile privée atteint 2,3 Ko. Le profil de production retient 112 Ko et 12 Ko, ce qui laisse une marge dans les deux cas ([MM-03](../notes/mm-03-production-profile.md)). À réexaminer après les essais sur d'autres serveurs, dont les listages peuvent être plus gros.
 
-**Coût pour les applications.** Sur un Plus de 4 Mo avec MacTCP, le profil de production prend environ 361 Ko aux applications, contre 500 Ko pour le profil de diagnostic. Après le démarrage, le system heap garde exactement la place libre qu'il avait sans Mamba ([MM-02](../notes/mm-02-memory-on-4mb-plus.md), [MM-03](../notes/mm-03-production-profile.md), mesure actuelle dans [MF-03](../notes/mf-03-streams-without-aapl-and-appledouble.md)).
+**Coût pour les applications.** Sur un Plus de 4 Mo avec MacTCP, le profil de production prend environ 388 Ko aux applications, contre 529 Ko pour le profil de diagnostic ([MM-02](../notes/mm-02-memory-on-4mb-plus.md), [MM-03](../notes/mm-03-production-profile.md), mesure actuelle dans [CH-02](../notes/ch-02-chooser-connection.md)).
+
+**Place gardée pour MacTCP.** À sa première ouverture, MacTCP prend environ 18 Ko de system heap sur la SE/30, 2 Ko sur le Plus. Ouvert depuis le Chooser, après que le Finder a employé une partie de la place libre, il échouait faute de mémoire. L'extension réserve donc 24 Ko au démarrage et les rend juste avant d'ouvrir MacTCP, avec le system heap comme zone courante ([CH-02](../notes/ch-02-chooser-connection.md)). À réexaminer si MacTCP est ouvert par une autre application avant la première connexion : la place gardée n'est alors rendue qu'à la connexion suivante.
 
 **Pas de mémoire temporaire.** Sous System 6, elle dépend de MultiFinder, alors que Mamba doit fonctionner sans. À réexaminer pour un profil System 7, où elle fait partie du système.
 

@@ -57,6 +57,7 @@ static int test_local_address(void)
     OSErr err = tcp_open_driver();
 
     line("tcp: OpenDriver .IPP err=%d", err);
+    report_system_heap("after MacTCP opened");
     if (err != noErr)
         return 0;
     pb = tcp_prepare(&call, 0);

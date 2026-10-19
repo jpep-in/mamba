@@ -25,15 +25,15 @@ The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regr
 | M4 | Minimal libsmb2 port | in progress: full session done; signing, 3.x and measurements open |
 | M5 | Read-only SMB volume | in progress: volume mounted, documents of several types and an application opened from the Finder on Plus and SE/30, three Samba configurations and a macOS share; `HSetVol` served ([FS-08](notes/fs-08-hsetvol-default-directory.md)); NAS and hardware open |
 | M6 | Writing and metadata | not started on SMB; write contract exercised on the RAM volume |
-| M7 | Chooser and discovery | study in progress: Chooser entry and connection dialog, before the hardware tests; discovery afterwards |
+| M7 | Chooser and discovery | connection through the Chooser done in emulation on Plus and SE/30; discovery afterwards |
 | M8 | Performance, compatibility and installation | not started; first memory measurements done |
 
 ## Next steps
 
 In order of priority, as of 19 October 2026:
 
-1. **Connection through the Chooser (M7, without discovery)**: a "Mamba" entry in the Chooser, entry of the server, share and account, mounting, without MambaTest or settings file. It comes before the hardware tests, so that they run without development tools. `HSetVol` is served ([FS-08](notes/fs-08-hsetvol-default-directory.md)).
-2. **Hardware**: establish the transfer to a real Plus and SE/30, then validate M1, M3, M5 and the connection through the Chooser.
+1. **Hardware**: establish the transfer to a real Plus and SE/30, then validate M1, M3, M5 and the connection through the Chooser ([CH-02](notes/ch-02-chooser-connection.md)), which replaces MambaTest for these tests.
+2. **Chooser**: removal of a saved server, test under 7.0.1 with MacTCP and under 6.0.7.
 3. **Coexistence with AppleShare**: mount an AFP volume (Netatalk server) while the Mamba volume is served.
 4. **NAS**: try one if one is available, to close M5.
 
@@ -146,7 +146,7 @@ In order of priority, as of 19 October 2026:
 ## M7 — Chooser and discovery
 
 - [x] Conventions of a System 6 compatible Chooser module, without moving the client into it: minimal `RDEV` entry under 6.0.8 and 7.0.1, in emulation (19 October 2026, [CH-01](notes/ch-01-chooser-device-package.md)).
-- [ ] Server, share and account entry; mount and unmount with understandable errors, no secret in the logs.
+- [x] Server, share and account entry; mount and unmount with understandable errors, no secret in the logs (19 October 2026, in emulation on Plus and SE/30, [CH-02](notes/ch-02-chooser-connection.md)).
 - [ ] DNS resolution, DNS-SD `_smb._tcp`, share discovery; MacTCP multicast capabilities.
 - [ ] Unicast NBNS sweep of the subnet (proposed, [analysis](notes/sm-07-nbns-discovery-proposal.md); to check on Windows, macOS and Samba).
 - [ ] Validated on hardware.

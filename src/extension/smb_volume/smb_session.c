@@ -27,6 +27,7 @@
 #include "smb_volume.h"
 #include "smb_volume_internal.h"
 #include "socket_shim.h"
+#include "tcp_stream.h"
 
 #define kStackFillPattern 0x4D4D4D4DUL /* pattern of the unused private stack */
 
@@ -182,6 +183,8 @@ static long connect_on_private_stack(void *arg)
 
     if (gSmb != NULL)
         return -EISCONN;
+    gStats.net_error = 0;
+    tcp_last_error();                                       /* cleared */
     gConnectionLost = 0;
     gAaplReadDirAttr = 0;                                   /* asked again of this server */
     if ((gSmb = smb2_init_context()) == NULL)
@@ -200,11 +203,36 @@ static long connect_on_private_stack(void *arg)
         /* -ECONNREFUSED also comes from a TCP open that failed: only the NT
          * status tells a refused login (docs/en/notes/sm-10). */
         gLogonRefused = (uint32_t)smb2_get_nterror(gSmb) == SMB2_STATUS_LOGON_FAILURE;
+        gStats.net_error = tcp_last_error();
         smb2_destroy_context(gSmb);
         gSmb = NULL;
         gConnectionLost = 0;
     }
     return status;
+}
+
+/* Room kept in the system heap for MacTCP's first opening, released just
+ * before it. Measured: on the SE/30, MacTCP takes about 18 KB of system
+ * heap when first opened, 2 KB on the Plus; by the time the Chooser
+ * connects, the Finder and the Chooser have used that room, and the opening
+ * failed with memFullErr (docs/en/notes/ch-02-chooser-connection.md). */
+enum { kMacTCPReserve = 24 * 1024L };
+static Ptr gMacTCPReserve;
+
+void smb_volume_reserve_mactcp(void)
+{
+    gMacTCPReserve = NewPtrSys(kMacTCPReserve);
+}
+
+/* Opens MacTCP in application context, where the Memory Manager may be
+ * called, giving it the room kept since startup. */
+static void open_mactcp(void)
+{
+    if (gMacTCPReserve != NULL) {
+        DisposePtr(gMacTCPReserve);
+        gMacTCPReserve = NULL;
+    }
+    tcp_open_driver();
 }
 
 short smb_volume_connect(MambaConnect *request)
@@ -217,6 +245,7 @@ short smb_volume_connect(MambaConnect *request)
     }
     gReleaseWanted = 0;
     gLogonRefused = 0;
+    open_mactcp();
     request->result = smb_on_private_stack(connect_on_private_stack, request);
     memset(request->password, 0, sizeof(request->password));
     if (request->result == 0 && smb_volume_drive() != 0) {

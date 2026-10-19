@@ -32,3 +32,4 @@ Constaté le 17 octobre 2026 sous Snow (Plus, 4 Mo, System 6.0.8), avec le `sysz
 | 17 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code MM-02 ; liens et noms de fichiers mis à jour. |
 | 18 octobre 2026 | Les coûts mesurés ici ont augmenté avec le repli AppleDouble : voir [MF-03](mf-03-streams-without-aapl-and-appledouble.md). |
+| 19 octobre 2026 | Les coûts mesurés ici ont augmenté avec la place gardée pour MacTCP : voir [CH-02](ch-02-chooser-connection.md). |

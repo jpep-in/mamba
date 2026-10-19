@@ -2,7 +2,7 @@
 
 [English](../en/user-guide.md)
 
-Ce guide décrit l'installation de Mamba sur un Macintosh classique, la connexion à un partage et l'utilisation du volume dans le Finder. Mamba est en développement : la connexion passe encore par l'application de test MambaTest, et le volume est en lecture seule. Le guide décrit l'état actuel, sans anticiper les fonctions à venir ; celles-ci sont suivies dans la [roadmap](roadmap.md).
+Ce guide décrit l'installation de Mamba sur un Macintosh classique, la connexion à un partage et l'utilisation du volume dans le Finder. Mamba est en développement : le volume est en lecture seule. Le guide décrit l'état actuel, sans anticiper les fonctions à venir ; celles-ci sont suivies dans la [roadmap](roadmap.md).
 
 > Tous les essais ont été menés en émulation, sous Snow. Aucun n'a encore été mené sur un Macintosh réel.
 
@@ -31,17 +31,15 @@ Pour désinstaller Mamba, retirer l'extension du System Folder et redémarrer.
 
 ## Connexion à un partage
 
-Mamba ne dispose pas encore de module Chooser. La connexion est faite par l'application MambaTest, en mode connexion, à partir de trois fichiers texte placés dans le System Folder :
+La connexion se fait dans le Chooser. Le fichier `MambaChooser.bin` doit être placé dans le System Folder, avec l'extension, avant le redémarrage.
 
-| Fichier | Contenu |
-| --- | --- |
-| « Mamba Host » | Une ligne : adresse IPv4 du serveur, un port non utilisé ici, puis le port SMB. Exemple : `192.168.1.10 7777 445` |
-| « Mamba Account » | Deux lignes : nom d'utilisateur, puis mot de passe |
-| « Mamba Connect » | Fichier vide ; sa présence fait de MambaTest un simple outil de connexion |
+1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « MambaChooser ».
+2. Pour un nouveau serveur, cliquer sur « New… ». Pour un serveur déjà employé, le choisir dans la liste puis cliquer sur « Connect ».
+3. Dans le dialogue, indiquer l'adresse IPv4 du serveur, suivie au besoin de `:port` (445 par défaut), le nom du partage, l'utilisateur et le mot de passe, puis cliquer sur « Connect ».
 
-Un double-clic sur MambaTest connecte l'extension au partage nommé `temoin` du serveur, monte le volume, puis rend la main au Finder ; l'icône du volume apparaît sur le bureau.
+Le curseur montre une montre pendant la connexion, qui dure environ 30 secondes sur un Plus. L'icône du volume apparaît ensuite sur le bureau, et le serveur s'ajoute à la liste du Chooser. Le mot de passe n'est jamais enregistré : il est demandé à chaque connexion, et l'extension l'efface de sa mémoire dès la connexion établie.
 
-> Le fichier « Mamba Account » contient le mot de passe en clair. Ce mode est réservé aux essais, avec un compte sans valeur. L'extension efface le mot de passe de sa mémoire dès la connexion établie.
+En cas d'échec, une alerte en donne la raison : extension absente, nom ou mot de passe refusé, serveur injoignable avec l'erreur de MacTCP, ou volume non monté.
 
 ## Utilisation dans le Finder
 
@@ -59,13 +57,14 @@ Le volume porte le nom du partage et une icône de disque réseau. Il est verrou
 
 Glisser l'icône du volume vers la corbeille. Le volume disparaît du bureau, la session est fermée et la mémoire réservée au client SMB est rendue au system heap. Le démontage est refusé tant qu'un fichier du volume est ouvert.
 
-Pour se reconnecter, lancer de nouveau MambaTest en mode connexion.
+Pour se reconnecter, choisir le serveur dans la liste du Chooser et cliquer sur « Connect ».
 
 ## Problèmes
 
 | Symptôme | Cause probable | Remède |
 | --- | --- | --- |
-| Aucun volume n'apparaît après le lancement de MambaTest | Serveur injoignable, mauvais port, compte refusé, MacTCP mal configuré | Vérifier l'adresse et le port dans « Mamba Host », le compte dans « Mamba Account », la passerelle dans le tableau de bord MacTCP |
+| « The server could not be reached » | Serveur arrêté, mauvaise adresse ou mauvais port, MacTCP mal configuré | Vérifier l'adresse et le port du serveur, puis la passerelle dans le tableau de bord MacTCP |
+| « The server refused the user name or the password » | Compte inconnu ou mot de passe faux ; sur un Mac serveur, compte non coché dans le partage de fichiers Windows | Vérifier le compte et le mot de passe |
 | Erreur d'entrée-sortie à l'ouverture d'un fichier, alors que le volume reste affiché | Connexion perdue (serveur arrêté, câble débranché) | Glisser le volume vers la corbeille, puis se reconnecter |
 | Attente de plusieurs secondes, puis erreur | Le serveur ne répond plus ; Mamba attend sa réponse pendant un délai borné avant de déclarer la connexion perdue | Même remède |
 | Connexion refusée faute de mémoire | Le system heap n'a plus la place de réserver la mémoire du client SMB | Redémarrer |

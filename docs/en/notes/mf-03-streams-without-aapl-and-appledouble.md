@@ -79,3 +79,4 @@ Compared with the machine without Mamba (3,477,506 bytes free, [MM-02](mm-02-mem
 | Date | Revision |
 | --- | --- |
 | 18 October 2026 | Written. |
+| 19 October 2026 | The costs measured here grew with the room kept for MacTCP: see [CH-02](ch-02-chooser-connection.md). |

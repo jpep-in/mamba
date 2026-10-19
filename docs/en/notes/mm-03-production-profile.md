@@ -35,3 +35,4 @@ Same day, same bench.
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as MM-03; links and file names updated. |
 | 18 October 2026 | The costs measured here grew with the AppleDouble fallback: see [MF-03](mf-03-streams-without-aapl-and-appledouble.md). |
+| 19 October 2026 | The costs measured here grew with the room kept for MacTCP: see [CH-02](ch-02-chooser-connection.md). |

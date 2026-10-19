@@ -2,7 +2,7 @@
 
 [English](../../en/how-it-works/chooser.md)
 
-Le Chooser est le desk accessory par lequel l'utilisateur d'un Macintosh choisit une imprimante ou un serveur AppleShare. Mamba y ajoute une entrée pour choisir un serveur SMB et monter un partage, sans MambaTest ni fichier de réglage. Cette page décrit le contrat d'une entrée du Chooser et l'état de celle de Mamba, au stade de l'expérience.
+Le Chooser est le desk accessory par lequel l'utilisateur d'un Macintosh choisit une imprimante ou un serveur AppleShare. Mamba y ajoute une entrée pour choisir un serveur SMB et monter un partage, sans MambaTest ni fichier de réglage. Cette page décrit le contrat d'une entrée du Chooser et la conception de celle de Mamba.
 
 ## Notions du Macintosh
 
@@ -18,20 +18,42 @@ Le Chooser est le desk accessory par lequel l'utilisateur d'un Macintosh choisit
 
 L'entrée « Mamba » est construite dans [chooser.c](../../../src/chooser/chooser.c) et [mamba_chooser.r](../../../src/chooser/mamba_chooser.r) : un fichier `RDEV` de creator `Mmbc`, avec l'icône du volume Mamba. Son package est une ressource de code plate de Retro68 ; l'en-tête est placé dans la section `.rsrcheader`, que le script de liens de Retro68 met au début de la ressource, devant le trampoline d'entrée.
 
-Au stade actuel, le package place une ligne fixe dans la liste et active un bouton « Connect », sans effet autre qu'un bip. Il enregistre chaque message reçu dans la ressource `'MbLg'` -4080 de son fichier, pour vérifier l'enchaînement des appels après un essai.
+**Serveurs enregistrés.** La ressource `'MbSv'` -4080 du fichier de l'entrée garde, pour chaque serveur, l'adresse (suivie au besoin de `:port`), le partage et l'utilisateur, jamais le mot de passe. `fillList` les place dans la liste sous la forme `serveur/partage`. Une connexion réussie est enregistrée par `ChangedResource` et `WriteResource`.
+
+**Dialogue.** « Connect » ouvre le dialogue de connexion sur le serveur choisi, « New… » sur un serveur vide. Un filtre de `ModalDialog` garde le mot de passe hors du champ de saisie, qui n'affiche que des puces. L'état du dialogue est atteint par le `refCon` de sa fenêtre, le package n'ayant pas de globales.
+
+**Connexion.** Le package ouvre le driver `.Mamba` et lui passe la demande par son `Control` 129, qui connecte et monte le volume ([Driver `.Mamba`](driver.md)). Il efface ensuite sa copie du mot de passe. En cas d'échec, une alerte affiche le message, le code rendu et, s'il y en a une, la dernière erreur de MacTCP, que le driver publie dans ses statistiques ([CH-02](../notes/ch-02-chooser-connection.md)).
+
+```mermaid
+sequenceDiagram
+    participant U as Utilisateur
+    participant C as Chooser
+    participant P as Package Mamba
+    participant D as Driver .Mamba
+    U->>C: clic sur Connect
+    C->>P: message button
+    P->>U: dialogue de connexion
+    U->>P: partage, utilisateur, mot de passe
+    P->>D: Control 129 (MambaConnect)
+    D-->>P: résultat, volume monté
+    P->>P: serveur enregistré dans 'MbSv'
+```
 
 ## Choix
 
 **Une entrée `RDEV` plutôt qu'une application de connexion.** C'est le mécanisme qu'emploient AppleShare et les imprimantes, connu des utilisateurs, et le même fichier fonctionne sous System 6.0.8 et 7.0.1 ([CH-01](../notes/ch-01-chooser-device-package.md)). À réexaminer si le dialogue de connexion ou la durée de la connexion se révèlent incompatibles avec le contexte d'appel du Chooser.
 
-**Client SMB hors du package.** Le package ne contient pas libsmb2 : il transmettra la demande de connexion au driver `.Mamba`, dont le `Control` 129 connecte et monte déjà le volume. Le code du Chooser reste petit et n'est chargé que pendant son usage.
+**Client SMB hors du package.** Le package ne contient pas libsmb2 : il transmet la demande de connexion au driver `.Mamba`, dont le `Control` 129 connecte et monte le volume. Le code du Chooser reste petit et n'est chargé que pendant son usage.
+
+**Mot de passe jamais enregistré.** Seuls le serveur, le partage et l'utilisateur sont gardés dans le fichier de l'entrée. Le mot de passe est demandé à chaque connexion et effacé après l'appel au driver. À réexaminer si un trousseau chiffré devenait disponible sur la cible.
 
 ## Limites
 
-- L'entrée n'est qu'une expérience : ni serveurs enregistrés, ni dialogue de connexion, ni appel au driver.
-- Essayée en émulation sur Plus et SE/30 sous 6.0.8 et sur Plus sous 7.0.1 ; pas encore sous 6.0.7 ni sur matériel.
-- La connexion dure environ 30 secondes sur un Plus ; le Chooser restera bloqué pendant ce temps tant qu'elle sera synchrone.
+- Essayée en émulation : connexion sur Plus et SE/30 sous 6.0.8 ; sous 7.0.1, dialogue et alerte seulement, faute de MacTCP dans l'image. Pas encore sous 6.0.7 ni sur matériel.
+- La connexion est synchrone : le Chooser reste bloqué pendant environ 30 secondes sur un Plus.
+- Un serveur se désigne par son adresse IPv4 ; un serveur enregistré ne peut pas encore être supprimé de la liste.
 
 ## Notes
 
 - [CH-01 · Entrée du Chooser : contrat et expérience minimale](../notes/ch-01-chooser-device-package.md)
+- [CH-02 · Connexion depuis le Chooser](../notes/ch-02-chooser-connection.md)

@@ -39,6 +39,12 @@ OSErr tcp_wait(TcpCall *call, long ticks, long *spins);
 /* Starts the call and waits at most ticks. */
 OSErr tcp_call(TcpCall *call, short code, long ticks);
 
+/* Last MacTCP result other than noErr (driver opening, call refused, call
+ * completed in error, timeout); reading it clears it. Shown to the user
+ * when a connection fails. */
+void tcp_note_error(OSErr err);
+OSErr tcp_last_error(void);
+
 /* Synchronous TCPAbort: ends the connection and its pending calls. */
 OSErr tcp_abort(uint32_t stream);
 

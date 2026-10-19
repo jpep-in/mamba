@@ -97,6 +97,7 @@ scripts/network-bench.sh
 | `MAMBA_SMB_ACCOUNT` | File defining `MAMBA_SMB_USER` and `MAMBA_SMB_PASSWORD`, never committed; `build/libsmb2/samba/test.env` by default |
 | `MAMBA_SHARE` | Share mounted in connect mode, left in the "Mamba Share" file of the System Folder; `temoin` by default |
 | `MAMBA_DATETIME` | Clock of the emulated Macintosh, fixed by default |
+| `MAMBA_CHOOSER` | `1`: real Finder, extension and Chooser entry, without MambaTest; the connection is typed in the Chooser by the bench's clicks and keys ([CH-02](../notes/ch-02-chooser-connection.md)) |
 
 > The relay makes the witness Samba reachable from the local network. It is active only during the run; do not leave it running.
 
