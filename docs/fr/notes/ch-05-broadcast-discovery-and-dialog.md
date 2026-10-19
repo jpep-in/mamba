@@ -70,9 +70,10 @@ Révision `0e1bd53`, SE/30 réelle, rapporté par l'utilisateur :
 | --- | --- |
 | Wi-Fi du BlueSCSI réglé par `bluescsi.ini` plutôt que par le Wi-Fi DA | connexion plus régulière |
 | Recherche des serveurs par broadcast | rapide, liste remplie |
-| Copie d'un fichier de 38 Mo du volume Mamba vers le disque local | aboutie ; débit vu par la Freebox entre 130 et 220 kbit/s, soit 16 à 27 Ko/s, en-têtes compris |
+| Copie d'un fichier de 38 Mo du volume Mamba vers le disque local | aboutie en 31 minutes, soit environ 21 Ko/s ; débit vu par la Freebox entre 130 et 220 kbit/s, en-têtes compris |
+| Fetch, FTP en mode actif, depuis un serveur temporaire du Mac hôte | connexion et login acceptés ; chaque connexion de données que le serveur ouvre vers la SE/30 est refusée (`425`), même après 1,5 seconde d'attente. Ce Fetch n'offre pas le mode passif : pas de mesure de plafond |
 
-Pour comparaison, la documentation de BlueSCSI donne environ 60 Ko/s avec Fetch sur un PowerBook 180 (68030 à 33 MHz) relié par le même BlueSCSI, et 80 Ko/s avec une vraie DaynaPORT. La SE/30 a un 68030 à 16 MHz : son plafond avec ce matériel n'est pas mesuré. La durée de la copie n'a pas été chronométrée.
+Pour comparaison, la documentation de BlueSCSI donne environ 60 Ko/s avec Fetch sur un PowerBook 180 (68030 à 33 MHz) relié par le même BlueSCSI, et 80 Ko/s avec une vraie DaynaPORT. La SE/30 a un 68030 à 16 MHz : son plafond avec ce matériel n'est pas mesuré. Les connexions entrantes vers la SE/30 échouent, alors que les connexions qu'elle ouvre aboutissent ; la cause, probablement le BlueSCSI en Wi-Fi, n'est pas établie. Mamba n'ouvre que des connexions sortantes.
 
 ## Limites
 
@@ -88,3 +89,4 @@ Pour comparaison, la documentation de BlueSCSI donne environ 60 Ko/s avec Fetch 
 | --- | --- |
 | 19 octobre 2026 | Rédaction. |
 | 20 octobre 2026 | Essai sur matériel après les correctifs : recherche par broadcast, copie de 38 Mo. |
+| 20 octobre 2026 | Durée de la copie ; essai de Fetch en FTP actif, connexions entrantes refusées. |

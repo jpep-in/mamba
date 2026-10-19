@@ -70,9 +70,10 @@ Revision `0e1bd53`, real SE/30, reported by the user:
 | --- | --- |
 | BlueSCSI Wi-Fi set through `bluescsi.ini` rather than through the Wi-Fi DA | steadier connection |
 | Server search by broadcast | fast, list filled |
-| Copy of a 38 MB file from the Mamba volume to the local disk | completed; throughput seen by the Freebox between 130 and 220 kbit/s, that is 16 to 27 KB/s, headers included |
+| Copy of a 38 MB file from the Mamba volume to the local disk | completed in 31 minutes, that is about 21 KB/s; throughput seen by the Freebox between 130 and 220 kbit/s, headers included |
+| Fetch, FTP in active mode, from a temporary server on the host Mac | connection and login accepted; every data connection the server opens to the SE/30 is refused (`425`), even after a 1.5-second wait. This Fetch offers no passive mode: no ceiling measured |
 
-For comparison, the BlueSCSI documentation gives about 60 KB/s with Fetch on a PowerBook 180 (68030 at 33 MHz) linked through the same BlueSCSI, and 80 KB/s with a real DaynaPORT. The SE/30 has a 68030 at 16 MHz: its ceiling with this hardware is not measured. The copy's duration was not timed.
+For comparison, the BlueSCSI documentation gives about 60 KB/s with Fetch on a PowerBook 180 (68030 at 33 MHz) linked through the same BlueSCSI, and 80 KB/s with a real DaynaPORT. The SE/30 has a 68030 at 16 MHz: its ceiling with this hardware is not measured. Incoming connections to the SE/30 fail, while the connections it opens succeed; the cause, probably the BlueSCSI over Wi-Fi, is not established. Mamba only opens outgoing connections.
 
 ## Limits
 
@@ -88,3 +89,4 @@ For comparison, the BlueSCSI documentation gives about 60 KB/s with Fetch on a P
 | --- | --- |
 | 19 October 2026 | Written. |
 | 20 October 2026 | Hardware test after the fixes: search by broadcast, 38 MB copy. |
+| 20 October 2026 | Copy duration; Fetch tried in active FTP, incoming connections refused. |
