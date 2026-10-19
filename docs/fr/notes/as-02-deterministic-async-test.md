@@ -2,7 +2,7 @@
 
 [English](../../en/notes/as-02-deterministic-async-test.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, 6.0.7 et 7.0.1. Suite de la note [Lecture asynchrone et CmdDone différé](as-01-asynchronous-read.md). Statut : exécuté en émulation.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, 6.0.7 et 7.0.1. Suite de la note [Lecture asynchrone et CmdDone différé](as-01-asynchronous-read.md). Statut : exécuté en émulation.
 
 Le contrôle « PB remis en tête ou en FSQueue » échouait par intermittence : environ une fois sur cinq, puis trois cases sur six de la matrice.
 - **Cause** : sur ce banc, le driver SCSI de System 6 est synchrone et les lectures du cache se terminent pendant l'appel. Même avec deux lectures asynchrones locales toujours en file (1 840 en 30 ticks sur SE/30), le File Manager redevient libre entre deux appels. La branche prise au réveil dépend donc de l'instant.
@@ -18,3 +18,4 @@ Le contrôle « PB remis en tête ou en FSQueue » échouait par intermittence :
 | --- | --- |
 | 17 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code AS-02 ; liens et noms de fichiers mis à jour. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

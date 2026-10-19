@@ -2,7 +2,7 @@
 
 [English](../../en/notes/sm-10-intermittent-connection-refusal.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, profil de diagnostic (MambaTrace) ; serveur : Samba 4.19 témoin, par le relais du banc réseau. Révision de base `51221b6` plus ce changement. Statut : exécuté en émulation.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, profil de diagnostic (MambaTrace) ; serveur : Samba 4.19 témoin, par le relais du banc réseau. Révision de base `51221b6` plus ce changement. Statut : exécuté en émulation.
 
 ## Objet
 
@@ -78,3 +78,4 @@ La matrice des systèmes (volume en mémoire) n'a pas été relancée : le chang
 | --- | --- |
 | 19 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Refus d'authentification rendu en `afpUserNotAuth`, distinct d'une ouverture TCP refusée. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

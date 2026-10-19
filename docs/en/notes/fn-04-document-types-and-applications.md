@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/fn-04-document-types-and-applications.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, real Finder, witness Samba 4.19 (`temoin` share), diagnostic profile. Base revision `dd58255` plus this change. Status: run in emulation.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, real Finder, witness Samba 4.19 (`temoin` share), diagnostic profile. Base revision `dd58255` plus this change. Status: run in emulation.
 
 ## Purpose
 
@@ -108,3 +108,4 @@ The connection refusal of the first pass on the Plus came from Snow's NAT, which
 | 18 October 2026 | Written. |
 | 19 October 2026 | Origin of the connection refusal on the Plus, from SM-10. |
 | 19 October 2026 | `HSetVol` served: pointer to FS-08, which repeats run B. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

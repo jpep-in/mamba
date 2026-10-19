@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/nt-02-libsmb2-on-mactcp.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, DaynaPORT SCSI/Link 1.2.2, MacTCP 2.0.6. Status: run in emulation; nothing was run on hardware.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, DaynaPORT SCSI/Link 1.2.2, MacTCP 2.0.6. Status: run in emulation; nothing was run on hardware.
 
 ## Integration
 
@@ -79,3 +79,4 @@ The capture also shows that MacTCP announces an MSS of 536 bytes.
 | --- | --- |
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as NT-02; links and file names updated. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

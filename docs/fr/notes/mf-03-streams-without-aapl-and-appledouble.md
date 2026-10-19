@@ -2,7 +2,7 @@
 
 [English](../../en/notes/mf-03-streams-without-aapl-and-appledouble.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, Samba 4.19 témoin. Révision de base `4604192` plus ce changement. Statut : exécuté en émulation.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, Samba 4.19 témoin. Révision de base `4604192` plus ce changement. Statut : exécuté en émulation.
 
 ## Objet
 
@@ -80,3 +80,4 @@ Rapportés à la machine sans Mamba (3 477 506 octets libres, [MM-02](mm-02-memo
 | --- | --- |
 | 18 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Les coûts mesurés ici ont augmenté avec la place gardée pour MacTCP : voir [CH-02](ch-02-chooser-connection.md). |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

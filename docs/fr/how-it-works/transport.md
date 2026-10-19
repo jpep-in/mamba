@@ -62,10 +62,12 @@ Le tampon de flux de chaque socket mesure 32 Ko. La boucle qui fait progresser l
 - Aucune résolution de noms : le serveur est désigné par son adresse IPv4.
 - `EGetInfo` sur le driver Ethernet rend une adresse nulle sous Snow, sans explication à ce jour.
 - Le transport n'a été essayé que sur la carte DaynaPORT émulée ; MacIP sur LocalTalk ne l'a pas été.
+- Sous System 7.5.3, Mamba passe par la compatibilité MacTCP d'Open Transport, essayée en émulation sur la SE/30. Elle signale un refus de connexion par un autre code que MacTCP, et un flux de 8 Ko de tampon y cesse de recevoir ; les 32 Ko de Mamba ne sont pas concernés ([NT-03](../notes/nt-03-system-7-network.md)).
 
 
 ## Notes
 
 - [NT-01 · MacTCP sous Snow : DaynaPORT, configuration et premiers échanges](../notes/nt-01-mactcp-under-snow.md)
 - [NT-02 · libsmb2 sur MacTCP : première session SMB](../notes/nt-02-libsmb2-on-mactcp.md)
+- [NT-03 · Réseau sous System 7.0.1 et 7.5.3 sur la SE/30](../notes/nt-03-system-7-network.md)
 - [MF-01 · Sous-dossiers et métadonnées Macintosh](../notes/mf-01-subfolders-and-metadata.md)

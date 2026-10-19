@@ -2,7 +2,7 @@
 
 [English](../../en/notes/ch-04-server-discovery.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, vrai Finder ; partage de fichiers de macOS sur le Mac du banc (`john-mbpro.local`), Samba 4.19 témoin avec `nmbd`. Révision de base `fb0c1bc` plus ce changement. Statut : exécuté en émulation ; balayage réel du sous-réseau non essayé.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder ; partage de fichiers de macOS sur le Mac du banc (`john-mbpro.local`), Samba 4.19 témoin avec `nmbd`. Révision de base `fb0c1bc` plus ce changement. Statut : exécuté en émulation ; balayage réel du sous-réseau non essayé.
 
 ## Objet
 
@@ -79,3 +79,4 @@ La recherche alloue ses tampons dans le heap de l'application qui appelle le dri
 | Date | Révision |
 | --- | --- |
 | 19 octobre 2026 | Rédaction. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

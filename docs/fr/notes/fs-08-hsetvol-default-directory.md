@@ -2,7 +2,7 @@
 
 [English](../../en/notes/fs-08-hsetvol-default-directory.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8 ; 6.0.7 et 7.0.1 en contrôle. Révision de base `0d59620` plus ce changement. Statut : exécuté en émulation.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8 ; 6.0.7 et 7.0.1 en contrôle. Révision de base `0d59620` plus ce changement. Statut : exécuté en émulation.
 
 ## Objet
 
@@ -70,3 +70,4 @@ Les autres réponses négatives du relevé ne viennent pas de ce changement : `G
 | Date | Révision |
 | --- | --- |
 | 19 octobre 2026 | Rédaction. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

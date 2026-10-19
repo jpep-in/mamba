@@ -62,10 +62,12 @@ Each socket's stream buffer is 32 KB. The loop that drives libsmb2 belongs to th
 - No name resolution: the server is designated by its IPv4 address.
 - `EGetInfo` on the Ethernet driver returns a zero address under Snow, unexplained so far.
 - The transport has only been tried on the emulated DaynaPORT card; MacIP over LocalTalk has not.
+- Under System 7.5.3, Mamba goes through Open Transport's MacTCP compatibility, tried in emulation on the SE/30. It reports a refused connection with a different code from MacTCP, and a stream with an 8 KB buffer stops receiving there; Mamba's 32 KB are not affected ([NT-03](../notes/nt-03-system-7-network.md)).
 
 
 ## Notes
 
 - [NT-01 · MacTCP under Snow: DaynaPORT, configuration and first exchanges](../notes/nt-01-mactcp-under-snow.md)
 - [NT-02 · libsmb2 on MacTCP: first SMB session](../notes/nt-02-libsmb2-on-mactcp.md)
+- [NT-03 · Network under System 7.0.1 and 7.5.3 on the SE/30](../notes/nt-03-system-7-network.md)
 - [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)

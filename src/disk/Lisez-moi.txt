@@ -1,0 +1,128 @@
+Mamba
+Client SMB pour le Macintosh classique
+Version @VERSION@
+
+Mamba monte un dossier partagé d'un serveur SMB (Samba, partage de fichiers de macOS) comme un volume du Finder. Le volume est en lecture seule.
+
+Mamba est en développement. Il a été essayé en émulation, sur un Macintosh Plus et une SE/30, pas encore sur un Macintosh réel.
+
+
+CONTENU DE CETTE DISQUETTE
+
+Mamba : l'extension, qui sert le volume au Finder.
+MambaChooser : l'entrée du Chooser, qui établit la connexion.
+Lisez-moi : ce document.
+
+
+CONFIGURATION REQUISE
+
+- Macintosh Plus, SE/30 ou modèle plus récent, 4 Mo de mémoire.
+- System 6.0.8, System 7.0.1 ou System 7.5.3.
+- Une carte Ethernet ; les essais emploient une carte SCSI DaynaPORT.
+- MacTCP (System 6.0.8 et 7.0.1) ou Open Transport (System 7.5.3), réglé dans son tableau de bord : adresse IP, masque et passerelle.
+- Un serveur SMB 2 joignable depuis le Macintosh, avec un compte et son mot de passe. Sur un Mac serveur, le compte doit être coché dans « Options… », « Partage de fichiers Windows ».
+
+
+INSTALLATION SOUS SYSTEM 6
+
+1. Glisser Mamba et MambaChooser dans le System Folder.
+2. Redémarrer.
+
+
+INSTALLATION SOUS SYSTEM 7
+
+1. Glisser Mamba et MambaChooser sur l'icône du System Folder. Le Finder propose de les ranger dans le dossier Extensions : cliquer sur « OK ».
+2. Redémarrer.
+
+
+CONNEXION À UN PARTAGE
+
+1. Ouvrir le Chooser dans le menu Pomme et cliquer sur l'icône MambaChooser. Mamba cherche les serveurs du réseau pendant environ deux secondes ; la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés.
+2. Choisir un serveur et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… » et taper son adresse IP ou son nom en .local.
+3. Taper le nom d'utilisateur et le mot de passe.
+4. Cliquer sur « Shares… » pour choisir le partage dans la liste de ceux du serveur, puis sur « Connect ».
+
+Le volume apparaît sur le bureau après la connexion, qui dure environ 30 secondes sur un Plus. Le mot de passe n'est jamais enregistré : il est demandé à chaque connexion.
+
+Pour retirer un serveur de la liste, le choisir, cliquer sur « Connect », puis sur « Forget ».
+
+
+DÉCONNEXION
+
+Glisser l'icône du volume vers la corbeille.
+
+
+DÉSINSTALLATION
+
+Retirer Mamba et MambaChooser du System Folder (sous System 7, du dossier Extensions), puis redémarrer.
+
+
+LICENCE
+
+Copyright (C) 2026 Jonathan Pepin. Mamba est un logiciel libre, distribué sous la licence GNU GPL version 3 ou ultérieure. Il comprend libsmb2 (GNU LGPL 2.1 ou ultérieure).
+
+
+------------------------------------------------------------
+
+Mamba
+SMB client for the classic Macintosh
+Version @VERSION@
+
+Mamba mounts a shared folder of an SMB server (Samba, macOS file sharing) as a Finder volume. The volume is read-only.
+
+Mamba is in development. It has been tried in emulation, on a Macintosh Plus and an SE/30, not yet on a real Macintosh.
+
+
+CONTENTS OF THIS DISK
+
+Mamba: the extension, which serves the volume to the Finder.
+MambaChooser: the Chooser entry, which makes the connection.
+Lisez-moi: this document.
+
+
+REQUIREMENTS
+
+- Macintosh Plus, SE/30 or later model, 4 MB of memory.
+- System 6.0.8, System 7.0.1 or System 7.5.3.
+- An Ethernet card; the tests use a DaynaPORT SCSI card.
+- MacTCP (System 6.0.8 and 7.0.1) or Open Transport (System 7.5.3), set in its control panel: IP address, mask and gateway.
+- An SMB 2 server reachable from the Macintosh, with an account and its password. On a Mac server, the account must be ticked in "Options…", "Windows File Sharing".
+
+
+INSTALLATION UNDER SYSTEM 6
+
+1. Drag Mamba and MambaChooser into the System Folder.
+2. Restart.
+
+
+INSTALLATION UNDER SYSTEM 7
+
+1. Drag Mamba and MambaChooser onto the System Folder icon. The Finder offers to put them in the Extensions folder: click "OK".
+2. Restart.
+
+
+CONNECTING TO A SHARE
+
+1. Open the Chooser from the Apple menu and click the MambaChooser icon. Mamba looks for the network's servers for about two seconds; the list shows the servers already used, then those it found.
+2. Choose a server and click "Connect". For a server missing from the list, click "New…" and type its IP address or its .local name.
+3. Type the user name and the password.
+4. Click "Shares…" to choose the share from the server's list, then "Connect".
+
+The volume appears on the desktop after the connection, which takes about 30 seconds on a Plus. The password is never saved: it is asked for at each connection.
+
+To remove a server from the list, choose it, click "Connect", then "Forget".
+
+
+DISCONNECTING
+
+Drag the volume's icon to the Trash.
+
+
+UNINSTALLING
+
+Remove Mamba and MambaChooser from the System Folder (under System 7, from the Extensions folder), then restart.
+
+
+LICENCE
+
+Copyright (C) 2026 Jonathan Pepin. Mamba is free software, distributed under the GNU GPL version 3 or later. It includes libsmb2 (GNU LGPL 2.1 or later).

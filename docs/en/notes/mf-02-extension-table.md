@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/mf-02-extension-table.md)
 
-Experiment of the note [Where and when to run the SMB client](sm-01-smb-client-placement.md). Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, witness Samba 4.19. Status: run in emulation.
+Experiment of the note [Where and when to run the SMB client](sm-01-smb-client-placement.md). Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, witness Samba 4.19. Status: run in emulation.
 
 A file coming from a modern system, or from a share whose server keeps no Mac metadata, has no Finder Info.
 
@@ -28,3 +28,4 @@ A file coming from a modern system, or from a share whose server keeps no Mac me
 | --- | --- |
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as MF-02; links and file names updated. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

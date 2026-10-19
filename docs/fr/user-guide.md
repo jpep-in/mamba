@@ -11,27 +11,28 @@ Ce guide décrit l'installation de Mamba sur un Macintosh classique, la connexio
 | Élément | Configuration essayée |
 | --- | --- |
 | Macintosh | Macintosh Plus ou SE/30, 4 Mo de mémoire |
-| Système | System 6.0.8 |
-| Réseau | MacTCP 2.0.6, carte Ethernet SCSI DaynaPORT avec le driver SCSI/Link 1.2.2, AppleTalk sur EtherTalk |
+| Système | System 6.0.8 ; System 7.0.1 et 7.5.3 sur la SE/30 ([NT-03](notes/nt-03-system-7-network.md)) |
+| Réseau | MacTCP 2.0.6 (6.0.8 et 7.0.1) ou Open Transport (7.5.3), carte Ethernet SCSI DaynaPORT avec le driver SCSI/Link 1.2.2, AppleTalk sur EtherTalk |
 | Serveur | Samba 4.19 : avec le module `vfs_fruit`, avec des flux nommés seuls, ou sans flux nommés (fichiers AppleDouble `._nom`) ; partage de fichiers de macOS, avec un compte coché dans « Options… », « Partage de fichiers Windows » ; dialecte SMB 2.1, authentification NTLMv2, signature acceptée |
 
-MacTCP doit être configuré dans son tableau de bord : adresse IP, masque et passerelle. Le serveur doit être joignable par son adresse IPv4 ; Mamba ne résout pas les noms.
+MacTCP, ou le tableau de bord TCP/IP d'Open Transport, doit être configuré : adresse IP, masque et passerelle. Le serveur est désigné par son adresse IPv4 ou son nom `.local` ; Mamba ne résout pas les noms DNS classiques.
 
 L'extension réserve au démarrage une part de la mémoire, prise sur celle des applications ; la page [Mémoire](how-it-works/memory.md) en donne la mesure sur un Plus de 4 Mo.
 
 ## Installation
 
-1. Décoder le fichier `Mamba.bin` (MacBinary) produit par la construction, de sorte à obtenir l'extension « Mamba », de type `INIT`.
-2. Placer l'extension dans le System Folder.
-3. Redémarrer.
+Mamba se distribue sur une disquette de 800 Ko, `Mamba.dsk`, produite par la construction ([construction](contributing/build.md)). Elle contient l'extension « Mamba », l'entrée du Chooser « MambaChooser » et un document « Lisez-moi » qui reprend cette installation.
+
+1. Sous System 6, glisser Mamba et MambaChooser dans le System Folder. Sous System 7, les glisser sur l'icône du System Folder : le Finder propose de les ranger dans le dossier Extensions, cliquer sur « OK ».
+2. Redémarrer.
 
 L'extension ne montre rien au démarrage : aucun volume n'apparaît avant la connexion. Le profil de diagnostic, `MambaTrace.bin`, monte en plus un volume « Mamba » en mémoire ; il est destiné aux essais.
 
-Pour désinstaller Mamba, retirer l'extension du System Folder et redémarrer.
+Pour désinstaller Mamba, retirer Mamba et MambaChooser du System Folder, ou du dossier Extensions sous System 7, et redémarrer.
 
 ## Connexion à un partage
 
-La connexion se fait dans le Chooser. Le fichier `MambaChooser.bin` doit être placé dans le System Folder, avec l'extension, avant le redémarrage.
+La connexion se fait dans le Chooser, par l'entrée MambaChooser installée avec l'extension.
 
 1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « MambaChooser ». Mamba cherche alors les serveurs du réseau, pendant environ deux secondes : la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés.
 2. Choisir un serveur dans la liste et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… ».

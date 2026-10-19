@@ -2,7 +2,7 @@
 
 [English](../../en/notes/bn-03-english-reorganisation.md)
 
-Révision de base `4a8eb84`, changement publié en `ded907d`. Banc : Snow v1.5.0, Plus et SE/30, 4 Mo. Statut : exécuté en émulation.
+Révision de base `4a8eb84`, changement publié en `ded907d`. Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo. Statut : exécuté en émulation.
 
 ## Objet
 
@@ -41,3 +41,4 @@ Ne sont pas traduits : `tools/snow-runner`, qui écrit toujours `serie-a.log` et
 | Date | Révision |
 | --- | --- |
 | 18 octobre 2026 | Rédaction. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

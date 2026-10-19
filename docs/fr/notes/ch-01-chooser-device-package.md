@@ -2,7 +2,7 @@
 
 [English](../../en/notes/ch-01-chooser-device-package.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8 (Chooser 3.6) et 7.0.1 (Chooser 7.1), vrai Finder. Révision de base `2db22e5` plus ce changement. Statut : exécuté en émulation.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8 (Chooser 3.6) et 7.0.1 (Chooser 7.1), vrai Finder. Révision de base `2db22e5` plus ce changement. Statut : exécuté en émulation.
 
 ## Objet
 
@@ -59,3 +59,4 @@ L'ordre des messages correspond à la description d'Inside Macintosh : `fillList
 | Date | Révision |
 | --- | --- |
 | 19 octobre 2026 | Rédaction. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

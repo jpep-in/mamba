@@ -50,9 +50,11 @@ cmake --build build/retro68
 | `Mamba` | `build/retro68/Mamba.bin` | Extension, production profile (`MAMBA_PRODUCTION`) |
 | `MambaTrace` | `build/retro68/MambaTrace.bin` | Extension, diagnostic profile: RAM volume, large trace log |
 | `MambaTest` | `build/retro68/MambaTest.bin`, `.dsk` | The bench's diagnostic application |
+| `MambaChooser_RDEV` | `build/retro68/MambaChooser.bin` | Chooser entry, `RDEV` file |
+| `MambaDisk` | `build/retro68/Mamba.dsk` | 800 KB distribution floppy: production extension, Chooser entry and "Lisez-moi" document |
 | `smb2mac` | static library | libsmb2 compiled for the 68000 |
 
-The `.bin` files are in MacBinary format: they keep both forks, the type and the creator. The extensions are flat code resources (`--mac-flat`) turned into an `INIT` by Rez; the file [mamba_init.r](../../../src/extension/mamba_init.r) adds the profile's `sysz` resource. The sources of `src/extension/` and `src/test_app/` are found by pattern: an added file requires running the CMake configuration again.
+The `.bin` files are in MacBinary format: they keep both forks, the type and the creator. The extensions are flat code resources (`--mac-flat`) turned into an `INIT` by Rez; the file [mamba_init.r](../../../src/extension/mamba_init.r) adds the profile's `sysz` resource. The distribution floppy is produced by [make-disk.py](../../../scripts/make-disk.py) with the hfsutils of the Retro68 toolchain. The "Lisez-moi", written in [src/disk/Lisez-moi.txt](../../../src/disk/Lisez-moi.txt), is converted there to MacRoman with CR line endings, of type `TEXT` and creator `ttxt`: TeachText or SimpleText opens it. Its version is what `git describe` returns at build time. The sources of `src/extension/` and `src/test_app/` are found by pattern: an added file requires running the CMake configuration again.
 
 ## libsmb2
 

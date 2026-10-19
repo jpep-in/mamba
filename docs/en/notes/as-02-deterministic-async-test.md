@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/as-02-deterministic-async-test.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, 6.0.7 and 7.0.1. Follows the note [Asynchronous read and deferred CmdDone](as-01-asynchronous-read.md). Status: run in emulation.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, 6.0.7 and 7.0.1. Follows the note [Asynchronous read and deferred CmdDone](as-01-asynchronous-read.md). Status: run in emulation.
 
 The check "PB put back at the head or in the FSQueue" failed intermittently: about one time in five, then in three cells out of six of the matrix.
 - **Cause**: on this bench, the System 6 SCSI driver is synchronous and reads from the cache complete during the call. Even with two local asynchronous reads always queued (1,840 in 30 ticks on the SE/30), the File Manager becomes idle again between two calls. The branch taken on wake-up therefore depends on timing.
@@ -18,3 +18,4 @@ The check "PB put back at the head or in the FSQueue" failed intermittently: abo
 | --- | --- |
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as AS-02; links and file names updated. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

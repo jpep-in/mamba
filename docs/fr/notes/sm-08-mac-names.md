@@ -2,7 +2,7 @@
 
 [English](../../en/notes/sm-08-mac-names.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, Samba 4.19 témoin. Révision de base `e406805` plus ce changement. Statut : exécuté en émulation.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, Samba 4.19 témoin. Révision de base `e406805` plus ce changement. Statut : exécuté en émulation.
 
 ## Objet
 
@@ -85,3 +85,4 @@ Un échec passager de connexion au serveur d'essai de débit TCP est apparu une 
 | Date | Révision |
 | --- | --- |
 | 18 octobre 2026 | Rédaction. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

@@ -115,3 +115,18 @@ add_custom_command(
             -o MambaChooser.bin -t RDEV -c Mmbc
     DEPENDS MambaChooser src/chooser/mamba_chooser.r)
 add_custom_target(MambaChooser_RDEV ALL DEPENDS MambaChooser.bin)
+
+# Distribution disk: the production extension, the Chooser entry and the
+# "Lisez-moi" document on an 800 KB HFS floppy (scripts/make-disk.py), with
+# the hfsutils of the Retro68 toolchain, next to Rez.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+get_filename_component(RETRO68_BIN ${REZ} DIRECTORY)
+add_custom_command(
+    OUTPUT Mamba.dsk
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/scripts/make-disk.py
+            ${RETRO68_BIN} Mamba.bin MambaChooser.bin
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/disk/Lisez-moi.txt Mamba.dsk
+    DEPENDS Mamba_INIT MambaChooser_RDEV ${CMAKE_CURRENT_BINARY_DIR}/Mamba.bin
+            ${CMAKE_CURRENT_BINARY_DIR}/MambaChooser.bin src/disk/Lisez-moi.txt
+            scripts/make-disk.py)
+add_custom_target(MambaDisk ALL DEPENDS Mamba.dsk)

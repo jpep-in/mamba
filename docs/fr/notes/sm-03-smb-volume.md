@@ -2,7 +2,7 @@
 
 [English](../../en/notes/sm-03-smb-volume.md)
 
-Expérience de la note [Où et quand faire tourner le client SMB](sm-01-smb-client-placement.md). Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, Samba 4.19 témoin. Statut : exécuté en émulation.
+Expérience de la note [Où et quand faire tourner le client SMB](sm-01-smb-client-placement.md). Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, Samba 4.19 témoin. Statut : exécuté en émulation.
 
 Second volume, servi par SMB : énumération de la racine, `Open` et `Read` de `temoin-64k.txt` par MambaTest, puis affichage et ouverture par le Finder. Mesurer la plus longue attente dans le hook et la pile utilisée.
 
@@ -59,3 +59,4 @@ Second volume, servi par SMB : énumération de la racine, `Open` et `Read` de `
 | 17 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code SM-03 ; liens et noms de fichiers mis à jour. |
 | 18 octobre 2026 | La racine du partage a changé depuis : les coordonnées actuelles des essais dans le Finder sont dans [FN-04](fn-04-document-types-and-applications.md). |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

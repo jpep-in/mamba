@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/fs-08-hsetvol-default-directory.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8; 6.0.7 and 7.0.1 as controls. Base revision `0d59620` plus this change. Status: run in emulation.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8; 6.0.7 and 7.0.1 as controls. Base revision `0d59620` plus this change. Status: run in emulation.
 
 ## Purpose
 
@@ -70,3 +70,4 @@ The other negative answers in the log do not come from this change: `GetVolParms
 | Date | Revision |
 | --- | --- |
 | 19 October 2026 | Written. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

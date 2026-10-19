@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/bn-03-english-reorganisation.md)
 
-Base revision `4a8eb84`, change published as `ded907d`. Bench: Snow v1.5.0, Plus and SE/30, 4 MB. Status: run in emulation.
+Base revision `4a8eb84`, change published as `ded907d`. Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB. Status: run in emulation.
 
 ## Purpose
 
@@ -41,3 +41,4 @@ Not translated: `tools/snow-runner`, which still writes `serie-a.log` and `ecran
 | Date | Revision |
 | --- | --- |
 | 18 October 2026 | Written. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

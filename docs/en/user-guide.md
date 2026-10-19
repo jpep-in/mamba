@@ -11,27 +11,28 @@ This guide describes how to install Mamba on a classic Macintosh, connect to a s
 | Item | Configuration tried |
 | --- | --- |
 | Macintosh | Macintosh Plus or SE/30, 4 MB of memory |
-| System | System 6.0.8 |
-| Network | MacTCP 2.0.6, DaynaPORT SCSI Ethernet card with the SCSI/Link 1.2.2 driver, AppleTalk over EtherTalk |
+| System | System 6.0.8; System 7.0.1 and 7.5.3 on the SE/30 ([NT-03](notes/nt-03-system-7-network.md)) |
+| Network | MacTCP 2.0.6 (6.0.8 and 7.0.1) or Open Transport (7.5.3), DaynaPORT SCSI Ethernet card with the SCSI/Link 1.2.2 driver, AppleTalk over EtherTalk |
 | Server | Samba 4.19: with the `vfs_fruit` module, with named streams only, or without named streams (AppleDouble `._name` files); macOS file sharing, with an account ticked in "Options…", "Windows File Sharing"; SMB dialect 2.1, NTLMv2 authentication, signing accepted |
 
-MacTCP must be configured in its control panel: IP address, mask and gateway. The server must be reachable by its IPv4 address; Mamba does not resolve names.
+MacTCP, or Open Transport's TCP/IP control panel, must be configured: IP address, mask and gateway. The server is designated by its IPv4 address or its `.local` name; Mamba does not resolve classic DNS names.
 
 At startup the extension reserves part of the memory, taken from that of applications; the [Memory](how-it-works/memory.md) page gives its measurement on a 4 MB Plus.
 
 ## Installation
 
-1. Decode the `Mamba.bin` file (MacBinary) produced by the build, so as to obtain the "Mamba" extension, of type `INIT`.
-2. Place the extension in the System Folder.
-3. Restart.
+Mamba is distributed on an 800 KB floppy, `Mamba.dsk`, produced by the build ([build](contributing/build.md)). It contains the "Mamba" extension, the "MambaChooser" Chooser entry and a "Lisez-moi" document that repeats this installation.
+
+1. Under System 6, drag Mamba and MambaChooser into the System Folder. Under System 7, drag them onto the System Folder icon: the Finder offers to put them in the Extensions folder, click "OK".
+2. Restart.
 
 The extension shows nothing at startup: no volume appears before connecting. The diagnostic profile, `MambaTrace.bin`, additionally mounts a "Mamba" RAM volume; it is intended for testing.
 
-To uninstall Mamba, remove the extension from the System Folder and restart.
+To uninstall Mamba, remove Mamba and MambaChooser from the System Folder, or from the Extensions folder under System 7, and restart.
 
 ## Connecting to a share
 
-The connection is made in the Chooser. The `MambaChooser.bin` file must be placed in the System Folder, with the extension, before restarting.
+The connection is made in the Chooser, through the MambaChooser entry installed with the extension.
 
 1. Open the Chooser from the Apple menu and choose the "MambaChooser" icon. Mamba then looks for the network's servers, for about two seconds: the list shows the servers already used, then those it found.
 2. Choose a server in the list and click "Connect". For a server missing from the list, click "New…".

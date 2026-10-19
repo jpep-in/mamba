@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/mm-02-memory-on-4mb-plus.md)
 
-Experiment of the note [Where and when to run the SMB client](sm-01-smb-client-placement.md). Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, witness Samba 4.19. Status: run in emulation.
+Experiment of the note [Where and when to run the SMB client](sm-01-smb-client-placement.md). Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, witness Samba 4.19. Status: run in emulation.
 
 Observed on 17 October 2026 under Snow (Plus, 4 MB, System 6.0.8), with the 512 KB `sysz`. MambaTest measures the size of the system heap, its free space (`FreeMem`) and its largest free block (`MaxBlock`).
 
@@ -33,3 +33,4 @@ Observed on 17 October 2026 under Snow (Plus, 4 MB, System 6.0.8), with the 512 
 | 18 October 2026 | Filed by topic as MM-02; links and file names updated. |
 | 18 October 2026 | The costs measured here grew with the AppleDouble fallback: see [MF-03](mf-03-streams-without-aapl-and-appledouble.md). |
 | 19 October 2026 | The costs measured here grew with the room kept for MacTCP: see [CH-02](ch-02-chooser-connection.md). |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

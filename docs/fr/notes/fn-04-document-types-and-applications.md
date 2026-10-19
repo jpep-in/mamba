@@ -2,7 +2,7 @@
 
 [English](../../en/notes/fn-04-document-types-and-applications.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, vrai Finder, Samba 4.19 témoin (partage `temoin`), profil de diagnostic. Révision de base `dd58255` plus ce changement. Statut : exécuté en émulation.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder, Samba 4.19 témoin (partage `temoin`), profil de diagnostic. Révision de base `dd58255` plus ce changement. Statut : exécuté en émulation.
 
 ## Objet
 
@@ -108,3 +108,4 @@ Le refus de connexion du premier passage sur le Plus venait du NAT de Snow, qui 
 | 18 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Origine du refus de connexion sur le Plus, d'après SM-10. |
 | 19 octobre 2026 | `HSetVol` servi : renvoi vers FS-08, qui refait l'essai B. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

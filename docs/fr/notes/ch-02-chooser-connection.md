@@ -2,7 +2,7 @@
 
 [English](../../en/notes/ch-02-chooser-connection.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8 (Chooser 3.6) et 7.0.1 (Chooser 7.1), vrai Finder, Samba 4.19 témoin et partage de fichiers de macOS. Révision de base `4e12190` plus ce changement. Statut : exécuté en émulation.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8 (Chooser 3.6) et 7.0.1 (Chooser 7.1), vrai Finder, Samba 4.19 témoin et partage de fichiers de macOS. Révision de base `4e12190` plus ce changement. Statut : exécuté en émulation.
 
 ## Objet
 
@@ -91,3 +91,4 @@ Rapportés à la machine sans Mamba (3 477 506 octets libres, [MM-02](mm-02-memo
 | Date | Révision |
 | --- | --- |
 | 19 octobre 2026 | Rédaction. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

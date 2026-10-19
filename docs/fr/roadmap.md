@@ -33,7 +33,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 Par ordre de priorité, au 19 octobre 2026 :
 
 1. **Matériel** : établir le transfert vers un Plus et une SE/30 réels, puis valider M1, M3, M5 et la connexion par le Chooser ([CH-02](notes/ch-02-chooser-connection.md)), qui remplace MambaTest pour ces essais.
-2. **Chooser** : durée du balayage sur un vrai sous-réseau ; essai sous 7.0.1 avec MacTCP et sous 6.0.7 ([CH-04](notes/ch-04-server-discovery.md)).
+2. **Chooser** : durée du balayage sur un vrai sous-réseau ; connexion par le Chooser sous 7.0.1, 7.5.3 et 6.0.7 ([CH-04](notes/ch-04-server-discovery.md)). Le banc réseau passe déjà sur la SE/30 sous 7.0.1 avec MacTCP et sous 7.5.3 avec Open Transport ([NT-03](notes/nt-03-system-7-network.md)).
 3. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi.
 4. **NAS** : en essayer un si l'un est disponible, pour clore M5.
 

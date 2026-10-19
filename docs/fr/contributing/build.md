@@ -50,9 +50,11 @@ cmake --build build/retro68
 | `Mamba` | `build/retro68/Mamba.bin` | Extension, profil de production (`MAMBA_PRODUCTION`) |
 | `MambaTrace` | `build/retro68/MambaTrace.bin` | Extension, profil de diagnostic : volume en mémoire, grand trace log |
 | `MambaTest` | `build/retro68/MambaTest.bin`, `.dsk` | Application de diagnostic du banc |
+| `MambaChooser_RDEV` | `build/retro68/MambaChooser.bin` | Entrée du Chooser, fichier `RDEV` |
+| `MambaDisk` | `build/retro68/Mamba.dsk` | Disquette de distribution de 800 Ko : extension de production, entrée du Chooser et document « Lisez-moi » |
 | `smb2mac` | bibliothèque statique | libsmb2 compilée pour le 68000 |
 
-Les fichiers `.bin` sont au format MacBinary : ils conservent les deux forks, le type et le creator. Les extensions sont des ressources de code plates (`--mac-flat`) transformées en `INIT` par Rez ; le fichier [mamba_init.r](../../../src/extension/mamba_init.r) y ajoute la ressource `sysz` du profil. Les sources de `src/extension/` et de `src/test_app/` sont recherchées par motif : un fichier ajouté exige de relancer la configuration CMake.
+Les fichiers `.bin` sont au format MacBinary : ils conservent les deux forks, le type et le creator. Les extensions sont des ressources de code plates (`--mac-flat`) transformées en `INIT` par Rez ; le fichier [mamba_init.r](../../../src/extension/mamba_init.r) y ajoute la ressource `sysz` du profil. La disquette de distribution est produite par [make-disk.py](../../../scripts/make-disk.py) avec les hfsutils de la toolchain Retro68. Le « Lisez-moi », écrit dans [src/disk/Lisez-moi.txt](../../../src/disk/Lisez-moi.txt), y est converti en MacRoman avec des fins de ligne CR, de type `TEXT` et de creator `ttxt` : TeachText ou SimpleText l'ouvre. Sa version est celle que rend `git describe` au moment de la construction. Les sources de `src/extension/` et de `src/test_app/` sont recherchées par motif : un fichier ajouté exige de relancer la configuration CMake.
 
 ## libsmb2
 

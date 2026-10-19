@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/sm-10-intermittent-connection-refusal.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, diagnostic profile (MambaTrace); server: witness Samba 4.19, through the network bench relay. Base revision `51221b6` plus this change. Status: run in emulation.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, diagnostic profile (MambaTrace); server: witness Samba 4.19, through the network bench relay. Base revision `51221b6` plus this change. Status: run in emulation.
 
 ## Purpose
 
@@ -78,3 +78,4 @@ The system matrix (RAM volume) was not run again: the change only touches the TC
 | --- | --- |
 | 19 October 2026 | Written. |
 | 19 October 2026 | Refused authentication returned as `afpUserNotAuth`, distinct from a refused TCP open. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

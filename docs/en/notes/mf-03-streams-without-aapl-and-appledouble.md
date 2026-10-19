@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/mf-03-streams-without-aapl-and-appledouble.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, witness Samba 4.19. Base revision `4604192` plus this change. Status: run in emulation.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, witness Samba 4.19. Base revision `4604192` plus this change. Status: run in emulation.
 
 ## Purpose
 
@@ -80,3 +80,4 @@ Compared with the machine without Mamba (3,477,506 bytes free, [MM-02](mm-02-mem
 | --- | --- |
 | 18 October 2026 | Written. |
 | 19 October 2026 | The costs measured here grew with the room kept for MacTCP: see [CH-02](ch-02-chooser-connection.md). |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

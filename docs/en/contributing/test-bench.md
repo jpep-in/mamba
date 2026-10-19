@@ -13,8 +13,10 @@ Mamba is tested in the Snow emulator, driven without a window, on a Macintosh Pl
 | Rust | 1.95.0, in `~/.cargo` | Building snow-runner; prefix `PATH="$HOME/.cargo/bin:$PATH"` |
 | ROMs | `~/Documents/MacEmulator/ROMs/Old_World_Mac_Roms/` | Plus v3 `4D1F8172`, SE/30 `97221136` (with the video ROM `se30-video.rom`) |
 | System 6.0.8 image | `/Applications/Mini vMac/boot608.hda` | Reference image, never attached directly |
-| 6.0.7 and 7.0.1 images | `build/snow/systemes/` | [Infinite Mac](https://github.com/mihaip/infinite-mac) volumes, wrapped in a partition map |
+| 6.0.7, 7.0.1 and 7.5.3 images | `build/snow/systemes/` | [Infinite Mac](https://github.com/mihaip/infinite-mac) volumes, wrapped in a partition map |
 | Network image | `build/snow/reseau/system608-reseau.hda`, PRAM `pram-reseau.bin` | System 6.0.8 with DaynaPORT SCSI/Link 1.2.2, AppleTalk and a configured MacTCP 2.0.6 |
+| System 7 network images | `build/snow/reseau/se30-701-enet.hda` and `se30-753-ot.hda`, PRAM `pram-se30-701.bin` and `pram-se30-753.bin` | 7.0.1 with MacTCP, 7.5.3 with Open Transport, DaynaPORT driver added to the System ([NT-03](../notes/nt-03-system-7-network.md)); selected by `MAMBA_NETWORK_IMAGE` and `MAMBA_NETWORK_PRAM` |
+| Emulated memory | — | Plus: 4 MB; SE/30: 8 MB, Snow's value for that model |
 | Podman | 5.4.1 | Container of the witness Samba |
 
 ROMs, system images, MacTCP and the DaynaPORT driver are provided by the user and stay outside Git. Preparing the network image is described in the note [MacTCP under Snow](../notes/nt-01-mactcp-under-snow.md).

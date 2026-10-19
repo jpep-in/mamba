@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/ch-02-chooser-connection.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8 (Chooser 3.6) and 7.0.1 (Chooser 7.1), real Finder, witness Samba 4.19 and macOS file sharing. Base revision `4e12190` plus this change. Status: run in emulation.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8 (Chooser 3.6) and 7.0.1 (Chooser 7.1), real Finder, witness Samba 4.19 and macOS file sharing. Base revision `4e12190` plus this change. Status: run in emulation.
 
 ## Purpose
 
@@ -91,3 +91,4 @@ Compared with the machine without Mamba (3,477,506 bytes free, [MM-02](mm-02-mem
 | Date | Revision |
 | --- | --- |
 | 19 October 2026 | Written. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

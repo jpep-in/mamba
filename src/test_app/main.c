@@ -61,6 +61,15 @@ int main(void)
      * probe), an application has 8 KB by default. */
     SetApplLimit(*(Ptr *)kApplLimit - kExtraStack);
     MaxApplZone();
+    /* The Toolbox, for GetNextEvent: under System 7 the driver's accRun
+     * comes from the event calls (smb_resilience_tests.c). */
+    InitGraf(&qd.thePort);
+    InitFonts();
+    InitWindows();
+    InitMenus();
+    TEInit();
+    InitDialogs(NULL);
+    InitCursor();
     report_open();
     line("MAMBA-BEGIN MambaTest 0.1");
     if (connect_mode_requested()) {

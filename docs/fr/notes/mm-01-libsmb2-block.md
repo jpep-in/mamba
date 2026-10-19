@@ -2,7 +2,7 @@
 
 [English](../../en/notes/mm-01-libsmb2-block.md)
 
-Expérience de la note [Où et quand faire tourner le client SMB](sm-01-smb-client-placement.md). Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, Samba 4.19 témoin. Statut : exécuté en émulation.
+Expérience de la note [Où et quand faire tourner le client SMB](sm-01-smb-client-placement.md). Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, Samba 4.19 témoin. Statut : exécuté en émulation.
 
 Allocateur à premier ajustement avec fusion des blocs libres, sur un bloc fixe. Tests purs sur l'hôte : motifs d'allocation, fusion, échec propre quand le bloc est plein. Puis la session MambaTest entièrement dans le bloc de libsmb2 : pic, fragmentation, nombre d'échecs.
 
@@ -16,3 +16,4 @@ Allocateur à premier ajustement avec fusion des blocs libres, sur un bloc fixe.
 | --- | --- |
 | 17 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code MM-01 ; liens et noms de fichiers mis à jour. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/sm-03-smb-volume.md)
 
-Experiment of the note [Where and when to run the SMB client](sm-01-smb-client-placement.md). Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, witness Samba 4.19. Status: run in emulation.
+Experiment of the note [Where and when to run the SMB client](sm-01-smb-client-placement.md). Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, witness Samba 4.19. Status: run in emulation.
 
 Second volume, served over SMB: enumeration of the root, `Open` and `Read` of `temoin-64k.txt` by MambaTest, then display and opening by the Finder. Measure the longest wait in the hook and the stack used.
 
@@ -59,3 +59,4 @@ Second volume, served over SMB: enumeration of the root, `Open` and `Read` of `t
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as SM-03; links and file names updated. |
 | 18 October 2026 | The share root has changed since: the current coordinates of the Finder tests are in [FN-04](fn-04-document-types-and-applications.md). |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

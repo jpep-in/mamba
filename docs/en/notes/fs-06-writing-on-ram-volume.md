@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/fs-06-writing-on-ram-volume.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, 6.0.7 and 7.0.1; real Finder on the Plus under 6.0.8. Status: run in emulation.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, 6.0.7 and 7.0.1; real Finder on the Plus under 6.0.8. Status: run in emulation.
 
 **Sources** (read-only): `OS/HFS/TFSRFN1.a` (`FileWrite`), `TFSRFN2.a` (`TstMod`, `RfNCall`, `FClose`), `TFSDIR1.a` (`PermssnChk`, `FileCreate`), `TFSVOL.a` (`SetVolInfo`, `CVFlgs`); `Toolbox/StandardFile/StandardFilePACK.a` (`SniffDisk`); Inside Macintosh II-105, IV-158, V-390.
 
@@ -52,3 +52,4 @@ Limits:
 | --- | --- |
 | 16 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as FS-06; links and file names updated. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

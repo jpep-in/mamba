@@ -2,7 +2,7 @@
 
 [English](../../en/notes/mm-03-production-profile.md)
 
-Expérience de la note [Où et quand faire tourner le client SMB](sm-01-smb-client-placement.md). Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, Samba 4.19 témoin. Statut : exécuté en émulation.
+Expérience de la note [Où et quand faire tourner le client SMB](sm-01-smb-client-placement.md). Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, Samba 4.19 témoin. Statut : exécuté en émulation.
 
 Même jour, même banc.
 
@@ -36,3 +36,4 @@ Même jour, même banc.
 | 18 octobre 2026 | Classement par sujet sous le code MM-03 ; liens et noms de fichiers mis à jour. |
 | 18 octobre 2026 | Les coûts mesurés ici ont augmenté avec le repli AppleDouble : voir [MF-03](mf-03-streams-without-aapl-and-appledouble.md). |
 | 19 octobre 2026 | Les coûts mesurés ici ont augmenté avec la place gardée pour MacTCP : voir [CH-02](ch-02-chooser-connection.md). |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

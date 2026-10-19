@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/mm-01-libsmb2-block.md)
 
-Experiment of the note [Where and when to run the SMB client](sm-01-smb-client-placement.md). Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, witness Samba 4.19. Status: run in emulation.
+Experiment of the note [Where and when to run the SMB client](sm-01-smb-client-placement.md). Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, witness Samba 4.19. Status: run in emulation.
 
 First-fit allocator with coalescing of free blocks, on a fixed block. Pure tests on the host: allocation patterns, coalescing, clean failure when the block is full. Then the MambaTest session entirely within the libsmb2 block: peak, fragmentation, number of failures.
 
@@ -16,3 +16,4 @@ First-fit allocator with coalescing of free blocks, on a fixed block. Pure tests
 | --- | --- |
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as MM-01; links and file names updated. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

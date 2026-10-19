@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/bn-02-other-systems-and-se30.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, 6.0.7 and 7.0.1, AppleShare present. Status: run in emulation.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, 6.0.7 and 7.0.1, AppleShare present. Status: run in emulation.
 
 **Bench** (16 October 2026):
 - "System 6.0.7 HD" and "System 7.0.1 HD" images from the [Infinite Mac](https://github.com/mihaip/infinite-mac/tree/main/Images) repository (SHA-256 `4a0c33fc…` and `b0132804…`). These are bare HFS volumes, which [scripts/partition-image.py](../../../scripts/partition-image.py) wraps in the partition map and driver of `boot608.hda`, since Snow requires a partitioned SCSI disk.
@@ -27,3 +27,4 @@ Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, 6.0.7 and 7.0.1, AppleSh
 | --- | --- |
 | 16 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as BN-02; links and file names updated. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

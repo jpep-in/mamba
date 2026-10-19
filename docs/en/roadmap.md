@@ -33,7 +33,7 @@ The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regr
 In order of priority, as of 19 October 2026:
 
 1. **Hardware**: establish the transfer to a real Plus and SE/30, then validate M1, M3, M5 and the connection through the Chooser ([CH-02](notes/ch-02-chooser-connection.md)), which replaces MambaTest for these tests.
-2. **Chooser**: duration of the sweep on a real subnet; test under 7.0.1 with MacTCP and under 6.0.7 ([CH-04](notes/ch-04-server-discovery.md)).
+2. **Chooser**: duration of the sweep on a real subnet; connection through the Chooser under 7.0.1, 7.5.3 and 6.0.7 ([CH-04](notes/ch-04-server-discovery.md)). The network bench already passes on the SE/30 under 7.0.1 with MacTCP and under 7.5.3 with Open Transport ([NT-03](notes/nt-03-system-7-network.md)).
 3. **Coexistence with AppleShare**: mount an AFP volume (Netatalk server) while the Mamba volume is served.
 4. **NAS**: try one if one is available, to close M5.
 

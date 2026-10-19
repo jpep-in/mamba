@@ -2,7 +2,7 @@
 
 [English](../../en/notes/bn-02-other-systems-and-se30.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, 6.0.7 et 7.0.1, AppleShare présent. Statut : exécuté en émulation.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, 6.0.7 et 7.0.1, AppleShare présent. Statut : exécuté en émulation.
 
 **Banc** (16 octobre 2026) :
 - Images « System 6.0.7 HD » et « System 7.0.1 HD » du dépôt [Infinite Mac](https://github.com/mihaip/infinite-mac/tree/main/Images) (SHA-256 `4a0c33fc…` et `b0132804…`). Ce sont des volumes HFS nus, que [scripts/partition-image.py](../../../scripts/partition-image.py) enveloppe dans la carte de partitions et le driver de `boot608.hda`, car Snow exige un disque SCSI partitionné.
@@ -27,3 +27,4 @@ Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, 6.0.7 et 7.0.1, AppleShar
 | --- | --- |
 | 16 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code BN-02 ; liens et noms de fichiers mis à jour. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

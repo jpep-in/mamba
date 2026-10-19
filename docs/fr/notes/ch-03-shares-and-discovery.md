@@ -2,7 +2,7 @@
 
 [English](../../en/notes/ch-03-shares-and-discovery.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, vrai Finder ; Samba 4.19 témoin, avec `nmbd` et Avahi pour le banc de découverte ; partage de fichiers de macOS sur le Mac du banc (`john-mbpro.local`). Révision de base `36ac019` plus ce changement. Statut : liste des partages exécutée en émulation ; découverte étudiée sur le banc de l'hôte, pas encore programmée dans Mamba.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder ; Samba 4.19 témoin, avec `nmbd` et Avahi pour le banc de découverte ; partage de fichiers de macOS sur le Mac du banc (`john-mbpro.local`). Révision de base `36ac019` plus ce changement. Statut : liste des partages exécutée en émulation ; découverte étudiée sur le banc de l'hôte, pas encore programmée dans Mamba.
 
 ## Objet
 
@@ -100,3 +100,4 @@ Port 137 du conteneur sur `127.0.0.1:1137`, port 5353 sur `127.0.0.1:15353`.
 | 19 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Réécriture autour des trois besoins ; banc de découverte : mDNS unicast sur le Mac et Avahi, NBNS avec `nmbd`, examen de la bibliothèque mdns. |
 | 19 octobre 2026 | La découverte et les noms `.local` sont réalisés : voir [CH-04](ch-04-server-discovery.md). |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

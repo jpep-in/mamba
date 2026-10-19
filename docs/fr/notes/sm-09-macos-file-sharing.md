@@ -2,7 +2,7 @@
 
 [English](../../en/notes/sm-09-macos-file-sharing.md)
 
-Banc : Snow v1.5.0, Plus et SE/30, 4 Mo, System 6.0.8, vrai Finder ; serveur : partage de fichiers de macOS sur le Mac du banc, dossier « Mac Classic » de l'utilisateur. Révision de base `58a4744` plus ce changement. Statut : exécuté en émulation.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder ; serveur : partage de fichiers de macOS sur le Mac du banc, dossier « Mac Classic » de l'utilisateur. Révision de base `58a4744` plus ce changement. Statut : exécuté en émulation.
 
 ## Objet
 
@@ -78,3 +78,4 @@ Le refus de connexion intermittent sur le Plus est apparu deux fois dans la jour
 | --- | --- |
 | 18 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Refus de connexion intermittent expliqué par SM-10. |
+| 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |

@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/ch-04-server-discovery.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, real Finder; macOS file sharing on the bench's Mac (`john-mbpro.local`), witness Samba 4.19 with `nmbd`. Base revision `fb0c1bc` plus this change. Status: run in emulation; real subnet sweep not tried.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, real Finder; macOS file sharing on the bench's Mac (`john-mbpro.local`), witness Samba 4.19 with `nmbd`. Base revision `fb0c1bc` plus this change. Status: run in emulation; real subnet sweep not tried.
 
 ## Purpose
 
@@ -79,3 +79,4 @@ The search allocates its buffers in the heap of the application that calls the d
 | Date | Revision |
 | --- | --- |
 | 19 October 2026 | Written. |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

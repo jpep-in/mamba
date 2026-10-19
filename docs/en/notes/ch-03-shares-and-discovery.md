@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/ch-03-shares-and-discovery.md)
 
-Bench: Snow v1.5.0, Plus and SE/30, 4 MB, System 6.0.8, real Finder; witness Samba 4.19, with `nmbd` and Avahi for the discovery bench; macOS file sharing on the bench's Mac (`john-mbpro.local`). Base revision `36ac019` plus this change. Status: share list run in emulation; discovery studied on the host bench, not yet programmed in Mamba.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, real Finder; witness Samba 4.19, with `nmbd` and Avahi for the discovery bench; macOS file sharing on the bench's Mac (`john-mbpro.local`). Base revision `36ac019` plus this change. Status: share list run in emulation; discovery studied on the host bench, not yet programmed in Mamba.
 
 ## Purpose
 
@@ -100,3 +100,4 @@ The container's port 137 on `127.0.0.1:1137`, port 5353 on `127.0.0.1:15353`.
 | 19 October 2026 | Written. |
 | 19 October 2026 | Rewritten around the three needs; discovery bench: unicast mDNS on the Mac and Avahi, NBNS with `nmbd`, review of the mdns library. |
 | 19 October 2026 | Discovery and `.local` names are implemented: see [CH-04](ch-04-server-discovery.md). |
+| 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |

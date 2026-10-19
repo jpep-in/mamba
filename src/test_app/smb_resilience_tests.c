@@ -6,6 +6,7 @@
  * private stack, reconnection, then network loss ordered from the bench
  * relay (scripts/tcp-relay.py) — cut (RST) or mute.
  */
+#include <Events.h>
 #include <OSUtils.h>
 
 #include "driver_client.h"
@@ -16,15 +17,20 @@
 
 enum { kSmbVRefNum = -78, kRelayCut = 'c', kRelayMute = 'm' };
 
-/* After unmount, SystemTask gives the .Mamba driver its accRun, which
- * returns the block and the private stack to the system heap. */
+/* After unmount, the .Mamba driver's accRun returns the block and the
+ * private stack to the system heap. System 6 gives it from SystemTask;
+ * under System 7, SystemTask called in this loop gave it no time, and
+ * GetNextEvent, with an empty mask, is called too. */
 static const MambaSmbStats *wait_release(void)
 {
     const MambaSmbStats *st = mamba_smb_stats();
     long start = (long)TickCount();
 
     while (st != NULL && st->reserved != 0 && (long)TickCount() - start < 120) {
+        EventRecord event;
+
         SystemTask();
+        GetNextEvent(0, &event);
         st = mamba_smb_stats();
     }
     return st;
