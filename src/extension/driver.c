@@ -13,6 +13,7 @@
 
 #include <string.h>
 
+#include "discovery_control.h"
 #include "driver.h"
 #include "installation.h"
 #include "mac_lowmem.h"
@@ -110,6 +111,8 @@ int mamba_driver_control(char *pb)
                                       (MambaShareList *)read32(pb + 32));
     case kMambaCsCloseSession:
         return smb_volume_close_session();
+    case kMambaCsDiscover:                                  /* csParam: MambaDiscovery * */
+        return discovery_control((MambaDiscovery *)read32(pb + 28));
     case kCsMediaIcon:
     case kCsDriveIcon:
         write32(pb + 28, (int32_t)&gMediaIcon);             /* csParam */

@@ -33,9 +33,9 @@ Pour désinstaller Mamba, retirer l'extension du System Folder et redémarrer.
 
 La connexion se fait dans le Chooser. Le fichier `MambaChooser.bin` doit être placé dans le System Folder, avec l'extension, avant le redémarrage.
 
-1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « MambaChooser ».
-2. Pour un nouveau serveur, cliquer sur « New… ». Pour un serveur déjà employé, le choisir dans la liste puis cliquer sur « Connect ».
-3. Dans le dialogue, indiquer l'adresse IPv4 du serveur, suivie au besoin de `:port` (445 par défaut), l'utilisateur et le mot de passe. Pour choisir le partage dans la liste de ceux du serveur, cliquer sur « Shares… », puis choisir le partage et cliquer sur « Connect ». Si le nom du partage est connu, le taper et cliquer directement sur « Connect ».
+1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « MambaChooser ». Mamba cherche alors les serveurs du réseau, pendant environ deux secondes : la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés.
+2. Choisir un serveur dans la liste et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… ».
+3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`john-mbpro.local`), suivi au besoin de `:port` (445 par défaut). Indiquer l'utilisateur et le mot de passe. Pour choisir le partage dans la liste de ceux du serveur, cliquer sur « Shares… », puis choisir le partage et cliquer sur « Connect ». Si le nom du partage est connu, le taper et cliquer directement sur « Connect ».
 
 Pour retirer un serveur de la liste du Chooser, le choisir, cliquer sur « Connect », puis sur « Forget ».
 

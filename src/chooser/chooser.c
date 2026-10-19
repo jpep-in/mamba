@@ -15,6 +15,12 @@
  * succeeds is saved, "Forget" removes a saved server. "Shares..." asks the
  * driver for the server's shares (Control 130), which keeps the session
  * open: the share chosen is then connected without a second login.
+ *
+ * Discovery (Control 132): when the entry is chosen, the driver asks the
+ * subnet; the servers found that are not saved follow the saved ones in
+ * the list. They are kept in a handle hung on the list's refCon (Chooser
+ * 3.0 and later, Inside Macintosh V-430) until terminate, and also resolve
+ * the ".local" names typed in the dialog.
  */
 #include <Multiverse.h>                 /* List Manager, absent from the other headers */
 #include <Retro68Runtime.h>
@@ -25,7 +31,7 @@
 #include "mamba_api.h"
 
 enum {
-    kButtonMsg = 19, kFillListMsg = 13,         /* Inside Macintosh IV-217 */
+    kButtonMsg = 19, kFillListMsg = 13, kTerminateMsg = 17, /* Inside Macintosh IV-217 */
     kLeftButton = 1, kRightButton = 2,
     kDeviceID = 0x4D62,
     kVersion = 2,
@@ -87,6 +93,7 @@ typedef struct Servers {
 /* State of the dialog, reached by the filter through the window refCon. */
 typedef struct DialogState {
     unsigned char password[64];                 /* Pascal string, wiped after use */
+    Handle found;                               /* servers found, for ".local" names */
 } DialogState;
 
 static void copy_pstring(unsigned char *dst, const unsigned char *src, int max)
@@ -135,6 +142,194 @@ static void set_row(ListHandle list, int row, const ServerEntry *e)
     LSetCell((Ptr)text, (short)n, cell, list);
 }
 
+/* Servers found by the last search, displayed after the saved ones. */
+typedef struct Found {
+    int16_t count;
+    MambaFoundServer servers[kMambaMaxFound];
+} Found;
+
+static Handle found_handle(ListHandle list)
+{
+    return (Handle)(*list)->refCon;
+}
+
+static void forget_found(ListHandle list)
+{
+    Handle h = found_handle(list);
+
+    if (h != NULL)
+        DisposeHandle(h);
+    (*list)->refCon = 0;
+}
+
+/* Dotted address of a server string ("a.b.c.d" or "a.b.c.d:port"), 0 if it
+ * is a name. */
+static uint32_t parse_address(const unsigned char *s)
+{
+    uint32_t part = 0, address = 0;
+    int i, dots = 0;
+
+    for (i = 1; i <= s[0] && s[i] != ':'; i++) {
+        if (s[i] == '.') {
+            if (++dots > 3 || part > 255)
+                return 0;
+            address = address << 8 | part;
+            part = 0;
+        } else if (s[i] >= '0' && s[i] <= '9') {
+            part = part * 10 + (uint32_t)(s[i] - '0');
+        } else {
+            return 0;
+        }
+    }
+    if (dots != 3 || part > 255)
+        return 0;
+    return address << 8 | part;
+}
+
+/* "a.b.c.d", with ":port" when it is not 445, as a Pascal string. */
+static void format_address(unsigned char *out, uint32_t address, uint16_t port)
+{
+    char text[24];
+    int n = 0, shift;
+
+    for (shift = 24; shift >= 0; shift -= 8) {
+        unsigned v = (unsigned)(address >> shift & 255);
+
+        if (v >= 100)
+            text[n++] = (char)('0' + v / 100);
+        if (v >= 10)
+            text[n++] = (char)('0' + v / 10 % 10);
+        text[n++] = (char)('0' + v % 10);
+        if (shift > 0)
+            text[n++] = '.';
+    }
+    if (port != kDefaultPort) {
+        unsigned div = 10000;
+
+        text[n++] = ':';
+        while (div > port && div > 1)
+            div /= 10;
+        for (; div > 0; div /= 10)
+            text[n++] = (char)('0' + port / div % 10);
+    }
+    out[0] = (unsigned char)n;
+    memcpy(out + 1, text, (size_t)n);
+}
+
+/* Bench only: explicit targets in the "Mamba Discovery" file of the System
+ * Folder, one per line, "a.b.c.d port mdns|nbns"; under Snow the subnet is
+ * the NAT's and holds no server. Returns the count, 0 without the file. */
+static int bench_targets(MambaDiscovery *d)
+{
+    char text[256];
+    SysEnvRec env;
+    short ref;
+    long n = sizeof(text) - 1;
+    char *p;
+    int count = 0;
+
+    if (SysEnvirons(1, &env) != noErr || FSOpen("\pMamba Discovery", env.sysVRefNum, &ref) != noErr)
+        return 0;
+    FSRead(ref, &n, text);
+    FSClose(ref);
+    text[n] = 0;
+    for (p = text; *p && count < kMambaMaxTargets;) {
+        unsigned long v[5] = { 0 };
+        int k = 0;
+
+        while (*p && k < 5 && *p != '\r' && *p != '\n' && *p != 'm' && *p != 'n') {
+            if (*p >= '0' && *p <= '9')
+                v[k] = v[k] * 10 + (unsigned long)(*p - '0');
+            else if (p[1] >= '0' && p[1] <= '9')
+                k++;
+            p++;
+        }
+        if (k >= 4 && (*p == 'm' || *p == 'n')) {
+            d->targets[count].address = (uint32_t)(v[0] << 24 | v[1] << 16 | v[2] << 8 | v[3]);
+            d->targets[count].port = (uint16_t)v[4];
+            d->targets[count].is_mdns = (uint8_t)(*p == 'm');
+            count++;
+        }
+        while (*p && *p != '\r' && *p != '\n')
+            p++;
+        while (*p == '\r' || *p == '\n')
+            p++;
+    }
+    return count;
+}
+
+/* Whether a saved server string ("name.local" or "name.local:port") names
+ * this host, without regard to case. */
+static int same_host(const unsigned char *server, const char *host)
+{
+    int i;
+
+    for (i = 0; host[i]; i++) {
+        char a = host[i], b;
+
+        if (i >= server[0])
+            return 0;
+        b = (char)server[i + 1];
+        if (a >= 'A' && a <= 'Z')
+            a = (char)(a - 'A' + 'a');
+        if (b >= 'A' && b <= 'Z')
+            b = (char)(b - 'A' + 'a');
+        if (a != b)
+            return 0;
+    }
+    return i > 0 && (i == server[0] || server[i + 1] == ':');
+}
+
+/* Asks the driver for the servers of the network; keeps those that are
+ * not saved, adds their rows. */
+static void discover(ListHandle list, int saved_count, Handle saved)
+{
+    MambaDiscovery *d;
+    CntrlParam cp;
+    Found *found;
+    Handle h;
+    short ref;
+    int i, j;
+
+    forget_found(list);
+    if (OpenDriver("\p.Mamba", &ref) != noErr)
+        return;
+    if ((d = (MambaDiscovery *)NewPtrClear(sizeof(MambaDiscovery))) == NULL)
+        return;
+    d->target_count = (int16_t)bench_targets(d);
+    memset(&cp, 0, sizeof(cp));
+    cp.ioCRefNum = ref;
+    cp.csCode = kMambaCsDiscover;
+    memcpy(&cp.csParam[0], &d, sizeof(d));
+    SetCursor(*GetCursor(watchCursor));
+    PBControlSync((ParmBlkPtr)&cp);
+    InitCursor();
+    if ((h = NewHandleClear(sizeof(Found))) != NULL) {
+        HLock(h);
+        found = (Found *)*h;
+        for (i = 0; i < d->count; i++) {
+            const MambaFoundServer *s = &d->servers[i];
+            int known = 0;
+            Cell cell;
+
+            for (j = 0; j < saved_count && !known; j++) {
+                const unsigned char *server = ((Servers *)*saved)->entries[j].server;
+
+                known = parse_address(server) == s->address || same_host(server, s->host);
+            }
+            if (known)
+                continue;
+            found->servers[found->count++] = *s;
+            cell.h = 0;
+            cell.v = LAddRow(1, 0x7FFF, list);
+            LSetCell((Ptr)s->mac_name + 1, s->mac_name[0], cell, list);
+        }
+        HUnlock(h);
+        (*list)->refCon = (long)h;
+    }
+    DisposePtr((Ptr)d);
+}
+
 static void fill_list(ListHandle list)
 {
     Handle h = servers_resource();
@@ -144,6 +339,46 @@ static void fill_list(ListHandle list)
         LAddRow(1, 0x7FFF, list);
         set_row(list, i, &((Servers *)*h)->entries[i]);
     }
+    if (h != NULL) {
+        HLock(h);
+        discover(list, count, h);
+        HUnlock(h);
+    }
+}
+
+/* Address of a ".local" name among the servers found, 0 if unknown. */
+static uint32_t resolve_name(Handle found, const unsigned char *name)
+{
+    char text[64];
+    int i, n = name[0];
+
+    if (found == NULL)
+        return 0;
+    for (i = 1; i <= name[0]; i++)
+        if (name[i] == ':')
+            n = i - 1;
+    if (n >= (int)sizeof(text))
+        return 0;
+    memcpy(text, name + 1, (size_t)n);
+    text[n] = 0;
+    for (i = 0; i < ((Found *)*found)->count; i++) {
+        const char *host = ((Found *)*found)->servers[i].host;
+        int k;
+
+        for (k = 0; host[k] && text[k]; k++) {
+            char a = host[k], b = text[k];
+
+            if (a >= 'A' && a <= 'Z')
+                a = (char)(a - 'A' + 'a');
+            if (b >= 'A' && b <= 'Z')
+                b = (char)(b - 'A' + 'a');
+            if (a != b)
+                break;
+        }
+        if (host[k] == 0 && text[k] == 0)
+            return ((Found *)*found)->servers[i].address;
+    }
+    return 0;
 }
 
 /* Saves the entry at index, or appends it when index is -1; returns its
@@ -273,9 +508,26 @@ static long net_error(short ref)
 static void make_request(MambaConnect *request, const ServerEntry *e, DialogState *state)
 {
     static const char kPort[] = ":445";
+    ServerEntry resolved;
+    const unsigned char *colon;
+    uint32_t address;
     size_t n;
 
     memset(request, 0, sizeof(*request));
+    /* A ".local" name: replaced by the address found, the port kept. */
+    if (parse_address(e->server) == 0 && (address = resolve_name(state->found, e->server)) != 0) {
+        resolved = *e;
+        format_address(resolved.server, address, kDefaultPort);
+        colon = memchr(e->server + 1, ':', e->server[0]);
+        if (colon != NULL) {
+            n = (size_t)(e->server + 1 + e->server[0] - colon);
+            if (resolved.server[0] + n < sizeof(resolved.server)) {
+                memcpy(resolved.server + 1 + resolved.server[0], colon, n);
+                resolved.server[0] = (unsigned char)(resolved.server[0] + n);
+            }
+        }
+        e = &resolved;
+    }
     to_c(request->server, e->server, sizeof(request->server) - (sizeof(kPort) - 1));
     if (memchr(e->server + 1, ':', e->server[0]) == NULL) {
         n = strlen(request->server);
@@ -485,7 +737,7 @@ static int browse_and_connect(ServerEntry *e, DialogState *state)
 }
 
 /* Connection dialog on entry e (saved at index, or new when -1). */
-static int run_dialog(ServerEntry *e, int index)
+static int run_dialog(ServerEntry *e, int index, Handle found)
 {
     DialogState state;
     MambaConnect request;
@@ -494,6 +746,7 @@ static int run_dialog(ServerEntry *e, int index)
     int outcome = kDialogCancelled;
 
     memset(&state, 0, sizeof(state));
+    state.found = found;
     if ((d = GetNewDialog(kDialogID, NULL, (WindowPtr)-1)) == NULL)
         return kDialogCancelled;
     SetWRefCon(d, (long)&state);
@@ -502,7 +755,8 @@ static int run_dialog(ServerEntry *e, int index)
     set_item_text(d, kUserItem, e->user);
     if (index < 0)
         HideDialogItem(d, kForgetItem);
-    SelectDialogItemText(d, e->server[0] == 0 ? kServerItem : kPasswordItem, 0, 32767);
+    SelectDialogItemText(d, e->server[0] == 0 ? kServerItem
+                            : e->user[0] == 0 ? kUserItem : kPasswordItem, 0, 32767);
     for (;;) {
         ModalDialog(connection_filter, &item);
         if (item == kCancelItem)
@@ -552,25 +806,48 @@ static void forget_server(ListHandle list, int index)
     LDelRow(1, (short)index, list);
 }
 
+/* Removes a server found from the list, once it has been saved. */
+static void drop_found(ListHandle list, int saved_count, int found_index)
+{
+    Handle h = found_handle(list);
+    Found *found;
+
+    if (h == NULL || found_index < 0 || found_index >= ((Found *)*h)->count)
+        return;
+    found = (Found *)*h;
+    memmove(&found->servers[found_index], &found->servers[found_index + 1],
+            (size_t)(found->count - found_index - 1) * sizeof(MambaFoundServer));
+    found->count--;
+    LDelRow(1, (short)(saved_count + found_index), list);
+}
+
 static void button(ListHandle list, long p2)
 {
     ServerEntry entry;
-    Handle h;
+    Handle h, owner;
     Cell cell;
-    int index = -1, saved, outcome;
+    int index = -1, found_index = -1, saved, saved_count, outcome;
 
     memset(&entry, 0, sizeof(entry));
+    h = servers_resource();
+    saved_count = server_count(h);
+    if ((owner = GetResource('STR ', kOwnerNameID)) != NULL)
+        copy_pstring(entry.user, (unsigned char *)*owner, sizeof(entry.user));  /* Chooser user name */
     cell.h = cell.v = 0;
     if ((p2 & 0xFF) == kLeftButton && LGetSelect(true, &cell, list)) {
-        h = servers_resource();
-        if (cell.v < server_count(h)) {
+        if (cell.v < saved_count) {
             index = cell.v;
             entry = ((Servers *)*h)->entries[index];
+        } else if (found_handle(list) != NULL &&
+                   cell.v - saved_count < ((Found *)*found_handle(list))->count) {
+            const MambaFoundServer *s =
+                &((Found *)*found_handle(list))->servers[cell.v - saved_count];
+
+            found_index = cell.v - saved_count;
+            format_address(entry.server, s->address, s->port);
         }
-    } else if ((h = GetResource('STR ', kOwnerNameID)) != NULL) {
-        copy_pstring(entry.user, (unsigned char *)*h, sizeof(entry.user));  /* Chooser user name */
     }
-    outcome = run_dialog(&entry, index);
+    outcome = run_dialog(&entry, index, found_handle(list));
     if (outcome == kDialogForget) {
         forget_server(list, index);
         return;
@@ -578,8 +855,10 @@ static void button(ListHandle list, long p2)
     if (outcome != kDialogConnected)
         return;
     saved = save_server(index, &entry);
-    if (saved >= 0 && index < 0)
-        LAddRow(1, 0x7FFF, list);
+    if (saved >= 0 && index < 0) {
+        drop_found(list, saved_count, found_index);
+        LAddRow(1, (short)saved, list);                     /* after the saved rows */
+    }
     if (saved >= 0)
         set_row(list, saved, &entry);
 }
@@ -595,5 +874,7 @@ pascal OSErr mamba_chooser(short message, short caller, StringPtr object, String
         fill_list((ListHandle)p1);
     else if (message == kButtonMsg)
         button((ListHandle)p1, p2);
+    else if (message == kTerminateMsg)
+        forget_found((ListHandle)p1);
     return noErr;
 }

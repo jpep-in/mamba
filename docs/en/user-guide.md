@@ -33,9 +33,9 @@ To uninstall Mamba, remove the extension from the System Folder and restart.
 
 The connection is made in the Chooser. The `MambaChooser.bin` file must be placed in the System Folder, with the extension, before restarting.
 
-1. Open the Chooser from the Apple menu and choose the "MambaChooser" icon.
-2. For a new server, click "New…". For a server already used, choose it in the list then click "Connect".
-3. In the dialog, give the server's IPv4 address, followed by `:port` if needed (445 by default), the user and the password. To choose the share from the server's list, click "Shares…", then choose the share and click "Connect". If the share name is known, type it and click "Connect" directly.
+1. Open the Chooser from the Apple menu and choose the "MambaChooser" icon. Mamba then looks for the network's servers, for about two seconds: the list shows the servers already used, then those it found.
+2. Choose a server in the list and click "Connect". For a server missing from the list, click "New…".
+3. In the dialog, the address of a server found is already filled in. Otherwise, give its IPv4 address or its `.local` name (`john-mbpro.local`), followed by `:port` if needed (445 by default). Give the user and the password. To choose the share from the server's list, click "Shares…", then choose the share and click "Connect". If the share name is known, type it and click "Connect" directly.
 
 To remove a server from the Chooser's list, choose it, click "Connect", then "Forget".
 

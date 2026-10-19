@@ -22,6 +22,8 @@ L'entrée « Mamba » est construite dans [chooser.c](../../../src/chooser/choos
 
 **Dialogue.** « Connect » ouvre le dialogue de connexion sur le serveur choisi, « New… » sur un serveur vide. Un filtre de `ModalDialog` garde le mot de passe hors du champ de saisie, qui n'affiche que des puces. L'état du dialogue est atteint par le `refCon` de sa fenêtre, le package n'ayant pas de globales. « Forget », présent pour un serveur enregistré, le retire de `'MbSv'` et de la liste.
 
+**Découverte des serveurs.** Au message `fillList`, le package demande au driver une recherche (`Control` 132) : une question mDNS et une question NetBIOS en UDP unicast à chaque adresse du sous-réseau, en deux tours. Les serveurs trouvés qui ne sont pas enregistrés suivent les serveurs enregistrés dans la liste. Ils sont gardés dans un handle accroché au `refCon` de la liste, libéré au message `terminate`, et servent aussi à remplacer un nom `.local` tapé dans le dialogue par son adresse ([CH-04](../notes/ch-04-server-discovery.md)).
+
 **Liste des partages.** « Shares… » demande au driver la liste des partages du serveur (`Control` 130), qui ouvre pour cela une session sur `IPC$` et la garde ouverte. Un second dialogue présente les partages ; le partage choisi est connecté dans la même session, sans second login, par le `Control` 129. Sans choix, le `Control` 131 ferme la session ([CH-03](../notes/ch-03-shares-and-discovery.md)).
 
 **Connexion.** Le package ouvre le driver `.Mamba` et lui passe la demande par son `Control` 129, qui connecte et monte le volume ([Driver `.Mamba`](driver.md)). Il efface ensuite sa copie du mot de passe. En cas d'échec, une alerte affiche le message, le code rendu et, s'il y en a une, la dernière erreur de MacTCP, que le driver publie dans ses statistiques ([CH-02](../notes/ch-02-chooser-connection.md)).
@@ -53,11 +55,12 @@ sequenceDiagram
 
 - Essayée en émulation : connexion sur Plus et SE/30 sous 6.0.8 ; sous 7.0.1, dialogue et alerte seulement, faute de MacTCP dans l'image. Pas encore sous 6.0.7 ni sur matériel.
 - La connexion est synchrone : le Chooser reste bloqué pendant environ 30 secondes sur un Plus.
-- Un serveur se désigne encore par son adresse IPv4. La découverte des serveurs et les noms `.local` passeront par des questions unicast mDNS et NBNS, vérifiées sur le banc mais pas encore programmées ([CH-03](../notes/ch-03-shares-and-discovery.md)).
+- La recherche des serveurs bloque le Chooser pendant environ deux secondes ; sa durée sur le sous-réseau réel d'un Plus n'est pas mesurée ([CH-04](../notes/ch-04-server-discovery.md)).
 - Un nom de partage tapé dans le dialogue est transmis tel quel ; un nom non ASCII doit être choisi dans la liste.
 
 ## Notes
 
 - [CH-01 · Entrée du Chooser : contrat et expérience minimale](../notes/ch-01-chooser-device-package.md)
 - [CH-02 · Connexion depuis le Chooser](../notes/ch-02-chooser-connection.md)
-- [CH-03 · Liste des partages, serveurs oubliés, noms et découverte](../notes/ch-03-shares-and-discovery.md)
+- [CH-03 · Partages d'un serveur et découverte des serveurs](../notes/ch-03-shares-and-discovery.md)
+- [CH-04 · Découverte des serveurs](../notes/ch-04-server-discovery.md)

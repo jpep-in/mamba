@@ -49,6 +49,9 @@ if [ "${MAMBA_NO_SAMBA:-0}" != 1 ]; then
     # Relay limited to the test run: it makes Samba reachable from the local network.
     python3 -I "${REPO_ROOT}/scripts/tcp-relay.py" "$HOST" "$RELAY" 127.0.0.1 1445 > "$RUN/relay.log" 2>&1 &
     pids+=($!)
+    # nmbd of the witness Samba, for MambaTest's discovery test (port 1137).
+    python3 -I "${REPO_ROOT}/scripts/udp-relay.py" "$HOST" 1137 127.0.0.1 1137 > "$RUN/udp-relay.log" 2>&1 &
+    pids+=($!)
     smb=" $RELAY"
 elif [ -n "${MAMBA_SMB_PORT:-}" ]; then
     smb=" $MAMBA_SMB_PORT"

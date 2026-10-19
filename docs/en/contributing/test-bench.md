@@ -98,6 +98,7 @@ scripts/network-bench.sh
 | `MAMBA_SHARE` | Share mounted in connect mode, left in the "Mamba Share" file of the System Folder; `temoin` by default |
 | `MAMBA_DATETIME` | Clock of the emulated Macintosh, fixed by default |
 | `MAMBA_CHOOSER` | `1`: real Finder, extension and Chooser entry, without MambaTest; the connection is typed in the Chooser by the bench's clicks and keys ([CH-02](../notes/ch-02-chooser-connection.md)) |
+| `MAMBA_DISCOVERY` | Targets of the Chooser's discovery, `address port mdns|nbns` separated by commas, written to the "Mamba Discovery" file; under Snow, the Macintosh's subnet is the NAT's ([CH-04](../notes/ch-04-server-discovery.md)) |
 
 > The relay makes the witness Samba reachable from the local network. It is active only during the run; do not leave it running.
 

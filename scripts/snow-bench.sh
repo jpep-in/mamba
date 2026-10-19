@@ -10,7 +10,7 @@
 # MAMBA_SECONDS seconds (60 by default).
 # Variables: MAMBA_ROM, MAMBA_SYSTEM (original partitioned SCSI image, see
 # scripts/partition-image.py), MAMBA_APPLICATIONS, MAMBA_EXTENSIONS, MAMBA_REMOVE,
-# MAMBA_HOST, MAMBA_ACCOUNT, MAMBA_SHARE, MAMBA_CONNECT, MAMBA_LOOP, MAMBA_DATETIME (clock of the
+# MAMBA_HOST, MAMBA_ACCOUNT, MAMBA_SHARE, MAMBA_DISCOVERY, MAMBA_CONNECT, MAMBA_LOOP, MAMBA_DATETIME (clock of the
 # emulated Macintosh, fixed by default), RETRO68_ROOT. SE/30: MAMBA_ROM on
 # the 97221136 ROM and the --model SE30 option.
 set -euo pipefail
@@ -87,6 +87,13 @@ fi
 if [ -n "${MAMBA_SHARE:-}" ]; then
     printf '%s\n' "$MAMBA_SHARE" > "${SNOW}/bench/mamba-share.txt"
     hfs hcopy -t "${SNOW}/bench/mamba-share.txt" ":System Folder:Mamba Share" && echo "share: $MAMBA_SHARE"
+fi
+# MAMBA_DISCOVERY: explicit discovery targets for the Chooser, "a.b.c.d port
+# mdns|nbns" separated by ",", left as "Mamba Discovery" (under Snow the
+# subnet of the emulated Mac is the NAT's and holds no server).
+if [ -n "${MAMBA_DISCOVERY:-}" ]; then
+    printf '%s\n' "${MAMBA_DISCOVERY//,/$'\n'}" > "${SNOW}/bench/mamba-discovery.txt"
+    hfs hcopy -t "${SNOW}/bench/mamba-discovery.txt" ":System Folder:Mamba Discovery" && echo "discovery: $MAMBA_DISCOVERY"
 fi
 # MAMBA_CONNECT=1: "Mamba Connect" file, MambaTest in connect-only mode.
 if [ "${MAMBA_CONNECT:-0}" = 1 ]; then

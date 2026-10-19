@@ -19,6 +19,9 @@ int smb_volume_reserve_memory(long block_size, long stack_size);
 /* At startup: keeps room in the system heap for MacTCP's first opening. */
 void smb_volume_reserve_mactcp(void);
 
+/* Opens MacTCP with the room kept for it; application context. */
+void smb_volume_open_mactcp(void);
+
 /* accRun of the .Mamba driver (SystemTask, application context): gives the
  * block and the private stack back to the system heap after a disconnect.
  * Returns 1 while more time is needed. */

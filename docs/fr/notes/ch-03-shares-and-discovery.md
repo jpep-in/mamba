@@ -99,3 +99,4 @@ Port 137 du conteneur sur `127.0.0.1:1137`, port 5353 sur `127.0.0.1:15353`.
 | --- | --- |
 | 19 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Réécriture autour des trois besoins ; banc de découverte : mDNS unicast sur le Mac et Avahi, NBNS avec `nmbd`, examen de la bibliothèque mdns. |
+| 19 octobre 2026 | La découverte et les noms `.local` sont réalisés : voir [CH-04](ch-04-server-discovery.md). |

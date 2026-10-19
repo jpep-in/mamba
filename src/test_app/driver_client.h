@@ -36,6 +36,9 @@ OSErr mamba_list_shares(uint32_t host, uint16_t port, MambaShareList *list);
 int mamba_last_same_session(void);
 OSErr mamba_close_session(void);
 
+/* Control kMambaCsDiscover. */
+OSErr mamba_discover(MambaDiscovery *request);
+
 /* Calls logged, kept or overwritten (circular log). */
 short trace_logged_calls(const MambaTraceLog *log);
 /* Answer of the last call logged, always kept. */

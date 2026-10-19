@@ -29,6 +29,7 @@ The driver is written in [driver.c](../../../src/extension/driver.c). Its code i
 | `Control` | 129 | Connection to a share, then mounting of the SMB volume |
 | `Control` | 130 | Session on `IPC$` and list of the shares, session kept for the next `Control` 129 ([CH-03](../notes/ch-03-shares-and-discovery.md)) |
 | `Control` | 131 | Closing of the session opened by `Control` 130 |
+| `Control` | 132 | Search for the SMB servers of the subnet ([CH-04](../notes/ch-04-server-discovery.md)) |
 | `Status` | 128 | Address of the trace log |
 | `Status` | 129 | Address of the SMB client statistics |
 | `Prime` | — | `readErr`: the driver reads no block |

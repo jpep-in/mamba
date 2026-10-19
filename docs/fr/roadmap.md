@@ -25,7 +25,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 | M4 | Portage minimal de libsmb2 | en cours : session complète faite ; signature, 3.x et mesures ouvertes |
 | M5 | Volume SMB en lecture seule | en cours : volume monté, documents de plusieurs types et application ouverts depuis le Finder sur Plus et SE/30, trois configurations Samba et partage macOS ; `HSetVol` servi ([FS-08](notes/fs-08-hsetvol-default-directory.md)) ; NAS et matériel ouverts |
 | M6 | Écriture et métadonnées | non commencé côté SMB ; contrat d'écriture exercé sur le volume en mémoire |
-| M7 | Chooser et découverte | connexion par le Chooser faite en émulation sur Plus et SE/30 ; découverte ensuite |
+| M7 | Chooser et découverte | **fait en émulation** : connexion par le Chooser, partages, découverte des serveurs et noms `.local` sur Plus et SE/30 ; balayage réel et matériel ouverts |
 | M8 | Performances, compatibilité et installation | non commencé ; premières mesures mémoire faites |
 
 ## Prochaines étapes
@@ -33,8 +33,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 Par ordre de priorité, au 19 octobre 2026 :
 
 1. **Matériel** : établir le transfert vers un Plus et une SE/30 réels, puis valider M1, M3, M5 et la connexion par le Chooser ([CH-02](notes/ch-02-chooser-connection.md)), qui remplace MambaTest pour ces essais.
-2. **Découverte des serveurs** : couche UDP sur MacTCP, questions unicast mDNS (port 5353) et NBNS (port 137) à chaque adresse du sous-réseau, serveurs trouvés affichés dans le Chooser, noms `.local` résolus par les mêmes réponses ([CH-03](notes/ch-03-shares-and-discovery.md)).
-3. **Chooser** : essai sous 7.0.1 avec MacTCP et sous 6.0.7.
+2. **Chooser** : durée du balayage sur un vrai sous-réseau ; essai sous 7.0.1 avec MacTCP et sous 6.0.7 ([CH-04](notes/ch-04-server-discovery.md)).
 3. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi.
 4. **NAS** : en essayer un si l'un est disponible, pour clore M5.
 
@@ -149,8 +148,8 @@ Par ordre de priorité, au 19 octobre 2026 :
 - [x] Conventions d'un module Chooser compatible System 6, sans y déplacer le client : entrée `RDEV` minimale sous 6.0.8 et 7.0.1, en émulation (19 octobre 2026, [CH-01](notes/ch-01-chooser-device-package.md)).
 - [x] Saisie du serveur, du partage et du compte ; montage et démontage avec erreurs compréhensibles, sans secret dans les journaux (19 octobre 2026, en émulation sur Plus et SE/30, [CH-02](notes/ch-02-chooser-connection.md)).
 - [x] Découverte des partages d'un serveur, connectés dans la même session (19 octobre 2026, en émulation sur Plus et SE/30, [CH-03](notes/ch-03-shares-and-discovery.md)).
-- [ ] Découverte des serveurs sans multicast : questions unicast mDNS `_smb._tcp` (Mac, Linux avec Avahi, NAS) et NBNS (Windows, Samba avec `nmbd`), vérifiées sur le banc de l'hôte ([CH-03](notes/ch-03-shares-and-discovery.md), [SM-07](notes/sm-07-nbns-discovery-proposal.md)).
-- [ ] Noms `.local` par les réponses mDNS ; noms DNS par le resolver de MacTCP.
+- [x] Découverte des serveurs sans multicast : questions unicast mDNS `_smb._tcp` et NetBIOS, deux tours ; Mac trouvé par mDNS, Samba par NetBIOS (19 octobre 2026, en émulation sur Plus et SE/30, [CH-04](notes/ch-04-server-discovery.md)).
+- [x] Noms `.local` résolus par les réponses de la découverte (19 octobre 2026, [CH-04](notes/ch-04-server-discovery.md)). Les noms DNS classiques sont abandonnés au profit de la découverte.
 - [ ] Validé sur matériel.
 
 **Acceptation :** montage depuis le Chooser sans outil de développement ; la découverte reste facultative tant que la saisie manuelle est fiable.

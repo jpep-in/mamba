@@ -96,6 +96,21 @@ OSErr mamba_list_shares(uint32_t host, uint16_t port, MambaShareList *list)
     return err;
 }
 
+OSErr mamba_discover(MambaDiscovery *request)
+{
+    CntrlParam cp;
+    short ref;
+    OSErr err = open_mamba_driver(&ref);
+
+    if (err != noErr)
+        return err;
+    memset(&cp, 0, sizeof(cp));
+    cp.ioCRefNum = ref;
+    cp.csCode = kMambaCsDiscover;
+    memcpy(&cp.csParam[0], &request, sizeof(request));
+    return PBControlSync((ParmBlkPtr)&cp);
+}
+
 OSErr mamba_close_session(void)
 {
     CntrlParam cp;

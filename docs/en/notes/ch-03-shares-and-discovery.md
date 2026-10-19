@@ -99,3 +99,4 @@ The container's port 137 on `127.0.0.1:1137`, port 5353 on `127.0.0.1:15353`.
 | --- | --- |
 | 19 October 2026 | Written. |
 | 19 October 2026 | Rewritten around the three needs; discovery bench: unicast mDNS on the Mac and Avahi, NBNS with `nmbd`, review of the mdns library. |
+| 19 October 2026 | Discovery and `.local` names are implemented: see [CH-04](ch-04-server-discovery.md). |

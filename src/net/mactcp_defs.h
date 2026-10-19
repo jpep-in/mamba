@@ -29,6 +29,16 @@ enum {
     /* IP controls (same driver) */
     ipctlGetAddr = 15,              /* 28 ourAddress, 32 ourNetMask */
 
+    /* UDP controls (UDPPB.h of Apple's TCP sample, read and not copied;
+     * offsets checked under Snow by MambaTest's discovery test) */
+    UDPCreate = 20,                 /* 32 rcvBuff, 36 rcvBuffLen, 40 notifyProc, 44 localPort,
+                                       46 userDataPtr; stream returned at 28 */
+    UDPRead = 21,                   /* 32 timeOut (s), 34 remoteHost, 38 remotePort, 40 rcvBuff,
+                                       44 rcvBuffLen (word) returned */
+    UDPBfrReturn = 22,              /* 40 rcvBuff given back */
+    UDPWrite = 23,                  /* 34 remoteHost, 38 remotePort, 40 wdsPtr, 44 checkSum */
+    UDPRelease = 24,
+
     /* TCP controls */
     TCPCreate = 30,                 /* 32 rcvBuff, 36 rcvBuffLen, 40 notifyProc, 44 userDataPtr */
     TCPPassiveOpen = 31,

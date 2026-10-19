@@ -274,5 +274,6 @@ void test_network(void)
     if (smb_port != 0) {
         test_smb_session(host, smb_port);
         test_resident_smb(host, smb_port, kWitnessShare, 1);
+        test_discovery(host);
     }
 }

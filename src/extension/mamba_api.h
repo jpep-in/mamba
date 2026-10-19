@@ -73,6 +73,43 @@ typedef struct MambaShareList {
     MambaShareEntry shares[kMambaMaxShares];
 } MambaShareList;
 
+/* Control: look for SMB servers (docs/en/notes/ch-04): an mDNS question
+ * (_smb._tcp, port 5353) and a NetBIOS node status (port 137) to each
+ * address of the subnet, or to the targets given. csParam holds the
+ * address of a MambaDiscovery. Application context; blocks for the time
+ * of the questions and listen_ticks after. */
+#define kMambaCsDiscover 132
+
+enum { kMambaMaxTargets = 8, kMambaMaxFound = 16 };
+
+typedef struct MambaTarget {
+    uint32_t address;
+    uint16_t port;
+    uint8_t is_mdns;            /* 1: mDNS question, 0: NetBIOS node status */
+    uint8_t reserved;
+} MambaTarget;
+
+typedef struct MambaFoundServer {
+    uint32_t address;
+    uint16_t port;              /* SMB port */
+    uint8_t found_by;           /* 1 mDNS, 2 NetBIOS, 3 both */
+    uint8_t reserved;
+    unsigned char mac_name[32]; /* Pascal string, MacRoman */
+    char host[64];              /* "name.local", empty for NetBIOS */
+} MambaFoundServer;
+
+typedef struct MambaDiscovery {
+    int16_t target_count;       /* 0: the whole subnet (at most a /24) */
+    int16_t listen_ticks;       /* time left to the answers, 0: 2 seconds */
+    MambaTarget targets[kMambaMaxTargets];
+    int16_t result;             /* servers found, or a negative MacTCP error */
+    int16_t count;
+    int32_t ticks;              /* duration of the search */
+    int16_t sent, reads, datagrams, parsed, last_error; /* bench counters */
+    uint16_t local_port;
+    MambaFoundServer servers[kMambaMaxFound];
+} MambaDiscovery;
+
 /* Status: csParam receives the trace log address. */
 #define kMambaCsTraceLog 128
 

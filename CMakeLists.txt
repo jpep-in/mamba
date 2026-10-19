@@ -59,7 +59,8 @@ target_include_directories(smb2mac PRIVATE src/smb2port external/libsmb2/lib
 target_include_directories(smb2mac PUBLIC external/libsmb2/include)
 
 # Transport and memory, shared by the extension and the test application.
-set(MAMBA_NET_SOURCES src/net/tcp_stream.c src/net/socket_shim.c)
+set(MAMBA_NET_SOURCES src/net/tcp_stream.c src/net/socket_shim.c src/net/discovery.c
+    src/net/discovery_packets.c)
 set(MAMBA_MEMORY_SOURCES src/memory/block_allocator.c src/memory/malloc_redirect.c)
 set(MAMBA_INCLUDES src/extension src/net src/memory src/smb2port)
 

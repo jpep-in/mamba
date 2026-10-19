@@ -378,7 +378,7 @@ void smb_volume_reserve_mactcp(void)
 
 /* Opens MacTCP in application context, where the Memory Manager may be
  * called, giving it the room kept since startup. */
-static void open_mactcp(void)
+void smb_volume_open_mactcp(void)
 {
     if (gMacTCPReserve != NULL) {
         DisposePtr(gMacTCPReserve);
@@ -397,7 +397,7 @@ short smb_volume_connect(MambaConnect *request)
     }
     gReleaseWanted = 0;
     gLogonRefused = 0;
-    open_mactcp();
+    smb_volume_open_mactcp();
     request->result = smb_on_private_stack(connect_on_private_stack, request);
     memset(request->password, 0, sizeof(request->password));
     if (request->result == 0 && smb_volume_drive() != 0) {
@@ -426,7 +426,7 @@ short smb_volume_list_shares(MambaConnect *request, MambaShareList *list)
     }
     gReleaseWanted = 0;
     gLogonRefused = 0;
-    open_mactcp();
+    smb_volume_open_mactcp();
     args.request = request;
     args.list = list;
     request->result = smb_on_private_stack(list_on_private_stack, &args);

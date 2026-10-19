@@ -19,6 +19,7 @@ macemu|https://github.com/cebix/macemu.git|/README.md /BasiliskII/|Basilisk II (
 executor|https://github.com/autc04/executor.git||Executor (ARDI), Toolbox reimplementation, MIT license. File Manager: VCB, FCB, working directories, low-memory globals and errors, to compare with Inside Macintosh and System 6.0.7 traces.
 netatalk|https://github.com/Netatalk/netatalk.git|/COPYING /COPYRIGHT /README.md /include/ /libatalk/ /etc/|AFP server (GPL-2.0): CNID database (paths and IDs, a model for dirIDs), AppleDouble (libatalk/adouble), MacRoman/Unicode conversions. Large history: partial clone of the useful sources.
 supermario|https://github.com/elliotnunn/supermario.git||Macintosh ROM sources (SuperMario dump of 9 February 1994). NO LICENSE, Apple code: read there how the File Manager routes to ToExtFS, the request queue and CmdDone to understand the behavior, never copy a line. Later than System 6: compare with IM IV and the traces.
+mdns|https://github.com/mjansson/mdns.git||mDNS and DNS-SD in C by Mattias Jansson, public domain (Unlicense). Record decoding (mdns_string_extract, mdns_record_parse_*) adapted into src/net/discovery_packets.c, with its revision cited there; its socket code assumes BSD UDP and is not used.
 EOF
 )"
 
