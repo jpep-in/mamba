@@ -11,7 +11,7 @@ type 'INIT' {
  * relocation, and its BSS is allocated in the system heap. */
 #ifdef MAMBA_PRODUCTION
 resource 'INIT' (128, sysheap, locked) {
-	dontBreakAtEntry, $$read("Mamba.flt");
+	dontBreakAtEntry, $$read("MambaInit.flt");
 };
 #else
 resource 'INIT' (128, sysheap, locked) {

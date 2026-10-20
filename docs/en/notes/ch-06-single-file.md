@@ -49,3 +49,4 @@ The single file changes neither memory, nor loading, nor the Chooser entry. The 
 | --- | --- |
 | 20 October 2026 | Written. |
 | 20 October 2026 | Merge adopted: `Mamba.bin` is the single delivered file. Build `ce1af91` checked: 79 checks out of 79 on Plus and SE/30; "Mamba" icon in the Plus's Chooser, "temoin" mounted. |
+| 21 October 2026 | Correction: since `50738ff` the production target is named `MambaInit`, but `mamba_init.r` still read `Mamba.flt`. `Mamba.bin` therefore carried a stale INIT built at `81523f7`, without `f493401`; the check of `ce1af91` concerns that code. `mamba_init.r` now reads `MambaInit.flt`: corrected build, 79 checks out of 79 on the Plus under 6.0.8; SE/30 not rerun. |

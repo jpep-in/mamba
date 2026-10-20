@@ -49,3 +49,4 @@ Le fichier unique ne change ni la mémoire, ni le chargement, ni l'entrée du Ch
 | --- | --- |
 | 20 octobre 2026 | Rédaction. |
 | 20 octobre 2026 | Fusion adoptée : `Mamba.bin` est le fichier unique livré. Construction `ce1af91` vérifiée : 79 contrôles sur 79 sur Plus et SE/30 ; icône « Mamba » dans le Chooser du Plus, « temoin » monté. |
+| 21 octobre 2026 | Correction : depuis `50738ff`, la cible de production s'appelle `MambaInit`, mais `mamba_init.r` lisait encore `Mamba.flt`. `Mamba.bin` embarquait donc un INIT figé construit à `81523f7`, sans `f493401` ; la vérification de `ce1af91` porte sur ce code-là. `mamba_init.r` lit désormais `MambaInit.flt` : construction corrigée, 79 contrôles sur 79 sur le Plus sous 6.0.8 ; SE/30 non repassée. |
