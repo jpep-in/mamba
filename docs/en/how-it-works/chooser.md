@@ -16,7 +16,7 @@ The Chooser is the desk accessory through which a Macintosh user chooses a print
 
 ## Mamba's design
 
-The "Mamba" entry is built in [chooser.c](../../../src/chooser/chooser.c) and [mamba_chooser.r](../../../src/chooser/mamba_chooser.r): an `RDEV` file with creator `Mmbc`, with the Mamba volume icon. Its package is a Retro68 flat code resource; the header is placed in the `.rsrcheader` section, which Retro68's link script puts at the start of the resource, ahead of the entry trampoline.
+The "Mamba" entry is built in [chooser.c](../../../src/chooser/chooser.c) and [mamba_chooser.r](../../../src/chooser/mamba_chooser.r): an `RDEV` file with creator `Mmbc`, with the Mamba volume icon, which the Chooser and the Finder show through its bundle ([source](../../../assets/icon/mamba-32.txt)): the Chooser has no icon of its own for an `RDEV` file. Its package is a Retro68 flat code resource; the header is placed in the `.rsrcheader` section, which Retro68's link script puts at the start of the resource, ahead of the entry trampoline.
 
 **Saved servers.** The `'MbSv'` -4080 resource of the entry's file keeps, for each server, the address (followed by `:port` when needed), the share and the user, never the password. `fillList` places them in the list as `server/share`. A successful connection is saved through `ChangedResource` and `WriteResource`.
 

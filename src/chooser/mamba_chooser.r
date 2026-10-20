@@ -76,8 +76,9 @@ resource 'DITL' (-4079, purgeable) {
 	}
 };
 
-/* Icon shown by the Chooser: the image of the Mamba volume icon
- * (scripts/volume-icon.py), through the file's bundle. */
+/* Icon of the file, shown by the Finder and the Chooser through the
+ * bundle: the volume icon of assets/icon, 'ICN#' 128 with its mask,
+ * generated (scripts/make-icons.py). */
 data 'Mmbc' (0, purgeable) {
 	$"00"
 };
@@ -94,21 +95,4 @@ resource 'FREF' (128) {
 	'RDEV', 0, ""
 };
 
-data 'ICN#' (128) {
-		$"00000000000000000000000000000000"
-		$"00000000000000001FFFFFF82000000C"
-		$"2000000C200C06CC201209EC220100CC"
-		$"2120900C20C0600C2000000C2000000C"
-		$"23FFF98C2000000C2000000C3FFFFFFC"
-		$"1FFFFFF8000180000001800000018000"
-		$"00018000080180100FFFFFF00FFFFFF0"
-		$"08000010000000000000000000000000"
-		$"00000000000000000000000000000000"
-		$"00000000000000001FFFFFF83FFFFFFC"
-		$"3FFFFFFC3FFFFFFC3FFFFFFC3FFFFFFC"
-		$"3FFFFFFC3FFFFFFC3FFFFFFC3FFFFFFC"
-		$"3FFFFFFC3FFFFFFC3FFFFFFC3FFFFFFC"
-		$"1FFFFFF8000180000001800000018000"
-		$"00018000080180100FFFFFF00FFFFFF0"
-		$"08000010000000000000000000000000"
-};
+#include "file_icon.r"

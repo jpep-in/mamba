@@ -23,7 +23,7 @@ The driver is written in [driver.c](../../../src/extension/driver.c). Its code i
 | Call | Code | Effect |
 | --- | --- | --- |
 | `Control` | 7 (`ejectCode`) | Accepted with no effect: there is nothing to eject |
-| `Control` | 21, 22 | Mamba's own network disk icon and the string "Mamba" |
+| `Control` | 21, 22 | Mamba volume icon ([source](../../../assets/icon/mamba-32.txt)) and the string "Mamba" |
 | `Control` | 65 (`accRun`) | Releases the libsmb2 block and the private stack after a disconnection |
 | `Control` | 128 | Uninstall (see [Installation](installation.md)) |
 | `Control` | 129 | Connection to a share, then mounting of the SMB volume |

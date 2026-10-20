@@ -98,9 +98,20 @@ add_custom_target(MambaVersion
             ${CMAKE_CURRENT_BINARY_DIR}/version.txt
     BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/version.r ${CMAKE_CURRENT_BINARY_DIR}/version.txt)
 
+# Icons (assets/icon/README.md): the volume icon of the .Mamba driver and,
+# the same, the 'ICN#' of the "Mamba" file's bundle shown by the Chooser,
+# with their masks, from the pixel source of assets/icon.
+set(MAMBA_ICONS ${CMAKE_CURRENT_BINARY_DIR}/volume_icon.h ${CMAKE_CURRENT_BINARY_DIR}/file_icon.r)
+add_custom_command(
+    OUTPUT ${MAMBA_ICONS}
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/scripts/make-icons.py ${MAMBA_ICONS}
+    DEPENDS scripts/make-icons.py assets/icon/mamba-32.txt)
+add_custom_target(MambaIcons DEPENDS ${MAMBA_ICONS})
+
 function(mamba_init name)
     add_executable(${name} ${EXTENSION_SOURCES} ${MAMBA_NET_SOURCES} ${MAMBA_MEMORY_SOURCES})
-    target_include_directories(${name} PRIVATE ${MAMBA_INCLUDES})
+    target_include_directories(${name} PRIVATE ${MAMBA_INCLUDES} ${CMAKE_CURRENT_BINARY_DIR})
+    add_dependencies(${name} MambaIcons)
     target_compile_definitions(${name} PRIVATE MAMBA_BLOCK_NO_LAZY ${ARGN})
     target_link_libraries(${name} smb2mac)
     set_target_properties(${name} PROPERTIES OUTPUT_NAME ${name}.flt
@@ -133,7 +144,8 @@ add_custom_command(
     COMMAND ${REZ} -I${REZ_INCLUDE_PATH} -I${CMAKE_CURRENT_BINARY_DIR}
             ${CMAKE_CURRENT_SOURCE_DIR}/src/chooser/mamba_chooser.r
             -o MambaChooser.bin -t RDEV -c Mmbc
-    DEPENDS MambaChooser src/chooser/mamba_chooser.r ${CMAKE_CURRENT_BINARY_DIR}/version.r)
+    DEPENDS MambaChooser src/chooser/mamba_chooser.r ${CMAKE_CURRENT_BINARY_DIR}/version.r
+            ${CMAKE_CURRENT_BINARY_DIR}/file_icon.r)
 add_custom_target(MambaChooser_RDEV ALL DEPENDS MambaChooser.bin)
 add_dependencies(MambaChooser_RDEV MambaVersion)
 
@@ -147,7 +159,8 @@ add_custom_command(
             ${CMAKE_CURRENT_SOURCE_DIR}/src/chooser/mamba_chooser.r --copy MambaInit.bin
             -o Mamba.bin -t RDEV -c Mmbc
     DEPENDS MambaChooser MambaInit_INIT ${CMAKE_CURRENT_BINARY_DIR}/MambaInit.bin
-            src/chooser/mamba_chooser.r ${CMAKE_CURRENT_BINARY_DIR}/version.r)
+            src/chooser/mamba_chooser.r ${CMAKE_CURRENT_BINARY_DIR}/version.r
+            ${CMAKE_CURRENT_BINARY_DIR}/file_icon.r)
 add_custom_target(Mamba_RDEV ALL DEPENDS Mamba.bin)
 add_dependencies(Mamba_RDEV MambaVersion)
 

@@ -2,6 +2,8 @@
 
 [Français](README.fr.md)
 
+![Mamba icon](assets/icon/mamba.svg)
+
 Mamba is a native SMB2/3 client for the classic Macintosh. This System 6 extension mounts an SMB file share as a Finder volume: the share appears on the desktop next to the startup disk, and applications open its documents through ordinary File Manager calls. The Macintosh talks to the server directly, over MacTCP, with no gateway or translation server.
 
 Targets: Macintosh Plus (68000, 8 MHz) and SE/30, under **System 6.0.8**. System 7 comes later.
@@ -31,6 +33,7 @@ At startup, the `Mamba` INIT stays in the system heap and installs three things:
 | `external/libsmb2`, `patches/` | libsmb2 as a pinned submodule, and its patches |
 | `scripts/`, `tools/snow-runner/` | Test bench under the Snow emulator |
 | `tests/host/` | Pure tests on the host |
+| [assets/](assets/README.md) | Adopted volume and extension icons, pixel sources, builder and exports |
 | `docs/` | Documentation, [English](docs/en/README.md) and [French](docs/fr/README.md) |
 
 ## Building
