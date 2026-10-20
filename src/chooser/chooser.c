@@ -12,8 +12,10 @@
  * never a password). "Connect" opens the connection dialog on the selected
  * server, "New..." on an empty one: server, user and password. Its "Connect"
  * asks the .Mamba driver for the server's shares (Control 130), which keeps
- * the session open; the share chosen, or the only one, is then connected and
- * mounted in that session (Control 129). After a failure the dialog opens
+ * the session open; the share chosen is then connected and mounted in that
+ * session (Control 129). A check box of the share dialog turns the signature
+ * check of the server's replies off for that mount only (faster reading on
+ * a server that requires signing; trusted network only). After a failure the dialog opens
  * again with the server and the user, the password empty. A connection that
  * succeeds is saved with its share, "Forget" removes a saved server.
  *
@@ -57,7 +59,7 @@ enum {
 };
 
 /* Items of the share dialog (DITL -4078). */
-enum { kChooseItem = 1, kListItem = 3 };
+enum { kChooseItem = 1, kListItem = 3, kSkipChecksItem = 5 };
 
 /* Outcome of the connection dialog. */
 enum { kDialogCancelled, kDialogConnected, kDialogForget, kDialogRetry };
@@ -657,8 +659,9 @@ static pascal Boolean shares_filter(DialogPtr d, EventRecord *event, INTEGER *it
 }
 
 /* Lets the user choose one of the shares, the one named like the saved
- * share selected first; returns its index, or -1. */
-static int choose_share(const MambaShareList *shares, const unsigned char *saved)
+ * share selected first; returns its index, or -1. *skip receives the state
+ * of the check box, unchecked at each opening. */
+static int choose_share(const MambaShareList *shares, const unsigned char *saved, int *skip)
 {
     SharesState state;
     DialogPtr d;
@@ -700,10 +703,17 @@ static int choose_share(const MambaShareList *shares, const unsigned char *saved
         LSetSelect(true, cell, state.list);
     SetWRefCon(d, (long)&state);
     SetDialogItem(d, kListItem, userItem, (Handle)draw_share_list, &r);
+    *skip = 0;
     for (;;) {
         ModalDialog(shares_filter, &item);
         if (item == kCancelItem)
             break;
+        if (item == kSkipChecksItem) {
+            GetDialogItem(d, kSkipChecksItem, &type, &h, &r);
+            *skip = !*skip;
+            SetControlValue((ControlHandle)h, (short)*skip);
+            continue;
+        }
         if (item != kChooseItem)
             continue;
         cell.h = cell.v = 0;
@@ -720,13 +730,14 @@ static int choose_share(const MambaShareList *shares, const unsigned char *saved
 }
 
 /* Lists the server's shares in a session kept open, then connects the share
- * chosen, or the only one, in that session. Returns 1 when the volume is
- * mounted, e->share then holding the share. */
+ * chosen in that session. Returns 1 when the volume is mounted, e->share
+ * then holding the share. The list is shown even for a single share: it
+ * carries the choice of unchecked replies. */
 static int browse_and_connect(ServerEntry *e, DialogState *state)
 {
     MambaConnect request;
     MambaShareList *shares;
-    int chosen, ok = 0;
+    int chosen, skip = 0, ok = 0;
 
     if ((shares = (MambaShareList *)NewPtrClear(sizeof(MambaShareList))) == NULL) {
         memset(state->password, 0, sizeof(state->password));
@@ -741,7 +752,7 @@ static int browse_and_connect(ServerEntry *e, DialogState *state)
     if (shares->count == 0) {
         close_session();
         show_error("\pThe server offers no share to this user. Shares", shares->total, 0);
-    } else if ((chosen = shares->count == 1 ? 0 : choose_share(shares, e->share)) < 0) {
+    } else if ((chosen = choose_share(shares, e->share, &skip)) < 0) {
         close_session();
     } else {
         unsigned char name[32];
@@ -750,6 +761,7 @@ static int browse_and_connect(ServerEntry *e, DialogState *state)
         memcpy(name + 1, shares->shares[chosen].name, name[0]);
         copy_pstring(e->share, name, sizeof(e->share));
         to_c(request.share, e->share, sizeof(request.share));
+        request.skip_reply_checks = skip ? kMambaSkipReplyChecks : 0;
         ok = call_driver(kMambaCsConnect, &request, NULL);
         if (!ok)
             close_session();

@@ -67,6 +67,8 @@ A transport error, or a request without a reply within its delay, declares the c
 
 **SHA-256 in assembly.** With a server that requires signing, such as macOS file sharing, libsmb2 checks the HMAC-SHA256 of every reply, READ data included. In C, that computation capped reading on the SE/30 at the throughput measured on hardware. The compression of one block is written in 68000 assembly and the input goes by whole blocks; the check is kept ([SM-11](../notes/sm-11-read-throughput.md)).
 
+**Reply check, can be turned off per mount.** By default, every signed reply is checked. The Chooser lets the user stop checking the replies of one mount, at their explicit request, to read faster on a trusted network; the choice is never saved and ends with the session ([SM-13](../notes/sm-13-unchecked-replies.md)).
+
 **READs sent together.** On the real SE/30, Mamba read about four times slower than Fetch: each READ waited for the end of the previous one and paid its own latency. A long read, like the Finder's during a copy, now leaves as several READs sent together. The gain on hardware remains to be measured ([SM-11](../notes/sm-11-read-throughput.md)).
 
 **Shortened rather than hidden names.** Hiding a file whose name does not fit HFS made it unreachable from the Macintosh. The `#` suffix followed by the identifier takes Netatalk's format for its AFP 2 clients; since Mamba's identifiers are stable and unique, the shortened name stays the same from one listing to the next and is never confused with another ([SM-08](../notes/sm-08-mac-names.md)). To be reconsidered with writing: a name typed on the Macintosh will have to be translated the other way.
@@ -98,5 +100,6 @@ A transport error, or a request without a reply within its delay, declares the c
 - [SM-10 · Intermittent connection refusal on the Plus](../notes/sm-10-intermittent-connection-refusal.md)
 - [SM-11 · Read throughput](../notes/sm-11-read-throughput.md)
 - [SM-12 · Folders refused by the server](../notes/sm-12-denied-folders.md)
+- [SM-13 · Unchecked replies, at the user's choice](../notes/sm-13-unchecked-replies.md)
 - [NT-02 · libsmb2 on MacTCP: first SMB session](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)

@@ -1,0 +1,31 @@
+Optional skip of the reply signature check, for one mounted share at the
+user's request (Mamba Chooser): with signing in effect, checking the
+HMAC-SHA256 of every reply bounds the reading throughput of a classic
+Macintosh (docs/en/notes/sm-13-unchecked-replies.md). Requests stay
+signed; the session setup reply is always checked. Off by default.
+
+--- a/lib/socket.c	2026-10-20 10:47:32
++++ b/lib/socket.c	2026-10-20 10:47:32
+@@ -125,6 +125,13 @@
+         int     l_linger;   /* How long to linger for   */
+ };
+ #endif
++
++/* Mamba: when set, the signatures of replies are no longer checked, for
++ * the share mounted at the user's request (Chooser). Requests stay signed
++ * and the session setup reply, which authenticates the server, is always
++ * checked. Zero by default. */
++int mamba_skip_reply_signatures = 0;
++
+ static int
+ smb2_connect_async_next_addr(struct smb2_context *smb2, const struct addrinfo *base);
+ 
+@@ -1010,7 +1017,7 @@
+          * bypass signing entirely. MS-SMB2 3.2.5.1.3 requires us to drop
+          * such a message instead.
+          */
+-        if (smb2->sign &&
++        if (smb2->sign && !mamba_skip_reply_signatures &&
+             (smb2->hdr.command != SMB2_NEGOTIATE) &&
+             (smb2->hdr.command != SMB2_SESSION_SETUP) &&
+             !smb2->enc) {

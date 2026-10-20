@@ -92,3 +92,4 @@ Pour comparaison, la documentation de BlueSCSI donne environ 60 Ko/s avec Fetch 
 | 20 octobre 2026 | Essai sur matériel après les correctifs : recherche par broadcast, copie de 38 Mo. |
 | 20 octobre 2026 | Durée de la copie ; essai de Fetch en FTP actif, connexions entrantes refusées. |
 | 20 octobre 2026 | Fetch 3 en mode passif : 88 Ko/s, plafond du matériel. |
+| 20 octobre 2026 | Le montage direct d'un partage unique est abandonné : la liste porte le choix de [SM-13](sm-13-unchecked-replies.md). |

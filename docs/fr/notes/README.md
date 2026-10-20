@@ -98,6 +98,7 @@ Page : [Volume SMB](../how-it-works/smb-volume.md)
 | SM-10 | [Refus de connexion intermittent sur le Plus](sm-10-intermittent-connection-refusal.md) | NAT de Snow, port local réutilisé par MacTCP, NTLMv2 vérifié sur l'hôte |
 | SM-11 | [Débit de lecture](sm-11-read-throughput.md) | Écart avec Fetch sur matériel, capture des READ, lecture anticipée de 32 Ko et READ envoyés ensemble |
 | SM-12 | [Dossiers refusés par le serveur](sm-12-denied-folders.md) | Dossiers que le compte ne peut pas lister, alerte d'accès du Finder, ACL du partage de macOS |
+| SM-13 | [Réponses non vérifiées, au choix de l'utilisateur](sm-13-unchecked-replies.md) | Case du Chooser, patch 0005, ce que la vérification protège |
 
 ## MF · Fichiers Macintosh
 

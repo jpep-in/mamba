@@ -126,6 +126,9 @@ OSErr mamba_close_session(void)
 }
 
 static int gLastSameSession;
+static int gSkipNextChecks;
+
+void mamba_skip_next_reply_checks(void) { gSkipNextChecks = 1; }
 
 int mamba_last_same_session(void) { return gLastSameSession; }
 
@@ -139,6 +142,8 @@ OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *share, const
 
     if (!make_request(&request, host, port, share) || open_mamba_driver(&ref) != noErr)
         return kConnectFailed;
+    request.skip_reply_checks = gSkipNextChecks ? kMambaSkipReplyChecks : 0;
+    gSkipNextChecks = 0;
     memset(&cp, 0, sizeof(cp));
     cp.ioCRefNum = ref;
     cp.csCode = kMambaCsConnect;

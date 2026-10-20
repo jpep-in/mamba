@@ -70,6 +70,7 @@ libsmb2 est le sous-module `external/libsmb2`, épinglé sur la révision `4cce7
 | `0002-max-vectors-configurable.patch` | Rend `SMB2_MAX_VECTORS` réglable ; sa valeur est fixée dans `CMakeLists.txt`, pour la raison donnée dans [Fichiers Macintosh](../how-it-works/macintosh-files.md) |
 | `0003-ntlmv2-server-timestamp.patch` | Horodatage NTLMv2 repris du challenge du serveur plutôt que de l'horloge du client ([Volume SMB](../how-it-works/smb-volume.md)) |
 | `0004-sha256-68k-block.patch` | SHA-256 : entrée par blocs entiers et compression d'un bloc par [sha256_68k.s](../../../src/smb2port/sha256_68k.s), en assembleur 68000, quand `MAMBA_SHA256_BLOCK` est défini ([Volume SMB](../how-it-works/smb-volume.md)) |
+| `0005-skip-reply-signature-check.patch` | Vérification de la signature des réponses sautée quand `mamba_skip_reply_signatures` est posée, pour un montage choisi par l'utilisateur ([SM-13](../notes/sm-13-unchecked-replies.md)) |
 
 La famille `printf` de libsmb2 est redirigée vers les versions entières de newlib, ce qui évite d'embarquer environ 26 Ko de code flottant.
 

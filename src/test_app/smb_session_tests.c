@@ -130,10 +130,11 @@ static void test_read_witness(struct smb2_context *smb2, int sign)
     ticks = (long)TickCount() - ticks;
     crc = cksum_final(crc, (unsigned long)total);
     line("smb2: %sread temoin-64k.txt %ld bytes in %ld ticks, cksum %lu, end %d",
-         sign ? "signed " : "", total, ticks, crc, status);
+         sign == 2 ? "signed, unchecked " : sign ? "signed " : "", total, ticks, crc, status);
     check(total == 65536 && crc == kWitnessCksum,
-          sign ? "smb2 signed read of 64 KB, every reply's HMAC-SHA256 checked (cksum)"
-               : "smb2 read of 64 KB checked (cksum)", (OSErr)status);
+          sign == 2 ? "smb2 signed read of 64 KB, replies unchecked (cksum)"
+          : sign ? "smb2 signed read of 64 KB, every reply's HMAC-SHA256 checked (cksum)"
+                 : "smb2 read of 64 KB checked (cksum)", (OSErr)status);
     if (fh != NULL) {
         memset(&reply, 0, sizeof(reply));
         if (smb2_close_async(smb2, fh, reply_received, &reply) == 0)
@@ -166,9 +167,12 @@ static void report_block_usage(void)
     check(damaged == 0 && stats->failures == 0, "smb2 session entirely inside the block", 0);
 }
 
+extern int mamba_skip_reply_signatures;              /* patch 0005 */
+
 /* One session; sign: the client requires signing, as macOS file sharing
  * does, so that libsmb2 checks the HMAC-SHA256 of every reply (the block
- * compression is in assembly, patch 0004). */
+ * compression is in assembly, patch 0004); 2: signed, replies unchecked
+ * once the share is connected (patch 0005). */
 static void run_session(uint32_t host, uint16_t port, int sign)
 {
     static char server[32], user[32], password[96];
@@ -199,7 +203,9 @@ static void run_session(uint32_t host, uint16_t port, int sign)
     if (connect_share(smb2, server, user) == 0) {
         if (!sign)
             test_list_root(smb2);
+        mamba_skip_reply_signatures = sign == 2;
         test_read_witness(smb2, sign);
+        mamba_skip_reply_signatures = 0;
         disconnect_share(smb2);
     }
     smb2_destroy_context(smb2);
@@ -213,4 +219,5 @@ void test_smb_session(uint32_t host, uint16_t port)
 {
     run_session(host, port, 0);
     run_session(host, port, 1);
+    run_session(host, port, 2);
 }

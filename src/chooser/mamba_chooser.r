@@ -45,16 +45,19 @@ resource 'DITL' (-4080, purgeable) {
 };
 
 /* Share choice: the list is drawn in the user item (chooser.c). */
+/* The check box turns the signature check of the server's replies off for
+ * this mount only (chooser.c, docs/en/notes/sm-13-unchecked-replies.md). */
 resource 'DLOG' (-4078, purgeable) {
-	{60, 116, 260, 396}, dBoxProc, visible, noGoAway, 0x0, -4078, "", noAutoCenter
+	{60, 96, 282, 426}, dBoxProc, visible, noGoAway, 0x0, -4078, "", noAutoCenter
 };
 
 resource 'DITL' (-4078, purgeable) {
 	{
-		{170, 190, 190, 260}, Button { enabled, "Connect" };
-		{170, 100, 190, 170}, Button { enabled, "Cancel" };
-		{30, 20, 158, 245}, UserItem { enabled };
-		{8, 20, 24, 260}, StaticText { disabled, "Choose a share:" }
+		{190, 250, 210, 320}, Button { enabled, "Connect" };
+		{190, 160, 210, 230}, Button { enabled, "Cancel" };
+		{30, 20, 148, 295}, UserItem { enabled };
+		{8, 20, 24, 310}, StaticText { disabled, "Choose a share:" };
+		{158, 20, 176, 320}, CheckBox { enabled, "Speed over safety (trusted network)" }
 	}
 };
 

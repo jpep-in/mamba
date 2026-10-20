@@ -98,6 +98,7 @@ Page: [SMB volume](../how-it-works/smb-volume.md)
 | SM-10 | [Intermittent connection refusal on the Plus](sm-10-intermittent-connection-refusal.md) | Snow's NAT, local port reused by MacTCP, NTLMv2 checked on the host |
 | SM-11 | [Read throughput](sm-11-read-throughput.md) | Gap with Fetch on hardware, READ capture, 32 KB read-ahead and READs sent together |
 | SM-12 | [Folders refused by the server](sm-12-denied-folders.md) | Folders the account may not list, the Finder's access alert, macOS share ACL |
+| SM-13 | [Unchecked replies, at the user's choice](sm-13-unchecked-replies.md) | Chooser check box, patch 0005, what the check protects |
 
 ## MF · Macintosh files
 

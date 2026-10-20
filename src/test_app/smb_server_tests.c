@@ -150,6 +150,7 @@ void test_share_list(uint32_t host, uint16_t port)
     static MambaShareList list;
     const MambaSmbStats *st;
     uint32_t requests;
+    int unchecked;
     OSErr err;
 
     err = mamba_list_shares(host, port, &list);
@@ -158,8 +159,10 @@ void test_share_list(uint32_t host, uint16_t port)
           "shares: three disk shares listed, IPC$ left out", err);
     st = mamba_smb_stats();
     requests = st != NULL ? st->requests : 0;
+    mamba_skip_next_reply_checks();
     err = mamba_connect_share(host, port, "temoin-ad", "shares");
     st = mamba_smb_stats();
+    unchecked = st != NULL ? st->replies_unchecked : -1;
     line("shares: connect after the list, %lu SMB requests, block peak %lu",
          st ? (unsigned long)(st->requests - requests) : 0UL,
          st ? (unsigned long)st->block_peak : 0UL);
@@ -169,6 +172,11 @@ void test_share_list(uint32_t host, uint16_t port)
         test_root_items("temoin-ad");
     err = unmount_volume(kSmbVRefNum);
     check(err == noErr, "shares: unmounted", err);
+    st = mamba_smb_stats();
+    line("shares: reply signatures unchecked %d while mounted, %d after", unchecked,
+         st != NULL ? st->replies_unchecked : -1);
+    check(unchecked == 1 && st != NULL && st->replies_unchecked == 0,
+          "shares: unchecked replies asked for this mount only", noErr);
     err = mamba_list_shares(host, port, &list);
     check(err == noErr && list.count == 3 && mamba_close_session() == noErr &&
               mamba_smb_stats() != NULL && !mamba_smb_stats()->connected,

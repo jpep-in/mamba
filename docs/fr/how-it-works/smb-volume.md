@@ -67,6 +67,8 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 
 **SHA-256 en assembleur.** Avec un serveur qui exige la signature, comme le partage de fichiers de macOS, libsmb2 vérifie le HMAC-SHA256 de chaque réponse, données des READ comprises. En C, ce calcul plafonnait la lecture sur la SE/30 au débit mesuré sur matériel. La compression d'un bloc est écrite en assembleur 68000 et l'entrée se fait par blocs entiers ; la vérification est gardée ([SM-11](../notes/sm-11-read-throughput.md)).
 
+**Vérification des réponses, désactivable par montage.** Par défaut, toute réponse signée est vérifiée. Le Chooser permet de ne plus vérifier les réponses d'un montage, à la demande explicite de l'utilisateur, pour lire plus vite sur un réseau de confiance ; le choix n'est jamais enregistré et prend fin avec la session ([SM-13](../notes/sm-13-unchecked-replies.md)).
+
 **READ envoyés ensemble.** Sur la SE/30 réelle, Mamba lisait environ quatre fois moins vite que Fetch : chaque READ attendait la fin du précédent et payait sa propre latence. Une lecture longue, comme celles du Finder pendant une copie, part désormais en plusieurs READ envoyés ensemble. Le gain sur matériel reste à mesurer ([SM-11](../notes/sm-11-read-throughput.md)).
 
 **Noms raccourcis plutôt que masqués.** Masquer un fichier dont le nom ne tient pas dans HFS le rendait inaccessible depuis le Macintosh. Le suffixe `#` suivi de l'identifiant reprend le format de Netatalk pour ses clients AFP 2 ; comme les identifiants de Mamba sont stables et uniques, le nom raccourci reste le même d'un listage à l'autre et ne se confond avec aucun autre ([SM-08](../notes/sm-08-mac-names.md)). À réexaminer avec l'écriture : un nom saisi sur le Macintosh devra être traduit dans l'autre sens.
@@ -98,5 +100,6 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 - [SM-10 · Refus de connexion intermittent sur le Plus](../notes/sm-10-intermittent-connection-refusal.md)
 - [SM-11 · Débit de lecture](../notes/sm-11-read-throughput.md)
 - [SM-12 · Dossiers refusés par le serveur](../notes/sm-12-denied-folders.md)
+- [SM-13 · Réponses non vérifiées, au choix de l'utilisateur](../notes/sm-13-unchecked-replies.md)
 - [NT-02 · libsmb2 sur MacTCP : première session SMB](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Sous-dossiers et métadonnées Macintosh](../notes/mf-01-subfolders-and-metadata.md)

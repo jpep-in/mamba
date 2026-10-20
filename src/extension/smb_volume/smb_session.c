@@ -188,6 +188,16 @@ static int same_text(const char *a, const char *b)
     return strcmp(a, b) == 0;
 }
 
+/* Reply signature check of libsmb2 (patch 0005): off only for a share the
+ * user mounted with that choice, back on at the end of its session. */
+extern int mamba_skip_reply_signatures;
+
+static void set_reply_checks(int skip)
+{
+    mamba_skip_reply_signatures = skip;
+    gStats.replies_unchecked = (int16_t)skip;
+}
+
 /* Ends a session that holds no volume, without asking for the block's
  * release: a connection follows. */
 static void end_browsing(void)
@@ -203,6 +213,7 @@ static void end_browsing(void)
     }
     gBrowsing = 0;
     gConnectionLost = 0;
+    set_reply_checks(0);
 }
 
 /* Negotiation, login and connection to share; on failure, records whether
@@ -278,6 +289,7 @@ static int switch_share(const char *server, const char *share)
 static long connect_on_private_stack(void *arg)
 {
     MambaConnect *request = (MambaConnect *)arg;
+    int skip = request->skip_reply_checks == kMambaSkipReplyChecks;
     int status;
 
     if (gSmb != NULL && !gBrowsing)
@@ -292,10 +304,14 @@ static long connect_on_private_stack(void *arg)
             return status;
         }
         request->same_session = 1;
+        set_reply_checks(skip);
         return 0;
     }
     end_browsing();
-    return open_session(request, request->share);
+    status = open_session(request, request->share);
+    if (status == 0)
+        set_reply_checks(skip);
+    return status;
 }
 
 typedef struct ListArgs {
@@ -472,6 +488,7 @@ void smb_disconnect(void)
     smb2_destroy_context(gSmb);
     gSmb = NULL;
     gConnectionLost = 0;
+    set_reply_checks(0);
     gReleaseWanted = 1;
     driver_request_periodic_time(1);
 }

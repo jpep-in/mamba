@@ -47,7 +47,14 @@ typedef struct MambaConnect {
     int32_t ticks;     /* connection and mount duration */
     int16_t mount;     /* result of the SMB volume MountVol */
     int16_t same_session; /* 1: share connected in the session of kMambaCsListShares */
+    /* kMambaSkipReplyChecks: once the share is connected, the signatures of
+     * the server's replies are not checked (faster reading, trusted network
+     * only); any other value keeps them checked. A magic value, so that a
+     * request from an older Chooser never turns the check off. */
+    uint32_t skip_reply_checks;
 } MambaConnect;
+
+#define kMambaSkipReplyChecks 0x4E6F436BUL      /* 'NoCk' */
 
 /* Control: open a session on the server's IPC$ share and list its disk
  * shares. csParam holds the address of a MambaConnect (share ignored, same
@@ -141,6 +148,7 @@ typedef struct MambaSmbStats {
     uint32_t losses;      /* connections declared lost */
     uint32_t releases;    /* block released to the system heap */
     int32_t net_error;    /* last MacTCP error of the last failed connection, 0 if none */
+    int16_t replies_unchecked; /* 1: reply signatures not checked for the mounted share */
 } MambaSmbStats;
 
 typedef struct MambaTraceEntry {

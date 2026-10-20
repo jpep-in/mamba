@@ -25,6 +25,9 @@ OSErr mamba_uninstall(short *unhooked);
  * test account. Returns the mount result, or kConnectFailed. */
 enum { kConnectFailed = 1 };
 #define kWitnessShare "temoin"
+/* The next mamba_connect_share asks for unchecked reply signatures. */
+void mamba_skip_next_reply_checks(void);
+
 OSErr mamba_connect_share(uint32_t host, uint16_t port, const char *share, const char *what);
 
 /* Control kMambaCsListShares on host:port with the bench test account;

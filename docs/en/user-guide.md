@@ -61,7 +61,9 @@ The connection is made in the Chooser, through the MambaChooser entry installed 
 
 1. Open the Chooser from the Apple menu and choose the "MambaChooser" icon. Mamba then looks for the network's servers, for about two seconds: the list shows the servers already used, then those it found. The servers found are those of the same subnet that announce themselves through Bonjour (Macs, NAS devices, Linux with Avahi) or NetBIOS (Samba with `nmbd`).
 2. Choose a server in the list and click "Connect". For a server missing from the list, click "New…".
-3. In the dialog, the address of a server found is already filled in. Otherwise, give its IPv4 address or its `.local` name (`john-mbpro.local`), followed by `:port` if needed (445 by default). Give the user and the password, then click "Connect". If the server offers several shares, Mamba presents their list: choose the share and click "Connect". If it offers only one, it is mounted directly.
+3. In the dialog, the address of a server found is already filled in. Otherwise, give its IPv4 address or its `.local` name (`john-mbpro.local`), followed by `:port` if needed (445 by default). Give the user and the password, then click "Connect". Mamba presents the list of the server's shares: choose the share and click "Connect".
+
+**Speed over safety (trusted network).** This box of the share choice speeds up reading from a server that requires signing, such as a Mac, by no longer checking the signature of its replies. A machine on the same network able to modify the traffic could then alter the files read without Mamba noticing: tick it only on a trusted network. It applies to that mount only ([SM-13](notes/sm-13-unchecked-replies.md)).
 
 To remove a server from the Chooser's list, choose it, click "Connect", then "Forget".
 

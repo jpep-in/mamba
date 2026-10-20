@@ -92,3 +92,4 @@ For comparison, the BlueSCSI documentation gives about 60 KB/s with Fetch on a P
 | 20 October 2026 | Hardware test after the fixes: search by broadcast, 38 MB copy. |
 | 20 October 2026 | Copy duration; Fetch tried in active FTP, incoming connections refused. |
 | 20 October 2026 | Fetch 3 in passive mode: 88 KB/s, the hardware's ceiling. |
+| 20 October 2026 | Mounting a single share directly is abandoned: the list carries the choice of [SM-13](sm-13-unchecked-replies.md). |

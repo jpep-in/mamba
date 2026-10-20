@@ -61,7 +61,9 @@ La connexion se fait dans le Chooser, par l'entrée MambaChooser installée avec
 
 1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « MambaChooser ». Mamba cherche alors les serveurs du réseau, pendant environ deux secondes : la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés. Sont trouvés les serveurs du même sous-réseau qui s'annoncent par Bonjour (Mac, NAS, Linux avec Avahi) ou par NetBIOS (Samba avec `nmbd`).
 2. Choisir un serveur dans la liste et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… ».
-3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`john-mbpro.local`), suivi au besoin de `:port` (445 par défaut). Indiquer l'utilisateur et le mot de passe, puis cliquer sur « Connect ». Si le serveur offre plusieurs partages, Mamba en présente la liste : choisir le partage et cliquer sur « Connect ». S'il n'en offre qu'un, il est monté directement.
+3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`john-mbpro.local`), suivi au besoin de `:port` (445 par défaut). Indiquer l'utilisateur et le mot de passe, puis cliquer sur « Connect ». Mamba présente la liste des partages du serveur : choisir le partage et cliquer sur « Connect ».
+
+**Speed over safety (trusted network).** Cette case du choix du partage accélère la lecture depuis un serveur qui exige la signature, comme un Mac, en ne vérifiant plus la signature de ses réponses. Une machine du même réseau capable de modifier le trafic pourrait alors altérer les fichiers lus sans que Mamba s'en aperçoive : ne la cocher que sur un réseau de confiance. Elle vaut pour ce montage seulement ([SM-13](notes/sm-13-unchecked-replies.md)).
 
 Pour retirer un serveur de la liste du Chooser, le choisir, cliquer sur « Connect », puis sur « Forget ».
 
