@@ -15,6 +15,9 @@
  * the bench gives an SMB port. */
 void test_network(void);
 
+/* Time of an HMAC-SHA256 over 64 KB, as SMB 2.1 signing computes it. */
+void report_signing_cost(void);
+
 /* SMB2 NEGOTIATE by hand, without libsmb2. */
 void test_smb_negotiate(uint32_t host, uint16_t port, Ptr receive_buffer);
 /* Full libsmb2 session inside the application. */

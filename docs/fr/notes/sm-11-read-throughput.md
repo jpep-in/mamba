@@ -58,9 +58,22 @@ MambaTest ajoute un contrôle : le fichier de 64 Ko lu en un seul `FSRead`.
 
 Sous Snow, le gain des READ envoyés ensemble est faible : le NAT et le relais imposent leur propre attente. Seul le matériel dira le gain réel.
 
+## Signature des messages
+
+Après ces changements, la SE/30 réelle a copié un fichier de 8,1 Mo depuis le partage de macOS en 5 minutes 30, soit environ 25 Ko/s, contre 21 avant.
+
+Le partage de macOS exige la signature. Une fois la signature en vigueur, libsmb2 recalcule et compare la signature de chaque message reçu, réponses READ comprises : en SMB 2.1, un HMAC-SHA256 sur tout le message ([socket.c](../../../external/libsmb2/lib/socket.c)). Le Samba témoin ne l'exige pas : le banc ne payait pas ce calcul. MambaTest mesure désormais un HMAC-SHA256 de 64 Ko par le code de libsmb2 ([signing_cost.c](../../../src/test_app/signing_cost.c)) :
+
+| Machine, sous Snow | HMAC-SHA256 de 64 Ko | Débit du calcul |
+| --- | --- | --- |
+| SE/30 | 154 ticks | 25,5 Ko/s |
+| Plus | 660 ticks | 6,0 Ko/s |
+
+Le débit du calcul sur la SE/30 est celui de la copie sur la SE/30 réelle : la vérification des signatures borne la lecture depuis un serveur qui les exige. Compilé en `-O2` au lieu de `-Os`, le code de libsmb2 ne gagne que 3 % (150 ticks) ; ce changement n'est pas gardé.
+
 ## Limites
 
-- Le gain sur la SE/30 réelle n'est pas mesuré.
+- Avec un serveur qui exige la signature, le débit est borné par le calcul du HMAC-SHA256 ; sans signature, le gain sur la SE/30 réelle n'est pas mesuré.
 - La taille des lectures du Finder sur un gros fichier n'est pas relevée.
 - Le temps propre de libsmb2 sur le 68030 et la copie des données hors du tampon de MacTCP ne sont pas mesurés.
 
@@ -69,3 +82,4 @@ Sous Snow, le gain des READ envoyés ensemble est faible : le NAT et le relais i
 | Date | Révision |
 | --- | --- |
 | 20 octobre 2026 | Rédaction. |
+| 20 octobre 2026 | Copie de 8,1 Mo sur la SE/30 réelle ; coût de la vérification des signatures. |

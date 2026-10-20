@@ -89,6 +89,7 @@ int main(void)
     report_drivers();
     report_system_heap("before the network");
     report_ethernet();
+    report_signing_cost();
     test_network();                 /* first: the RAM volume tests end with the uninstall */
     test_ram_volume();
     report_summary("total");
