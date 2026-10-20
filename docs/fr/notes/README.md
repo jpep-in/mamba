@@ -67,6 +67,7 @@ Page : [Chooser](../how-it-works/chooser.md)
 | CH-03 | [Partages d'un serveur et découverte des serveurs](ch-03-shares-and-discovery.md) | srvsvc sur `IPC$`, `TREE_CONNECT` dans la même session, « Forget » ; étude DNS, NBNS, mDNS |
 | CH-04 | [Découverte des serveurs](ch-04-server-discovery.md) | Questions unicast mDNS et NetBIOS sur UDP MacTCP, deux tours, noms `.local`, `Control` 132 |
 | CH-05 | [Premier essai sur matériel, découverte par broadcast et dialogue simplifié](ch-05-broadcast-discovery-and-dialog.md) | Plus et SE/30 réels, recherche par broadcast, dialogue sans champ de partage |
+| CH-06 | [Extension et entrée du Chooser dans un seul fichier](ch-06-single-file.md) | Fichier `RDEV` unique mesuré contre deux fichiers : même mémoire, même fonctionnement |
 
 ## FN · Finder
 

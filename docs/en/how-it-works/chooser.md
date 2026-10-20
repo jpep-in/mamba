@@ -67,3 +67,4 @@ sequenceDiagram
 - [CH-03 · A server's shares and server discovery](../notes/ch-03-shares-and-discovery.md)
 - [CH-04 · Server discovery](../notes/ch-04-server-discovery.md)
 - [CH-05 · First hardware test, broadcast discovery and simplified dialog](../notes/ch-05-broadcast-discovery-and-dialog.md)
+- [CH-06 · Extension and Chooser entry in a single file](../notes/ch-06-single-file.md)

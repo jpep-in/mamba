@@ -67,3 +67,4 @@ sequenceDiagram
 - [CH-03 · Partages d'un serveur et découverte des serveurs](../notes/ch-03-shares-and-discovery.md)
 - [CH-04 · Découverte des serveurs](../notes/ch-04-server-discovery.md)
 - [CH-05 · Premier essai sur matériel, découverte par broadcast et dialogue simplifié](../notes/ch-05-broadcast-discovery-and-dialog.md)
+- [CH-06 · Extension et entrée du Chooser dans un seul fichier](../notes/ch-06-single-file.md)
