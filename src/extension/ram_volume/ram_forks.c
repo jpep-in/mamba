@@ -114,6 +114,27 @@ void fork_copy(RamFork *f, int32_t pos, unsigned char *buf, int32_t n, int to_fo
     }
 }
 
+int32_t fork_newline_span(const RamFork *f, int32_t pos, int32_t n, int newline)
+{
+    int16_t b = fork_block(f, pos / kAllocBlockSize);
+    int32_t off = pos % kAllocBlockSize, done = 0;
+
+    if (newline < 0)
+        return n;
+    while (done < n && b != kNoBlock) {
+        int32_t chunk = kAllocBlockSize - off < n - done ? kAllocBlockSize - off : n - done;
+        int32_t k = newline_span((unsigned char *)gBlocks + (int32_t)b * kAllocBlockSize + off,
+                                 chunk, newline);
+
+        done += k;
+        if (k < chunk || gBlocks[(int32_t)b * kAllocBlockSize + off + k - 1] == (char)newline)
+            break;
+        off = 0;
+        b = gNextBlock[b];
+    }
+    return done;
+}
+
 int32_t fork_physical_length(const RamFork *f)
 {
     return f->content == kContentInBlocks ? (int32_t)f->blocks * kAllocBlockSize

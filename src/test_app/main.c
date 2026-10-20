@@ -14,6 +14,7 @@
 
 #include "driver_client.h"
 #include "environment_report.h"
+#include "read_semantics.h"
 #include "system_files.h"
 #include "test_report.h"
 #include "tests.h"
@@ -90,6 +91,7 @@ int main(void)
     report_system_heap("before the network");
     report_ethernet();
     report_signing_cost();
+    test_hfs_read_semantics();      /* the reference for the volumes' checks */
     test_network();                 /* first: the RAM volume tests end with the uninstall */
     test_ram_volume();
     report_summary("total");

@@ -11,6 +11,7 @@
 
 #include "file_helpers.h"
 #include "ram_tests.h"
+#include "read_semantics.h"
 #include "test_report.h"
 
 #define kNote "Mamba:Essais:Note"
@@ -272,6 +273,22 @@ static void test_software_lock(short vref)
           "write software lock by SetVolInfo (kept until mount)", err ? err : err2);
 }
 
+/* Read edge cases on a file held in allocation blocks (the witness file is
+ * computed); before the software lock, which lasts until the next mount. */
+static void test_read_semantics_in_blocks(short vref)
+{
+    static const char kPath[] = "Lignes";
+    short refnum = 0;
+    OSErr err = write_witness_file(vref, kPath, kMambaWitnessSize, &refnum);
+
+    check(err == noErr, "write: file written for the read checks", err);
+    if (err == noErr)
+        test_read_semantics("RAM blocks", refnum);
+    if (refnum != 0)
+        close_file(refnum);
+    delete_path(vref, kPath);
+}
+
 void test_ram_writes(short vref)
 {
     long initial_free = volume_free_bytes(vref), folder = 0;
@@ -285,6 +302,7 @@ void test_ram_writes(short vref)
     test_write_after_allocate(writer);
     close_file(writer);
     test_resource_fork(vref);
+    test_read_semantics_in_blocks(vref);
     test_rename_and_move(vref, folder);
     test_lock_and_delete_refusals(vref);
     test_disk_full(vref);

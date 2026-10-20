@@ -205,9 +205,11 @@ static int read_in_flight(int slot, unsigned char *buf, int32_t n, int32_t pos)
 }
 
 /* Reads n bytes from pos, through the read-ahead buffer; returns the bytes
- * read. */
+ * read. In newline mode (newline >= 0) the bytes come from the read-ahead
+ * buffer, so that none past the newline reaches the caller's buffer; only
+ * without that buffer is a direct READ scanned after the fact. */
 static int32_t read_through_cache(int slot, int16_t refnum, unsigned char *buf, int32_t pos,
-                                  int32_t n, int32_t eof)
+                                  int32_t n, int32_t eof, int newline)
 {
     int32_t done = 0;
 
@@ -219,20 +221,25 @@ static int32_t read_through_cache(int slot, int16_t refnum, unsigned char *buf, 
 
         if (gReadAhead.refnum == refnum && at >= gReadAhead.start &&
             at < gReadAhead.start + gReadAhead.length) {
+            unsigned char *from = gReadAhead.buffer + (at - gReadAhead.start);
             int32_t k = gReadAhead.start + gReadAhead.length - at;
 
-            if (k > left)
-                k = left;
-            memcpy(buf + done, gReadAhead.buffer + (at - gReadAhead.start), (size_t)k);
+            k = newline_span(from, k > left ? left : k, newline);
+            memcpy(buf + done, from, (size_t)k);
             done += k;
             gStats.cached += (uint32_t)k;
+            if (buf[done - 1] == newline)
+                break;
             continue;
         }
-        if (gReadAhead.buffer == NULL || left >= kReadAheadSize) {
+        if (gReadAhead.buffer == NULL || (newline < 0 && left >= kReadAheadSize)) {
             status = read_in_flight(slot, buf + done, left, at);
             if (status <= 0)
                 break;
+            status = newline_span(buf + done, status, newline);
             done += status;
+            if (buf[done - 1] == newline)
+                break;
             continue;
         }
         gReadAhead.refnum = 0;
@@ -248,27 +255,47 @@ static int32_t read_through_cache(int slot, int16_t refnum, unsigned char *buf, 
     return done;
 }
 
+/*
+ * Read, as the ROM's FileRead and Seek do it for HFS before an external file
+ * system sees the call: a negative ioReqCount is paramErr; a negative
+ * position is posErr and becomes the mark; a position past the EOF moves the
+ * mark to the EOF and gives eofErr; in newline mode the read stops after the
+ * newline character, which ioActCount counts, and returns noErr.
+ */
 short smb_read(char *pb, char *fcb, int16_t refnum)
 {
     int32_t pos = request_position(pb, fcb), eof = read32(fcb + kFcbEOF);
     int32_t req = read32(pb + 36), n, done;
+    int newline = request_newline(pb), past_eof;
     unsigned char *buf = (unsigned char *)read32(pb + 32);
     int slot = open_file_slot(refnum);
 
     write32(pb + 40, 0);
-    if (pos < 0)
+    if (req < 0)
+        return paramErr;
+    if (pos < 0) {
+        set_mark(pb, fcb, pos);
         return posErr;
-    n = pos >= eof ? 0 : (req < eof - pos ? req : eof - pos);
+    }
+    past_eof = pos > eof;
+    if (past_eof)
+        pos = eof;
+    n = req < eof - pos ? req : eof - pos;
     if (slot < 0) {                                         /* resource fork in memory */
-        if (n > 0 && read32(fcb + kFcbFileNum) == kSmbDesktopID && (fcb[kFcbFlags] & kFcbResource))
+        if (n > 0 && read32(fcb + kFcbFileNum) == kSmbDesktopID && (fcb[kFcbFlags] & kFcbResource)) {
+            n = newline_span(desktop_resource_fork() + pos, n, newline);
             memcpy(buf, desktop_resource_fork() + pos, (size_t)n);
+        }
         done = n;
     } else {
-        done = read_through_cache(slot, refnum, buf, pos, n, eof);
+        done = read_through_cache(slot, refnum, buf, pos, n, eof, newline);
     }
     write32(pb + 40, done);                                 /* ioActCount */
-    write32(fcb + kFcbMark, pos + done);
-    write32(pb + 46, pos + done);                           /* ioPosOffset */
+    set_mark(pb, fcb, pos + done);
+    if (past_eof)
+        return eofErr;
+    if (done > 0 && buf[done - 1] == newline)
+        return noErr;
     if (done < n)
         return ioErr;
     return n < req ? eofErr : noErr;

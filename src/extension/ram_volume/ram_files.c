@@ -2,8 +2,8 @@
  * Copyright (C) 2026  Jonathan Pepin
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * RAM volume open files: Open, Close, Read, Write, SetEOF, Allocate,
- * SetFPos, and the FCBs that mirror each fork.
+ * RAM volume open files: Open, Close, Read, Write, SetEOF, Allocate, and the
+ * FCBs that mirror each fork (SetFPos: file_manager.c).
  */
 #include <string.h>
 
@@ -126,24 +126,48 @@ static void report_transfer(char *pb, char *fcb, int32_t pos, int32_t n)
     write32(pb + 46, pos + n);                              /* ioPosOffset */
 }
 
+/*
+ * Read, as the ROM's FileRead and Seek do it for HFS before an external file
+ * system sees the call: a negative ioReqCount is paramErr; a negative
+ * position is posErr and becomes the mark; a position past the EOF moves the
+ * mark to the EOF and gives eofErr; in newline mode the read stops after the
+ * newline character, which ioActCount counts, and returns noErr.
+ */
 short ram_read(char *pb, char *fcb)
 {
     int32_t pos = request_position(pb, fcb), req = read32(pb + 36), n, i, eof;
+    int newline = request_newline(pb), past_eof;
     unsigned char *buf = (unsigned char *)read32(pb + 32);
     RamFork *fork = NULL;
     RamNode *node = fcb_node(fcb, &fork);
 
     write32(pb + 40, 0);
-    if (pos < 0 || node == NULL)
+    if (req < 0)
+        return paramErr;
+    if (node == NULL)
         return posErr;
+    if (pos < 0) {
+        set_mark(pb, fcb, pos);
+        return posErr;
+    }
     eof = fork->eof;
-    n = pos >= eof ? 0 : (req < eof - pos ? req : eof - pos);
-    if (fork->content == kContentInBlocks)
+    past_eof = pos > eof;
+    if (past_eof)
+        pos = eof;
+    n = req < eof - pos ? req : eof - pos;
+    if (fork->content == kContentInBlocks) {
+        n = fork_newline_span(fork, pos, n, newline);
         fork_copy(fork, pos, buf, n, 0);
-    else
+    } else {
         for (i = 0; i < n; i++)
-            buf[i] = computed_byte(fork->content, pos + i);
+            if ((buf[i] = computed_byte(fork->content, pos + i)) == newline)
+                n = i + 1;
+    }
     report_transfer(pb, fcb, pos, n);
+    if (past_eof)
+        return eofErr;
+    if (n > 0 && buf[n - 1] == newline)
+        return noErr;
     return n < req ? eofErr : noErr;
 }
 
@@ -264,20 +288,4 @@ short ram_allocate(char *pb, char *fcb)
     ram_sync_fcbs(node, (fcb[kFcbFlags] & kFcbResource) != 0);
     ram_recount();
     return err;
-}
-
-short ram_set_mark(char *pb, char *fcb)
-{
-    int32_t pos = request_position(pb, fcb), eof = read32(fcb + kFcbEOF);
-
-    if (pos < 0)
-        return posErr;
-    if (pos > eof) {
-        write32(fcb + kFcbMark, eof);
-        write32(pb + 46, eof);
-        return eofErr;
-    }
-    write32(fcb + kFcbMark, pos);
-    write32(pb + 46, pos);
-    return noErr;
 }

@@ -85,6 +85,9 @@ const char *ram_alloc_blocks_area(void);
 int32_t physical_size(int32_t size);
 int fork_resize(RamFork *f, int32_t blocks);
 void fork_copy(RamFork *f, int32_t pos, unsigned char *buf, int32_t n, int to_fork);
+/* Bytes of the fork from pos, at most n, up to and including the first
+ * newline (-1: n). */
+int32_t fork_newline_span(const RamFork *f, int32_t pos, int32_t n, int newline);
 int32_t fork_physical_length(const RamFork *f);
 
 /* ram_catalog.c: seed nodes and their computed contents, names, paths. */
@@ -114,7 +117,6 @@ short ram_read(char *pb, char *fcb);
 short ram_write(char *pb, char *fcb);
 short ram_set_eof(char *pb, char *fcb);
 short ram_allocate(char *pb, char *fcb);
-short ram_set_mark(char *pb, char *fcb);
 
 /* ram_catalog_calls.c: catalog and volume calls. */
 short ram_get_cat_info(char *pb);

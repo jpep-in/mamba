@@ -17,9 +17,11 @@ enum { kRamDossierID = 20, kRamSubfolderID = 22 };
 
 /* Paths, working directories, MacRoman names, limits, large file. */
 void test_ram_tree(short vref);
-/* Create, write, EOF, permissions, rename, move, delete, disk full. */
+/* Create, write, EOF, Read edge cases in allocation blocks, permissions,
+ * rename, move, delete, disk full. */
 void test_ram_writes(short vref);
-/* Desktop resource fork and the witness file read to its end. */
+/* Desktop resource fork, the witness file read to its end, and the Read
+ * edge cases on the witness. */
 void test_ram_reads(short vref, short witness_refnum);
 /* Async calls with a deferred CmdDone; log may be NULL. */
 void test_deferred_completion(short witness_refnum, const MambaTraceLog *log);

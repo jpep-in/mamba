@@ -185,8 +185,8 @@ static short serve(long d0, char *pb, long d1, char *wdcb, int *defer)
     case kTrapSetFilLock: return ram_set_lock(pb, 1);
     case kTrapRstFilLock: return ram_set_lock(pb, 0);
     case kTrapGetEOF: write32(pb + 28, read32(fcb + kFcbEOF)); return noErr; /* ioMisc */
-    case kTrapGetFPos: write32(pb + 46, read32(fcb + kFcbMark)); return noErr;
-    case kTrapSetFPos: return ram_set_mark(pb, fcb);
+    case kTrapGetFPos: return get_file_position(pb, fcb);
+    case kTrapSetFPos: return set_file_position(pb, fcb);
     case kTrapGetFileInfo: return ram_get_file_info(pb);
     case kTrapGetVolInfo: return ram_get_vol_info(pb, wdcb);
     case kTrapSetVol: return ram_set_default_folder(pb);   /* HSetVol only */

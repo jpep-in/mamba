@@ -8,6 +8,7 @@
 
 #include "file_helpers.h"
 #include "ram_tests.h"
+#include "read_semantics.h"
 #include "test_report.h"
 
 /* Desktop resource fork: a resource file holding 'STR ' 0. */
@@ -89,4 +90,5 @@ void test_ram_reads(short vref, short witness_refnum)
     check(err == noErr && eof == kMambaWitnessSize, "GetEOF", err);
     test_read_to_end(witness_refnum);
     test_positioned_read(witness_refnum);
+    test_read_semantics("RAM witness", witness_refnum);
 }

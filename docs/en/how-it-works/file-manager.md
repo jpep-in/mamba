@@ -56,6 +56,8 @@ flowchart TD
 
 **Checks left to the volume.** For an external volume, the File Manager checks neither the FCB's write rights nor the volume lock: it passes the request on before these tests ([writing](../notes/fs-06-writing-on-ram-volume.md)). Mamba itself returns `wrPermErr`, `wPrErr` or `vLckdErr`. It also writes 0 into `ioACUser`, the AppleShare privileges byte returned by `GetCatInfo`: left untouched, the caller's byte greyed out Standard File's Save button. The SMB volume, being read-only, returns `wPrErr` to every modifying operation.
 
+**Positioning and newline mode.** For a file open on an external volume, the ROM's `_Read` maps the refnum and hands the request to `ToExtFS` before positioning it: neither the checks of `Seek` nor the newline loop are run. Each Mamba volume does them itself, as HFS does under System 6.0.8. A negative `ioReqCount` gives `paramErr`. A negative position gives `posErr` and still becomes the mark. A position past the logical EOF moves the mark and `ioPosOffset` to the EOF and gives `eofErr`. When bit 7 of `ioPosMode` is set, the read stops after the character held in the high byte of `ioPosMode`; `ioActCount` counts that character and the result is `noErr`. `SetFPos` follows the same rules as a read of zero bytes; `GetFPos` returns the mark as it is, with `noErr`. On a negative count, HFS writes into the mark a register that `Seek` has not loaded yet; Mamba leaves the mark unchanged ([read edge cases](../notes/fs-09-read-edge-cases.md)).
+
 **Calls served by the File Manager alone.** Some requests never reach the hook: `GetVInfo` is served from the VCB, and an unmount refused because a file is open is decided by the File Manager. The VCB fields are therefore part of the interface ([observation](../notes/fs-01-toextfs-observation.md)).
 
 ## Choices
@@ -85,3 +87,4 @@ flowchart TD
 - [FS-06 · Writing on the RAM volume](../notes/fs-06-writing-on-ram-volume.md)
 - [FS-07 · Uninstall and coexistence with AppleShare](../notes/fs-07-uninstall-and-appleshare.md)
 - [FS-08 · `HSetVol` and the default directory](../notes/fs-08-hsetvol-default-directory.md)
+- [FS-09 · `_Read` edge cases: count, position, newline mode](../notes/fs-09-read-edge-cases.md)

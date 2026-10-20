@@ -79,6 +79,27 @@ int32_t request_start_dir(const char *pb, int hfs, const VCB *vcb);
 /* Position asked by ioPosMode and ioPosOffset, relative to the FCB mark. */
 int32_t request_position(const char *pb, const char *fcb);
 
+/* Mark and ioPosOffset after a refused or clamped positioning: the ROM's
+ * Seek leaves them at the position reached, negative included. */
+void set_mark(char *pb, char *fcb, int32_t pos);
+
+/* SetFPos as the ROM does it for HFS, a Read of 0 bytes: the mark past the
+ * EOF stays at the EOF with eofErr; a negative position is posErr and still
+ * becomes the mark. */
+short set_file_position(char *pb, char *fcb);
+
+/* GetFPos: the mark in ioPosOffset, noErr even if it is negative, as HFS
+ * answers under System 6.0.8 (docs/en/notes/fs-09-read-edge-cases.md). */
+short get_file_position(char *pb, const char *fcb);
+
+/* Newline character of a Read (IM II-84: bit 7 of ioPosMode enables
+ * newline mode, its high byte is the character), or -1. */
+int request_newline(const char *pb);
+
+/* Length of the first n bytes of p up to and including newline, or n if
+ * newline is -1 or absent. */
+int32_t newline_span(const unsigned char *p, int32_t n, int newline);
+
 /* Copies a Pascal name to ioNamePtr, if the caller gave one. */
 void return_name(char *pb, const unsigned char *pname);
 

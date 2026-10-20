@@ -340,19 +340,6 @@ static short get_wd_info(char *pb, char *wdcb)
     return noErr;
 }
 
-static short set_mark(char *pb, char *fcb)
-{
-    int32_t pos = request_position(pb, fcb), eof = read32(fcb + kFcbEOF);
-
-    if (pos < 0)
-        return posErr;
-    if (pos > eof)
-        pos = eof;
-    write32(fcb + kFcbMark, pos);
-    write32(pb + 46, pos);
-    return pos == request_position(pb, fcb) ? noErr : eofErr;
-}
-
 static short serve_hfs_dispatch(long selector, char *pb, long d1)
 {
     switch (selector) {
@@ -396,8 +383,8 @@ static long serve_on_private_stack(void *arg)
     case kTrapClose: return smb_close(fcb, refnum);
     case kTrapRead: return smb_read(pb, fcb, refnum);
     case kTrapGetEOF: write32(pb + 28, read32(fcb + kFcbEOF)); return noErr;
-    case kTrapGetFPos: write32(pb + 46, read32(fcb + kFcbMark)); return noErr;
-    case kTrapSetFPos: return set_mark(pb, fcb);
+    case kTrapGetFPos: return get_file_position(pb, fcb);
+    case kTrapSetFPos: return set_file_position(pb, fcb);
     case kTrapGetFileInfo: return get_file_info(pb);
     case kTrapGetVolInfo: return get_vol_info(pb, r->wdcb);
     case kTrapSetVol: return set_default_folder(pb);       /* HSetVol only */

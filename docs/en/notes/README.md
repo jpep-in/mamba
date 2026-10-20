@@ -38,6 +38,7 @@ Page: [Volume and File Manager](../how-it-works/file-manager.md)
 | FS-06 | [Writing on the RAM volume](fs-06-writing-on-ram-volume.md) | Contract of the modifying operations, tests in the real Finder |
 | FS-07 | [Uninstall and coexistence with AppleShare](fs-07-uninstall-and-appleshare.md) | Hook chaining, uninstall at the head or under another hook |
 | FS-08 | [`HSetVol` and the default directory](fs-08-hsetvol-default-directory.md) | Default directory set through `SetupDef`, HFS rules, MambaTest checks |
+| FS-09 | [`_Read` edge cases: count, position, newline mode](fs-09-read-edge-cases.md) | ROM checks an external file system must make, HFS reference under System 6.0.8, MambaTest checks |
 
 ## AS · Asynchronous calls
 

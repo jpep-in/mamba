@@ -95,6 +95,47 @@ int32_t request_position(const char *pb, const char *fcb)
     }
 }
 
+void set_mark(char *pb, char *fcb, int32_t pos)
+{
+    write32(fcb + kFcbMark, pos);
+    write32(pb + 46, pos);                                  /* ioPosOffset */
+}
+
+short set_file_position(char *pb, char *fcb)
+{
+    int32_t pos = request_position(pb, fcb), eof = read32(fcb + kFcbEOF);
+    short err = pos < 0 ? posErr : noErr;
+
+    write32(pb + 40, 0);                                    /* ioActCount */
+    if (pos > eof) {
+        pos = eof;
+        err = eofErr;
+    }
+    set_mark(pb, fcb, pos);
+    return err;
+}
+
+short get_file_position(char *pb, const char *fcb)
+{
+    write32(pb + 40, 0);                                    /* ioActCount */
+    write32(pb + 46, read32(fcb + kFcbMark));               /* ioPosOffset */
+    return noErr;
+}
+
+int request_newline(const char *pb)
+{
+    int16_t mode = read16(pb + 44);                         /* ioPosMode */
+
+    return (mode & 0x80) ? (unsigned char)(mode >> 8) : -1;
+}
+
+int32_t newline_span(const unsigned char *p, int32_t n, int newline)
+{
+    const unsigned char *end = newline < 0 ? NULL : memchr(p, newline, (size_t)n);
+
+    return end != NULL ? (int32_t)(end - p) + 1 : n;
+}
+
 void return_name(char *pb, const unsigned char *pname)
 {
     unsigned char *out = (unsigned char *)read32(pb + 18);  /* ioNamePtr */

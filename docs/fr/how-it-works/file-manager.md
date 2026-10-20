@@ -56,6 +56,8 @@ flowchart TD
 
 **Contrôles à la charge du volume.** Pour un volume externe, le File Manager ne vérifie ni les droits d'écriture du FCB, ni le verrouillage du volume : il transmet la requête avant ces tests ([écriture](../notes/fs-06-writing-on-ram-volume.md)). Mamba rend lui-même `wrPermErr`, `wPrErr` ou `vLckdErr`. Il écrit aussi 0 dans `ioACUser`, l'octet des privilèges AppleShare que rend `GetCatInfo` : laissé tel quel, l'octet de l'appelant a grisé le bouton Save de Standard File. Le volume SMB, en lecture seule, rend `wPrErr` à toute opération de modification.
 
+**Positionnement et mode newline.** Pour un fichier ouvert sur un volume externe, le `_Read` de la ROM traduit le refnum et transmet la requête à `ToExtFS` avant de la positionner : ni les contrôles de `Seek` ni la boucle de recherche du caractère de fin de ligne ne s'exécutent. Chaque volume de Mamba les fait lui-même, comme HFS sous System 6.0.8. Un `ioReqCount` négatif donne `paramErr`. Une position négative donne `posErr` et devient malgré tout la marque. Une position au-delà de l'EOF logique ramène la marque et `ioPosOffset` à l'EOF et donne `eofErr`. Quand le bit 7 de `ioPosMode` est mis, la lecture s'arrête après le caractère que porte l'octet de poids fort de `ioPosMode` ; `ioActCount` compte ce caractère et le résultat est `noErr`. `SetFPos` suit les mêmes règles qu'une lecture de zéro octet ; `GetFPos` rend la marque telle quelle, avec `noErr`. Sur un compte négatif, HFS écrit dans la marque un registre que `Seek` n'a pas encore chargé ; Mamba laisse la marque inchangée ([cas limites de la lecture](../notes/fs-09-read-edge-cases.md)).
+
 **Appels servis par le File Manager seul.** Certaines requêtes n'atteignent jamais le hook : `GetVInfo` est servi depuis le VCB, et un démontage refusé pour fichier ouvert est décidé par le File Manager. Les champs du VCB font donc partie de l'interface ([observation](../notes/fs-01-toextfs-observation.md)).
 
 ## Choix
@@ -85,3 +87,4 @@ flowchart TD
 - [FS-06 · Écriture sur le volume en mémoire](../notes/fs-06-writing-on-ram-volume.md)
 - [FS-07 · Uninstall et coexistence avec AppleShare](../notes/fs-07-uninstall-and-appleshare.md)
 - [FS-08 · `HSetVol` et répertoire par défaut](../notes/fs-08-hsetvol-default-directory.md)
+- [FS-09 · Cas limites de `_Read` : compte, position, mode newline](../notes/fs-09-read-edge-cases.md)

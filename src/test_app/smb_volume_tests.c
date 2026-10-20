@@ -14,6 +14,7 @@
 
 #include "driver_client.h"
 #include "file_helpers.h"
+#include "read_semantics.h"
 #include "test_report.h"
 #include "tests.h"
 
@@ -300,6 +301,19 @@ static void test_read_whole(void)
     DisposePtr(buf);
 }
 
+/* Read edge cases on the witness, which has the pattern of the RAM one. */
+static void test_smb_read_semantics(void)
+{
+    short refnum = 0;
+    OSErr err = open_data_fork(kSmbVRefNum, "temoin:temoin-64k.txt", fsRdPerm, &refnum);
+
+    check(err == noErr, "smb volume: open for the read checks", err);
+    if (err != noErr)
+        return;
+    test_read_semantics("smb volume", refnum);
+    FSClose(refnum);
+}
+
 /* Files are not reported locked: the Finder would copy the lock with the
  * file. The volume stays read-only through its own lock. */
 static void test_files_not_locked(void)
@@ -478,6 +492,7 @@ void test_smb_volume(void)
     test_resource_fork();
     test_read_witness();
     test_read_whole();
+    test_smb_read_semantics();
     test_denied_folder();
     test_files_not_locked();
     test_name_mapping();
