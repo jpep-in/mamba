@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.16)
 
-project(Mamba VERSION 0.1.0 LANGUAGES C ASM)
+# Mamba's version, alone on its line: its build number counts the commits
+# since this line last changed (.claude/rules/versioning.md).
+set(MAMBA_VERSION 0.1.0)
+project(Mamba VERSION ${MAMBA_VERSION} LANGUAGES C ASM)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Retro68")
     message(FATAL_ERROR "Configure with the Retro68 toolchain (see CMakeUserPresets.json)")
@@ -85,6 +88,16 @@ target_link_options(MambaTest PRIVATE -Wl,--gc-sections)
 file(GLOB EXTENSION_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/extension/*.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/extension/ram_volume/*.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/extension/smb_volume/*.c)
+# Version (.claude/rules/versioning.md): the 'vers' 1 resource included by
+# the .r files and the long version of the disk, from PROJECT_VERSION and
+# git, regenerated at each build, rewritten only when they change.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+add_custom_target(MambaVersion
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/scripts/make-version.py
+            ${PROJECT_VERSION} ${CMAKE_CURRENT_BINARY_DIR}/version.r
+            ${CMAKE_CURRENT_BINARY_DIR}/version.txt
+    BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/version.r ${CMAKE_CURRENT_BINARY_DIR}/version.txt)
+
 function(mamba_init name)
     add_executable(${name} ${EXTENSION_SOURCES} ${MAMBA_NET_SOURCES} ${MAMBA_MEMORY_SOURCES})
     target_include_directories(${name} PRIVATE ${MAMBA_INCLUDES})
@@ -98,11 +111,12 @@ function(mamba_init name)
     endforeach()
     add_custom_command(
         OUTPUT ${name}.bin
-        COMMAND ${REZ} -I${REZ_INCLUDE_PATH} ${rez_defines}
+        COMMAND ${REZ} -I${REZ_INCLUDE_PATH} -I${CMAKE_CURRENT_BINARY_DIR} ${rez_defines}
                 ${CMAKE_CURRENT_SOURCE_DIR}/src/extension/mamba_init.r
                 -o ${name}.bin -t INIT -c Mmba
-        DEPENDS ${name} src/extension/mamba_init.r)
+        DEPENDS ${name} src/extension/mamba_init.r ${CMAKE_CURRENT_BINARY_DIR}/version.r)
     add_custom_target(${name}_INIT ALL DEPENDS ${name}.bin)
+    add_dependencies(${name}_INIT MambaVersion)
 endfunction()
 mamba_init(MambaTrace)
 mamba_init(Mamba MAMBA_PRODUCTION)
@@ -116,22 +130,24 @@ set_target_properties(MambaChooser PROPERTIES OUTPUT_NAME MambaChooser.flt
 target_include_directories(MambaChooser PRIVATE src/extension)
 add_custom_command(
     OUTPUT MambaChooser.bin
-    COMMAND ${REZ} -I${REZ_INCLUDE_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/src/chooser/mamba_chooser.r
+    COMMAND ${REZ} -I${REZ_INCLUDE_PATH} -I${CMAKE_CURRENT_BINARY_DIR}
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/chooser/mamba_chooser.r
             -o MambaChooser.bin -t RDEV -c Mmbc
-    DEPENDS MambaChooser src/chooser/mamba_chooser.r)
+    DEPENDS MambaChooser src/chooser/mamba_chooser.r ${CMAKE_CURRENT_BINARY_DIR}/version.r)
 add_custom_target(MambaChooser_RDEV ALL DEPENDS MambaChooser.bin)
+add_dependencies(MambaChooser_RDEV MambaVersion)
 
 # Distribution disk: the production extension, the Chooser entry and the
 # "Lisez-moi" document on an 800 KB HFS floppy (scripts/make-disk.py), with
 # the hfsutils of the Retro68 toolchain, next to Rez.
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
 get_filename_component(RETRO68_BIN ${REZ} DIRECTORY)
 add_custom_command(
     OUTPUT Mamba.dsk
     COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/scripts/make-disk.py
             ${RETRO68_BIN} Mamba.bin MambaChooser.bin
             ${CMAKE_CURRENT_SOURCE_DIR}/src/disk/Lisez-moi.txt Mamba.dsk
+            ${CMAKE_CURRENT_BINARY_DIR}/version.txt
     DEPENDS Mamba_INIT MambaChooser_RDEV ${CMAKE_CURRENT_BINARY_DIR}/Mamba.bin
             ${CMAKE_CURRENT_BINARY_DIR}/MambaChooser.bin src/disk/Lisez-moi.txt
-            scripts/make-disk.py)
+            scripts/make-disk.py ${CMAKE_CURRENT_BINARY_DIR}/version.txt)
 add_custom_target(MambaDisk ALL DEPENDS Mamba.dsk)

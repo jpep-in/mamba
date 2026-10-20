@@ -5,7 +5,7 @@ extension, the Chooser entry and the "Lisez-moi" document (TEXT, creator
 ttxt: TeachText or SimpleText opens it), in MacRoman with CR line endings.
 
 Usage: python3 -I scripts/make-disk.py HFSUTILS_BIN Mamba.bin MambaChooser.bin
-       Lisez-moi.txt Mamba.dsk
+       Lisez-moi.txt Mamba.dsk version.txt
 """
 import os
 import pathlib
@@ -13,14 +13,9 @@ import subprocess
 import sys
 import tempfile
 
-hfs_bin, extension, chooser, readme, output = sys.argv[1:6]
-repo = pathlib.Path(__file__).resolve().parent.parent
-version = subprocess.run(["git", "-C", str(repo), "describe", "--always"],
-                         capture_output=True, text=True).stdout.strip() or "unknown"
-# "-dirty" only for changes to what goes on the disk, not to the documentation.
-if subprocess.run(["git", "-C", str(repo), "diff", "--quiet", "HEAD", "--", "src", "external",
-                   "patches", "CMakeLists.txt", "scripts/make-disk.py"]).returncode != 0:
-    version += "-dirty"
+hfs_bin, extension, chooser, readme, output, version_file = sys.argv[1:7]
+# The long version written by make-version.py ('vers' 1 of the files).
+version = pathlib.Path(version_file).read_text(encoding="utf-8").strip()
 
 text = pathlib.Path(readme).read_text(encoding="utf-8").replace("@VERSION@", version)
 data = text.replace("\r\n", "\n").replace("\n", "\r").encode("mac_roman")

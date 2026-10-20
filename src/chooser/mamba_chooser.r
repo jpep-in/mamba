@@ -5,6 +5,7 @@
  * Macintosh IV-216): device package, list label, button title, icon. */
 #include "Retro68.r"
 #include "Types.r"
+#include "version.r"                   /* 'vers' 1, generated (scripts/make-version.py) */
 
 /* Device package: flat code resource, header in .rsrcheader (chooser.c). */
 /* Locked: Retro68 code resources must not move once relocated. */

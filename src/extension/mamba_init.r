@@ -1,6 +1,7 @@
 /* Copyright (C) 2026  Jonathan Pepin
  * SPDX-License-Identifier: GPL-3.0-or-later */
 #include "Retro68.r"
+#include "version.r"                   /* 'vers' 1, generated (scripts/make-version.py) */
 
 type 'INIT' {
 	RETRO68_CODE_TYPE
