@@ -17,10 +17,16 @@ Les ROM, images système et produits restent hors Git.
 ## Construction
 
 ```bash
+tools/snow-runner/prepare-snow.sh
+```
+
+```bash
 cd tools/snow-runner && PATH="$HOME/.cargo/bin:$PATH" cargo build --release
 ```
 
 Le binaire est produit dans `build/snow-runner/release/snow-runner` ([.cargo/config.toml](.cargo/config.toml)). [Cargo.lock](Cargo.lock) part de celui de Snow v1.5.0 : sans lui, la résolution échoue, car `fluxfox`, dépendance de Snow, exige une crate dont toutes les versions compatibles ont été retirées de crates.io. Les fonctionnalités activées sont `mmap` (disques inscriptibles), `ethernet_nat`, `ethernet_nat_mactcp_helpers` (serveur RARP pour MacTCP) et `savestates`.
+
+Le NAT de Snow est construit depuis une copie corrigée : [prepare-snow.sh](prepare-snow.sh) clone Snow `v1.5.0` (révision `317c188`, vérifiée) dans `build/snow-patched` et y applique les patches de [patches/snow](../../patches/snow) ; la section `[patch]` de [Cargo.toml](Cargo.toml) y renvoie. Le script s'arrête si la révision diffère ou si un patch ne s'applique pas. Il se relance avant de reconstruire, après un nettoyage de `build/` ou un changement de patch. Le patch `0001` empêche le NAT de perdre des octets vers le Macintosh émulé ([SM-11](../../docs/fr/notes/sm-11-read-throughput.md)) ; il n'est pas encore signalé en amont. Snow reste sous licence MIT, dont la notice est dans le fichier `LICENSE` de la copie.
 
 ## Usage
 

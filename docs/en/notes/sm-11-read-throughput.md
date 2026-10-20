@@ -103,7 +103,7 @@ About once in ten runs under Snow, the SE/30 production bench failed: of the two
 
 **Cause.** Snow v1.5.0's NAT (`snow_nat`, `forward_tcp_os_to_smoltcp`) reads up to 64 KB from the host socket as soon as smoltcp's transmit buffer has any room, then `send_slice` accepts only what fits: the rest is lost without a message. A single 32 KB reply almost always fits in this 64 KB buffer; two replies sent together, about 65.7 KB, can exceed it. On the real SE/30, without this NAT, copies did not show this stall.
 
-**Bench fix.** Reading at most the buffer's free room (`send_capacity() - send_queue()`) removes the loss. With a snow-runner fixed this way, 20 consecutive runs of the SE/30 production bench pass, 79 checks out of 79 each, the 64 KB `FSRead` in 462 to 547 ticks (once 187), with no truncated SMB stream in the captures. Mamba does not change. This fix is not yet in the repository: the snow-runner built from `tools/snow-runner` keeps the defect.
+**Bench fix.** Reading at most the buffer's free room (`send_capacity() - send_queue()`) removes the loss. With a snow-runner fixed this way, 20 consecutive runs of the SE/30 production bench pass, 79 checks out of 79 each, the 64 KB `FSRead` in 462 to 547 ticks (once 187), with no truncated SMB stream in the captures. Another series exposed a second defect, unrelated to reading: the relay's "mute" command left from a local port MacTCP had reused, and Snow's NAT ignored its SYN ([SM-10](sm-10-intermittent-connection-refusal.md)). Once that port is chosen by Mamba, 20 new consecutive runs, built from the repository, pass: 79 checks out of 79 each, the 64 KB `FSRead` in 417 to 550 ticks. Mamba's read code does not change: the defect is in Snow's NAT, not in Mamba. The fix is patch [0001](../../../patches/snow/0001-nat-tcp-read-only-what-fits.patch), applied by [prepare-snow.sh](../../../tools/snow-runner/prepare-snow.sh) before snow-runner is built; it is not yet reported upstream.
 
 ## Limits
 
@@ -119,3 +119,4 @@ About once in ten runs under Snow, the SE/30 production bench failed: of the two
 | 20 October 2026 | 8.1 MB copy on the real SE/30; cost of checking signatures. |
 | 20 October 2026 | SHA-256 in 68000 assembly, signed session checked. |
 | 20 October 2026 | Intermittent stall under Snow: bytes lost by Snow's NAT, cause established by capture. |
+| 20 October 2026 | Snow NAT fix added to the bench (`patches/snow`), not reported upstream; 20 consecutive runs. |

@@ -30,6 +30,10 @@ git submodule update --init
 ```
 
 ```bash
+tools/snow-runner/prepare-snow.sh
+```
+
+```bash
 cd tools/snow-runner && PATH="$HOME/.cargo/bin:$PATH" cargo build --release
 ```
 
@@ -127,6 +131,7 @@ LC_ALL=C python3 -I scripts/trace-log.py build/snow/bench/run/memoire-deref-0003
 - **Images disque.** Snow écrit dans les images SCSI par `mmap` : snow-runner n'attache que des copies. Ne jamais modifier une image ouverte par un émulateur.
 - **hfsutils** garde son volume courant dans `$HOME/.hcwd` : les scripts lancent `hmount` avec `HOME` pointé vers un dossier de `build/`. `hls` rend 0 même pour un chemin absent.
 - **Cargo.lock de snow-runner** : il reprend celui de Snow v1.5.0 ; sans lui, la résolution échoue sur des versions retirées de crates.io.
+- **NAT de Snow corrigé** : snow-runner se construit contre une copie de Snow v1.5.0 préparée par `prepare-snow.sh` avec les patches de `patches/snow`. Sans elle, le NAT perd parfois la fin d'une réponse quand deux READ de 32 Ko sont en cours, et le banc échoue environ une fois sur dix ([SM-11](../notes/sm-11-read-throughput.md)).
 - **Réseau sous Snow.** AppleTalk ne se charge pas sur LocalTalk : la PRAM doit désigner EtherTalk (`$E0`–`$E3` = `00 00 00 0A`), et `--pram` la conserve. MacTCP traite `127.0.0.1` comme son propre bouclage : viser l'adresse réelle de l'hôte, avec la passerelle `10.0.0.1`.
 - **NAT de Snow et ports réutilisés.** Le NAT garde une connexion TCP fermée 45 secondes, en temps de l'hôte, et ignore pendant ce délai un SYN qui reprend les mêmes adresses et ports ; MacTCP échoue alors en `openFailed`, que MambaTest affiche `err=-36 result=-111`, alors qu'un mot de passe refusé s'affiche `err=-5023`. Une capture (`--pcap`), lue par [pcap-smb-check.py](../../../scripts/pcap-smb-check.py), montre l'ouverture TCP sans réponse ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
 - **Durées.** Le NAT de Snow retarde chaque acquittement d'environ 200 ms, et l'émulation tourne environ neuf fois plus vite que le matériel : les durées ne valent que pour comparer deux essais.

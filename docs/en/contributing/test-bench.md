@@ -30,6 +30,10 @@ git submodule update --init
 ```
 
 ```bash
+tools/snow-runner/prepare-snow.sh
+```
+
+```bash
 cd tools/snow-runner && PATH="$HOME/.cargo/bin:$PATH" cargo build --release
 ```
 
@@ -127,6 +131,7 @@ LC_ALL=C python3 -I scripts/trace-log.py build/snow/bench/run/memoire-deref-0003
 - **Disk images.** Snow writes to SCSI images through `mmap`: snow-runner attaches copies only. Never modify an image opened by an emulator.
 - **hfsutils** keeps its current volume in `$HOME/.hcwd`: the scripts run `hmount` with `HOME` pointing to a folder in `build/`. `hls` returns 0 even for a missing path.
 - **snow-runner's Cargo.lock** is taken from Snow v1.5.0; without it, resolution fails on versions withdrawn from crates.io.
+- **Fixed Snow NAT**: snow-runner builds against a copy of Snow v1.5.0 prepared by `prepare-snow.sh` with the patches of `patches/snow`. Without it, the NAT sometimes loses the end of a reply while two 32 KB READs are in flight, and the bench fails about once in ten runs ([SM-11](../notes/sm-11-read-throughput.md)).
 - **Networking under Snow.** AppleTalk does not load over LocalTalk: the PRAM must designate EtherTalk (`$E0`–`$E3` = `00 00 00 0A`), and `--pram` keeps it. MacTCP treats `127.0.0.1` as its own loopback: target the host's real address, with gateway `10.0.0.1`.
 - **Snow's NAT and reused ports.** The NAT keeps a closed TCP connection for 45 seconds of host time, and during that delay ignores a SYN that reuses the same addresses and ports; MacTCP then fails with `openFailed`, which MambaTest shows as `err=-36 result=-111`, whereas a refused password shows as `err=-5023`. A capture (`--pcap`), read by [pcap-smb-check.py](../../../scripts/pcap-smb-check.py), shows the unanswered TCP open ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
 - **Durations.** Snow's NAT delays each acknowledgement by about 200 ms, and emulation runs about nine times faster than the hardware: durations are only valid for comparing two runs.

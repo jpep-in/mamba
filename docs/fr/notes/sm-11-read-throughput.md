@@ -103,7 +103,7 @@ Environ une fois sur dix, sous Snow, le banc de production de la SE/30 échouait
 
 **Cause.** Le NAT de Snow v1.5.0 (`snow_nat`, `forward_tcp_os_to_smoltcp`) lit jusqu'à 64 Ko sur la socket de l'hôte dès que le tampon d'émission de smoltcp a la moindre place, puis `send_slice` n'en accepte que ce qui y tient : le reste est perdu sans message. Une seule réponse de 32 Ko tient presque toujours dans ce tampon de 64 Ko ; deux réponses envoyées ensemble, environ 65,7 Ko, peuvent le dépasser. Sur la SE/30 réelle, sans ce NAT, les copies n'ont pas montré ce blocage.
 
-**Correctif du banc.** Lire au plus la place libre du tampon (`send_capacity() - send_queue()`) supprime la perte. Avec un snow-runner ainsi corrigé, 20 essais consécutifs du banc de production de la SE/30 passent, 79 contrôles sur 79 chacun, le `FSRead` de 64 Ko en 462 à 547 ticks (une fois 187), sans flux SMB tronqué dans les captures. Mamba ne change pas. Ce correctif n'est pas encore intégré au dépôt : le snow-runner construit depuis `tools/snow-runner` garde le défaut.
+**Correctif du banc.** Lire au plus la place libre du tampon (`send_capacity() - send_queue()`) supprime la perte. Avec un snow-runner ainsi corrigé, 20 essais consécutifs du banc de production de la SE/30 passent, 79 contrôles sur 79 chacun, le `FSRead` de 64 Ko en 462 à 547 ticks (une fois 187), sans flux SMB tronqué dans les captures. Une autre série a mis au jour un second défaut, sans lien avec la lecture : la commande « mute » du relais partait d'un port local repris par MacTCP, et le NAT de Snow en ignorait le SYN ([SM-10](sm-10-intermittent-connection-refusal.md)). Une fois ce port choisi par Mamba, 20 nouveaux essais consécutifs, construits depuis le dépôt, passent : 79 contrôles sur 79 chacun, le `FSRead` de 64 Ko en 417 à 550 ticks. Le code de lecture de Mamba ne change pas : le défaut est dans le NAT de Snow, pas dans Mamba. Le correctif est le patch [0001](../../../patches/snow/0001-nat-tcp-read-only-what-fits.patch), appliqué par [prepare-snow.sh](../../../tools/snow-runner/prepare-snow.sh) avant la construction de snow-runner ; il n'est pas encore signalé en amont.
 
 ## Limites
 
@@ -119,3 +119,4 @@ Environ une fois sur dix, sous Snow, le banc de production de la SE/30 échouait
 | 20 octobre 2026 | Copie de 8,1 Mo sur la SE/30 réelle ; coût de la vérification des signatures. |
 | 20 octobre 2026 | SHA-256 en assembleur 68000, session signée vérifiée. |
 | 20 octobre 2026 | Blocage intermittent sous Snow : octets perdus par le NAT de Snow, cause établie par capture. |
+| 20 octobre 2026 | Correctif du NAT de Snow intégré au banc (`patches/snow`), non signalé en amont ; 20 essais consécutifs. |

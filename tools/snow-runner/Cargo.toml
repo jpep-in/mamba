@@ -21,3 +21,9 @@ snow_core = { git = "https://github.com/twvd/snow", tag = "v1.5.0", features = [
     "ethernet_nat_mactcp_helpers",
     "savestates",
 ] }
+
+# Snow's NAT with the patches of patches/snow (lost bytes toward the emulated
+# Mac, docs/en/notes/sm-11-read-throughput.md), prepared out of the source
+# tree by prepare-snow.sh.
+[patch."https://github.com/twvd/snow"]
+snow_nat = { path = "../../build/snow-patched/nat" }

@@ -1,0 +1,32 @@
+Snow v1.5.0 NAT: read from the host socket no more than smoltcp's transmit
+buffer can take. forward_tcp_os_to_smoltcp read up to 64 KB whenever
+can_send() was true, then send_slice() enqueued only what fit and the rest
+was silently discarded: the emulated Macintosh never received those bytes,
+with continuous sequence numbers and no retransmission. Two 32 KB SMB2 READ
+replies in flight (about 65.7 KB) exceed the 64 KB buffer often enough to
+stall about one network bench in ten (docs/en/notes/sm-11-read-throughput.md:
+relay 164,260 bytes, capture 164,092, the last READ reply 168 bytes short).
+Snow is MIT-licensed, Copyright (c) Thomas W.; its notice is in the
+LICENSE file of the patched tree. Not yet reported upstream.
+
+diff --git a/nat/src/lib.rs b/nat/src/lib.rs
+index 351977a..e4c48db 100644
+--- a/nat/src/lib.rs
++++ b/nat/src/lib.rs
+@@ -1322,9 +1322,13 @@ impl NatEngine {
+ 
+             let socket = self.sockets.get_mut::<tcp::Socket>(handle);
+ 
+-            // Forward data from Internet (OS socket) to emulator (smoltcp)
+-            if socket.can_send() {
+-                match entry.os_socket.read(&mut self.recv_buffer) {
++            // Forward data from Internet (OS socket) to emulator (smoltcp).
++            // Read no more than the transmit buffer can take: send_slice
++            // enqueues only what fits, and the rest would be lost.
++            let room = socket.send_capacity() - socket.send_queue();
++            if socket.can_send() && room > 0 {
++                let room = room.min(self.recv_buffer.len());
++                match entry.os_socket.read(&mut self.recv_buffer[..room]) {
+                     Ok(0) => {
+                         // Connection closed by remote
+                         self.stats
