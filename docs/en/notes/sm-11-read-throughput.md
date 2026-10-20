@@ -71,9 +71,33 @@ The macOS share requires signing. Once signing is in effect, libsmb2 computes ag
 
 The computation throughput on the SE/30 is that of the copy on the real SE/30: checking the signatures bounds reading from a server that requires them. Compiled with `-O2` instead of `-Os`, libsmb2's code gains only 3% (150 ticks); that change is not kept.
 
+## SHA-256 in 68000 assembly
+
+Signing is kept: the computation is made faster. libsmb2 patch 0004 replaces the byte-by-byte input of `SHA256Input` with a copy by whole blocks, and the compression of one block with [sha256_68k.s](../../../src/smb2port/sha256_68k.s). The code stays valid on the 68000: the rotations are made of `SWAP` and shifts of at most 7 bits; the SE/30's floating-point FPU is of no use here.
+
+| Version, under Snow | HMAC-SHA256 of 64 KB, SE/30 | Plus |
+| --- | --- | --- |
+| libsmb2's C, `-Os` | 154 ticks, 25.5 KB/s | 660 ticks, 6.0 KB/s |
+| Assembly, variables in memory, 8 rounds unrolled | 114 ticks | 411 ticks |
+| Assembly, variables in registers, 8 rounds unrolled | 106 ticks | 379 ticks |
+| Assembly, variables in registers, one round per loop (kept) | **88 ticks, 44.7 KB/s** | **397 ticks, 9.9 KB/s** |
+
+The compression alone takes 111 of the first version's 114 ticks: the input and the HMAC around it cost almost nothing. The one-round loop fits the 68030's 256-byte instruction cache, unlike the eight unrolled rounds; it loses 5% on the Plus, which has no cache.
+
+**Checks.** MambaTest compares SHA-256 of "abc" (FIPS 180), RFC 4231 case 1, a message at an odd address and 64 KB of zeros with digests computed on the host. A second libsmb2 session requires signing from the witness Samba and reads the 64 KB file again: the cksum is right, every reply having passed the HMAC check.
+
+| libsmb2 session, 64 KB file, under Snow | SE/30 | Plus |
+| --- | --- | --- |
+| Without signing | 1,042 ticks | 1,621 ticks |
+| With signing | 1,211 ticks | 2,087 ticks |
+| Network bench, diagnostic | 131 checks out of 131 | 131 checks out of 131 |
+| Network bench, production | 74 checks out of 74 | 74 checks out of 74 |
+
+The macOS share could not be replayed under Snow: the `mamba` account's test password is now refused there.
+
 ## Limits
 
-- With a server that requires signing, the throughput is bounded by the HMAC-SHA256 computation; without signing, the gain on the real SE/30 is not measured.
+- With a server that requires signing, the throughput stays bounded by the HMAC-SHA256 computation, now around 45 KB/s on the SE/30 under Snow; the gain on the real SE/30 is not measured.
 - The size of the Finder's reads on a large file is not recorded.
 - libsmb2's own time on the 68030 and the copy of the data out of MacTCP's buffer are not measured.
 
@@ -83,3 +107,4 @@ The computation throughput on the SE/30 is that of the copy on the real SE/30: c
 | --- | --- |
 | 20 October 2026 | Written. |
 | 20 October 2026 | 8.1 MB copy on the real SE/30; cost of checking signatures. |
+| 20 October 2026 | SHA-256 in 68000 assembly, signed session checked. |

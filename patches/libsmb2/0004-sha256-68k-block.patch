@@ -1,0 +1,76 @@
+SHA-256 for the 68000: block compression in assembly and input by whole
+runs instead of byte by byte, when MAMBA_SHA256_BLOCK is defined. With
+signing in effect (macOS file sharing requires it), libsmb2 checks the
+HMAC-SHA256 of every reply, READ data included; in C at -Os that hash ran
+at 25.5 KB/s on an SE/30 and bounded the reading throughput
+(docs/en/notes/sm-11-read-throughput.md).
+
+--- a/lib/sha224-256.c	2026-10-20 09:59:47
++++ b/lib/sha224-256.c	2026-10-20 09:59:47
+@@ -65,6 +65,12 @@
+     (((context)->Length_Low += (length)) < addTemp) &&     \
+     (++(context)->Length_High == 0) ? 1 : 0)
+ 
++#ifdef MAMBA_SHA256_BLOCK
++#include <string.h>
++/* Compression of one block in 68000 assembly (src/smb2port/sha256_68k.s). */
++void mamba_sha256_block (uint32_t H[8], const uint8_t block[64]);
++#endif
++
+ /* Local Function Prototypes */
+ static void SHA224_256Finalize (SHA256Context * context, uint8_t Pad_Byte);
+ static void SHA224_256PadMessage (SHA256Context * context, uint8_t Pad_Byte);
+@@ -245,6 +251,25 @@
+   if (context->Corrupted)
+     return context->Corrupted;
+ 
++#ifdef MAMBA_SHA256_BLOCK
++  /* Whole runs at once: one copy and one length update per block, instead
++   * of one per byte. */
++  while (length && !context->Corrupted)
++    {
++      size_t n = SHA256_Message_Block_Size - context->Message_Block_Index;
++
++      if (n > length)
++	n = length;
++      memcpy (&context->Message_Block[context->Message_Block_Index],
++	      message_array, n);
++      context->Message_Block_Index += (int_least16_t) n;
++      if (!SHA224_256AddLength (context, (uint32_t) n << 3) &&
++	  (context->Message_Block_Index == SHA256_Message_Block_Size))
++	SHA224_256ProcessMessageBlock (context);
++      message_array += n;
++      length -= n;
++    }
++#else
+   while (length-- && !context->Corrupted)
+     {
+       context->Message_Block[context->Message_Block_Index++] =
+@@ -257,6 +282,7 @@
+       message_array++;
+     }
+ 
++#endif
+   return shaSuccess;
+ 
+ }
+@@ -458,6 +484,11 @@
+ static void
+ SHA224_256ProcessMessageBlock (SHA256Context * context)
+ {
++#ifdef MAMBA_SHA256_BLOCK
++  mamba_sha256_block (context->Intermediate_Hash, context->Message_Block);
++  context->Message_Block_Index = 0;
++}
++#else
+   /* Constants defined in FIPS-180-2, section 4.2.2 */
+   static const uint32_t K[64] = {
+     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b,
+@@ -526,6 +557,7 @@
+ 
+   context->Message_Block_Index = 0;
+ }
++#endif
+ 
+ /*
+  * SHA224_256Reset

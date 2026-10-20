@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.16)
 
-project(Mamba VERSION 0.1.0 LANGUAGES C)
+project(Mamba VERSION 0.1.0 LANGUAGES C ASM)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Retro68")
     message(FATAL_ERROR "Configure with the Retro68 toolchain (see CMakeUserPresets.json)")
@@ -26,7 +26,8 @@ file(MAKE_DIRECTORY ${SMB2_PATCHED})
 foreach(SMB2_PAIR
         "0001-portable-endian-big-endian.patch:include/portable-endian.h"
         "0002-max-vectors-configurable.patch:include/libsmb2-private.h"
-        "0003-ntlmv2-server-timestamp.patch:lib/ntlmssp.c")
+        "0003-ntlmv2-server-timestamp.patch:lib/ntlmssp.c"
+        "0004-sha256-68k-block.patch:lib/sha224-256.c")
     string(REPLACE ":" ";" SMB2_PAIR "${SMB2_PAIR}")
     list(GET SMB2_PAIR 0 SMB2_PATCH_NAME)
     list(GET SMB2_PAIR 1 SMB2_FILE)
@@ -45,11 +46,14 @@ foreach(SMB2_PAIR
     endif()
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${SMB2_PATCH} ${SMB2_ORIGINAL})
 endforeach()
-add_library(smb2mac STATIC ${SMB2_SOURCES})
+# SHA-256 block compression in 68000 assembly (patch 0004, MAMBA_SHA256_BLOCK):
+# the HMAC of signed replies bounded the reading throughput.
+add_library(smb2mac STATIC ${SMB2_SOURCES} src/smb2port/sha256_68k.s)
 target_include_directories(smb2mac BEFORE PRIVATE ${SMB2_PATCHED})
 # SMB2_MAX_VECTORS: 32 instead of 256 (patch 0002); a Mamba compound request
 # (CREATE, READ, CLOSE) uses about ten.
 target_compile_definitions(smb2mac PRIVATE HAVE_CONFIG_H _FILE_OFFSET_BITS=64 SMB2_MAX_VECTORS=32
+    MAMBA_SHA256_BLOCK
     "_U_=__attribute__((unused))" asprintf=asiprintf vasprintf=vasiprintf
     snprintf=sniprintf vsnprintf=vsniprintf sprintf=siprintf)
 target_compile_options(smb2mac PRIVATE -Os -w -ffunction-sections -fdata-sections

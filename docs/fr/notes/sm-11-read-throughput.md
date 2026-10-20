@@ -71,9 +71,33 @@ Le partage de macOS exige la signature. Une fois la signature en vigueur, libsmb
 
 Le débit du calcul sur la SE/30 est celui de la copie sur la SE/30 réelle : la vérification des signatures borne la lecture depuis un serveur qui les exige. Compilé en `-O2` au lieu de `-Os`, le code de libsmb2 ne gagne que 3 % (150 ticks) ; ce changement n'est pas gardé.
 
+## SHA-256 en assembleur 68000
+
+La signature est gardée : le calcul est accéléré. Le patch 0004 de libsmb2 remplace l'entrée octet par octet de `SHA256Input` par une copie par blocs entiers, et la compression d'un bloc par [sha256_68k.s](../../../src/smb2port/sha256_68k.s). Le code reste valable sur le 68000 : les rotations sont faites de `SWAP` et de décalages d'au plus 7 bits ; le FPU de la SE/30, flottant, ne sert à rien ici.
+
+| Version, sous Snow | HMAC-SHA256 de 64 Ko, SE/30 | Plus |
+| --- | --- | --- |
+| C de libsmb2, `-Os` | 154 ticks, 25,5 Ko/s | 660 ticks, 6,0 Ko/s |
+| Assembleur, variables en mémoire, 8 tours déroulés | 114 ticks | 411 ticks |
+| Assembleur, variables en registres, 8 tours déroulés | 106 ticks | 379 ticks |
+| Assembleur, variables en registres, un tour par boucle (gardée) | **88 ticks, 44,7 Ko/s** | **397 ticks, 9,9 Ko/s** |
+
+La compression seule prend 111 des 114 ticks de la première version : l'entrée et le HMAC autour ne coûtent presque rien. La boucle d'un seul tour tient dans le cache d'instructions de 256 octets du 68030, contrairement aux huit tours déroulés ; elle perd 5 % sur le Plus, qui n'a pas de cache.
+
+**Contrôles.** MambaTest compare SHA-256 de « abc » (FIPS 180), le cas 1 de la RFC 4231, un message à une adresse impaire et 64 Ko de zéros aux empreintes calculées sur l'hôte. Une seconde session libsmb2 exige la signature du Samba témoin et relit le fichier de 64 Ko : le cksum est juste, chaque réponse ayant passé la vérification du HMAC.
+
+| Session libsmb2, fichier de 64 Ko, sous Snow | SE/30 | Plus |
+| --- | --- | --- |
+| Sans signature | 1 042 ticks | 1 621 ticks |
+| Avec signature | 1 211 ticks | 2 087 ticks |
+| Banc réseau, diagnostic | 131 contrôles sur 131 | 131 contrôles sur 131 |
+| Banc réseau, production | 74 contrôles sur 74 | 74 contrôles sur 74 |
+
+Le partage de macOS n'a pas pu être rejoué sous Snow : le mot de passe de test du compte `mamba` y est désormais refusé.
+
 ## Limites
 
-- Avec un serveur qui exige la signature, le débit est borné par le calcul du HMAC-SHA256 ; sans signature, le gain sur la SE/30 réelle n'est pas mesuré.
+- Avec un serveur qui exige la signature, le débit reste borné par le calcul du HMAC-SHA256, désormais vers 45 Ko/s sur la SE/30 sous Snow ; le gain sur la SE/30 réelle n'est pas mesuré.
 - La taille des lectures du Finder sur un gros fichier n'est pas relevée.
 - Le temps propre de libsmb2 sur le 68030 et la copie des données hors du tampon de MacTCP ne sont pas mesurés.
 
@@ -83,3 +107,4 @@ Le débit du calcul sur la SE/30 est celui de la copie sur la SE/30 réelle : la
 | --- | --- |
 | 20 octobre 2026 | Rédaction. |
 | 20 octobre 2026 | Copie de 8,1 Mo sur la SE/30 réelle ; coût de la vérification des signatures. |
+| 20 octobre 2026 | SHA-256 en assembleur 68000, session signée vérifiée. |

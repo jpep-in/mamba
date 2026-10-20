@@ -69,6 +69,7 @@ libsmb2 is the `external/libsmb2` submodule, pinned to revision `4cce769`. Its s
 | `0001-portable-endian-big-endian.patch` | Adds the big-endian branch of `portable-endian.h` |
 | `0002-max-vectors-configurable.patch` | Makes `SMB2_MAX_VECTORS` configurable; its value is set in `CMakeLists.txt`, for the reason given in [Macintosh files](../how-it-works/macintosh-files.md) |
 | `0003-ntlmv2-server-timestamp.patch` | NTLMv2 timestamp taken from the server's challenge rather than the client clock ([SMB volume](../how-it-works/smb-volume.md)) |
+| `0004-sha256-68k-block.patch` | SHA-256: input by whole blocks and compression of one block by [sha256_68k.s](../../../src/smb2port/sha256_68k.s), in 68000 assembly, when `MAMBA_SHA256_BLOCK` is defined ([SMB volume](../how-it-works/smb-volume.md)) |
 
 libsmb2's `printf` family is redirected to newlib's integer versions, which avoids pulling in about 26 KB of floating-point code.
 

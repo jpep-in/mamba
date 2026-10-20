@@ -65,6 +65,8 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 
 **Dossier refusé signalé au dossier lui-même.** Le Finder prend une erreur pendant l'énumération d'un dossier pour la fin de sa liste. Un dossier que le serveur refuse de lister rend donc `afpAccessDenied` dès qu'on le désigne pour l'ouvrir, et le Finder affiche son alerte d'accès au lieu d'une fenêtre vide ([SM-12](../notes/sm-12-denied-folders.md)).
 
+**SHA-256 en assembleur.** Avec un serveur qui exige la signature, comme le partage de fichiers de macOS, libsmb2 vérifie le HMAC-SHA256 de chaque réponse, données des READ comprises. En C, ce calcul plafonnait la lecture sur la SE/30 au débit mesuré sur matériel. La compression d'un bloc est écrite en assembleur 68000 et l'entrée se fait par blocs entiers ; la vérification est gardée ([SM-11](../notes/sm-11-read-throughput.md)).
+
 **READ envoyés ensemble.** Sur la SE/30 réelle, Mamba lisait environ quatre fois moins vite que Fetch : chaque READ attendait la fin du précédent et payait sa propre latence. Une lecture longue, comme celles du Finder pendant une copie, part désormais en plusieurs READ envoyés ensemble. Le gain sur matériel reste à mesurer ([SM-11](../notes/sm-11-read-throughput.md)).
 
 **Noms raccourcis plutôt que masqués.** Masquer un fichier dont le nom ne tient pas dans HFS le rendait inaccessible depuis le Macintosh. Le suffixe `#` suivi de l'identifiant reprend le format de Netatalk pour ses clients AFP 2 ; comme les identifiants de Mamba sont stables et uniques, le nom raccourci reste le même d'un listage à l'autre et ne se confond avec aucun autre ([SM-08](../notes/sm-08-mac-names.md)). À réexaminer avec l'écriture : un nom saisi sur le Macintosh devra être traduit dans l'autre sens.

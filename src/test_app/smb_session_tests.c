@@ -102,7 +102,7 @@ static void test_list_root(struct smb2_context *smb2)
     check(status == 0 && found, "smb2 listing of the share root", (OSErr)status);
 }
 
-static void test_read_witness(struct smb2_context *smb2)
+static void test_read_witness(struct smb2_context *smb2, int sign)
 {
     static uint8_t chunk[16384];
     struct smb2fh *fh;
@@ -129,10 +129,11 @@ static void test_read_witness(struct smb2_context *smb2)
     }
     ticks = (long)TickCount() - ticks;
     crc = cksum_final(crc, (unsigned long)total);
-    line("smb2: read temoin-64k.txt %ld bytes in %ld ticks, cksum %lu, end %d", total, ticks,
-         crc, status);
-    check(total == 65536 && crc == kWitnessCksum, "smb2 read of 64 KB checked (cksum)",
-          (OSErr)status);
+    line("smb2: %sread temoin-64k.txt %ld bytes in %ld ticks, cksum %lu, end %d",
+         sign ? "signed " : "", total, ticks, crc, status);
+    check(total == 65536 && crc == kWitnessCksum,
+          sign ? "smb2 signed read of 64 KB, every reply's HMAC-SHA256 checked (cksum)"
+               : "smb2 read of 64 KB checked (cksum)", (OSErr)status);
     if (fh != NULL) {
         memset(&reply, 0, sizeof(reply));
         if (smb2_close_async(smb2, fh, reply_received, &reply) == 0)
@@ -165,7 +166,10 @@ static void report_block_usage(void)
     check(damaged == 0 && stats->failures == 0, "smb2 session entirely inside the block", 0);
 }
 
-void test_smb_session(uint32_t host, uint16_t port)
+/* One session; sign: the client requires signing, as macOS file sharing
+ * does, so that libsmb2 checks the HMAC-SHA256 of every reply (the block
+ * compression is in assembly, patch 0004). */
+static void run_session(uint32_t host, uint16_t port, int sign)
 {
     static char server[32], user[32], password[96];
     struct smb2_context *smb2;
@@ -189,10 +193,13 @@ void test_smb_session(uint32_t host, uint16_t port)
     memset(password, 0, sizeof(password));
     smb2_set_security_mode(smb2, SMB2_NEGOTIATE_SIGNING_ENABLED);
     smb2_set_version(smb2, SMB2_VERSION_0210);
+    if (sign)
+        smb2_set_sign(smb2, 1);
     gServices = 0;
     if (connect_share(smb2, server, user) == 0) {
-        test_list_root(smb2);
-        test_read_witness(smb2);
+        if (!sign)
+            test_list_root(smb2);
+        test_read_witness(smb2, sign);
         disconnect_share(smb2);
     }
     smb2_destroy_context(smb2);
@@ -200,4 +207,10 @@ void test_smb_session(uint32_t host, uint16_t port)
          "block %ld)",
          (long)TickCount() - start, gServices, free_before, (long)FreeMem(), (long)MaxBlock());
     report_block_usage();
+}
+
+void test_smb_session(uint32_t host, uint16_t port)
+{
+    run_session(host, port, 0);
+    run_session(host, port, 1);
 }
