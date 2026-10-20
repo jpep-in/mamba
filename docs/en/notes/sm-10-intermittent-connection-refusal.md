@@ -22,6 +22,8 @@ The four connections whose port had been reused are exactly the four failures. W
 
 [socket_shim.c](../../../src/net/socket_shim.c) now fills the `localPort` field of `TCPActiveOpen`: the first port is drawn from `TickCount` in the dynamic range (49152 to 65535), then each connection takes the next one. A given port only comes back after 16,384 connections. Nothing changes in libsmb2. A firewall or NAT router that keeps a closed connection for a while would behave like Snow's NAT; the correction applies to it too, although that case has not been tried.
 
+The port choice later moved into [tcp_stream.c](../../../src/net/tcp_stream.c) (`tcp_next_local_port`), which `tcp_connect` uses too: MambaTest's direct connections, among them the one that commands the bench relay, still let MacTCP choose. On the emulated SE/30, the second relay command took port 1121 again, closed 3.3 s earlier; its SYN got no answer and the "network loss: mute" check failed ([SM-11](sm-11-read-throughput.md)).
+
 ## Telling the two refusals apart
 
 MacTCP returns `openFailed` both for an unanswered SYN and for a RST from the server ([NT-01](nt-01-mactcp-under-snow.md)): `ECONNREFUSED` remains the right translation on the transport side. It is the refused authentication that becomes recognisable. Before destroying the libsmb2 context after a failure, [smb_session.c](../../../src/extension/smb_volume/smb_session.c) reads its NT status (`smb2_get_nterror`); `Control` 129 then returns `afpUserNotAuth` (-5023), the error of an AppleShare server that refuses the name or the password, instead of `ioErr`. `result` keeps libsmb2's errno.
@@ -79,3 +81,4 @@ The system matrix (RAM volume) was not run again: the change only touches the TC
 | 19 October 2026 | Written. |
 | 19 October 2026 | Refused authentication returned as `afpUserNotAuth`, distinct from a refused TCP open. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
+| 20 October 2026 | Local port chosen for MambaTest's direct connections too (`tcp_connect`). |

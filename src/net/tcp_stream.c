@@ -113,6 +113,24 @@ OSErr tcp_abort(uint32_t stream)
     return tcp_call(&call, TCPAbort, 600);
 }
 
+/* Local port of each connection, chosen here rather than by MacTCP, in the
+ * dynamic range (49152-65535), one more per connection. Under Snow, MacTCP
+ * took its ports in 1024-2047 and gave one again within a minute; the
+ * emulator's NAT drops a SYN whose ports match a connection closed less than
+ * 45 s before, and the open failed (docs/en/notes/sm-10-intermittent-
+ * connection-refusal.md). A middlebox that keeps a closed connection a while
+ * would do the same. */
+uint16_t tcp_next_local_port(void)
+{
+    static uint16_t port;
+
+    if (port == 0)
+        port = (uint16_t)(49152U + (uint16_t)(TickCount() & 0x3FFF));
+    else if (++port < 49152U)
+        port = 49152U;
+    return port;
+}
+
 OSErr tcp_connect(uint32_t host, uint16_t port, Ptr rcvbuf, long rcvlen, uint32_t *stream)
 {
     static TcpCall call;
@@ -132,6 +150,7 @@ OSErr tcp_connect(uint32_t host, uint16_t port, Ptr rcvbuf, long rcvlen, uint32_
     pb[35] = 15;                                            /* commandTimeoutValue (s) */
     pb_write32(pb, 36, host);                               /* remoteHost */
     pb_write16(pb, 40, port);                               /* remotePort */
+    pb_write16(pb, 46, tcp_next_local_port());              /* localPort */
     err = tcp_call(&call, TCPActiveOpen, 20 * 60L);
     if (err == commandTimeout)
         tcp_abort(*stream);

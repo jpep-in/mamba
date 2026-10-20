@@ -48,6 +48,10 @@ OSErr tcp_last_error(void);
 /* Synchronous TCPAbort: ends the connection and its pending calls. */
 OSErr tcp_abort(uint32_t stream);
 
+/* Local port for the next TCPActiveOpen, in the dynamic range: one more
+ * per connection, so that a port closed shortly before is not reused. */
+uint16_t tcp_next_local_port(void);
+
 /* Creates a stream with rcvlen bytes of buffer and connects it to
  * host:port; *stream is 0 on failure, the stream then released. */
 OSErr tcp_connect(uint32_t host, uint16_t port, Ptr rcvbuf, long rcvlen, uint32_t *stream);

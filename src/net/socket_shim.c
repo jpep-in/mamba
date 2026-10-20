@@ -217,24 +217,6 @@ int mamba_socket(int domain, int type, int protocol)
     return kFirstSocketFd + i;
 }
 
-/* Local port of each connection, chosen here rather than by MacTCP, in the
- * dynamic range (49152-65535), one more per connection. Under Snow, MacTCP
- * took its ports in 1024-2047 and gave one again within a minute; the
- * emulator's NAT drops a SYN whose ports match a connection closed less than
- * 45 s before, and the open failed (docs/en/notes/sm-10-intermittent-
- * connection-refusal.md). A middlebox that keeps a closed connection a while
- * would do the same. */
-static uint16_t next_local_port(void)
-{
-    static uint16_t port;
-
-    if (port == 0)
-        port = (uint16_t)(49152U + (uint16_t)(TickCount() & 0x3FFF));
-    else if (++port < 49152U)
-        port = 49152U;
-    return port;
-}
-
 int mamba_connect(int fd, const struct sockaddr *addr, socklen_t len)
 {
     Socket *s = socket_for_fd(fd);
@@ -252,7 +234,7 @@ int mamba_connect(int fd, const struct sockaddr *addr, socklen_t len)
     pb[35] = 15;                                            /* commandTimeoutValue (s) */
     pb_write32(pb, 36, in->sin_addr.s_addr);                /* remoteHost */
     pb_write16(pb, 40, in->sin_port);                       /* remotePort */
-    pb_write16(pb, 46, next_local_port());                  /* localPort */
+    pb_write16(pb, 46, tcp_next_local_port());              /* localPort */
     if (tcp_start(&s->open, TCPActiveOpen) != noErr) {
         s->state = kFailed;
         return fail_with(ECONNREFUSED);

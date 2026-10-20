@@ -22,6 +22,8 @@ Les quatre connexions dont le port avait été réutilisé sont exactement les q
 
 [socket_shim.c](../../../src/net/socket_shim.c) remplit désormais le champ `localPort` de `TCPActiveOpen` : le premier port est tiré de `TickCount` dans la plage dynamique (49152 à 65535), puis chaque connexion prend le suivant. Un même port ne revient qu'après 16 384 connexions. Rien ne change dans libsmb2. Un pare-feu ou un routeur NAT qui garde une connexion fermée quelque temps se comporterait comme le NAT de Snow ; la correction vaut aussi pour lui, sans que ce cas ait été essayé.
 
+Le choix du port est ensuite passé dans [tcp_stream.c](../../../src/net/tcp_stream.c) (`tcp_next_local_port`), que `tcp_connect` emploie aussi : les connexions directes de MambaTest, dont celle qui commande le relais du banc, laissaient encore MacTCP choisir. Sur la SE/30 émulée, la seconde commande du relais a repris le port 1121, fermé 3,3 s plus tôt ; son SYN est resté sans réponse et le contrôle « network loss: mute » a échoué ([SM-11](sm-11-read-throughput.md)).
+
 ## Distinguer les deux refus
 
 MacTCP rend `openFailed` aussi bien pour un SYN sans réponse que pour un RST du serveur ([NT-01](nt-01-mactcp-under-snow.md)) : `ECONNREFUSED` reste la bonne traduction côté transport. C'est le refus d'authentification qui devient reconnaissable. Avant de détruire le contexte de libsmb2 après un échec, [smb_session.c](../../../src/extension/smb_volume/smb_session.c) lit son statut NT (`smb2_get_nterror`) ; le `Control` 129 rend alors `afpUserNotAuth` (-5023), l'erreur d'un serveur AppleShare qui refuse le nom ou le mot de passe, au lieu de `ioErr`. `result` garde l'errno de libsmb2.
@@ -79,3 +81,4 @@ La matrice des systèmes (volume en mémoire) n'a pas été relancée : le chang
 | 19 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Refus d'authentification rendu en `afpUserNotAuth`, distinct d'une ouverture TCP refusée. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
+| 20 octobre 2026 | Port local choisi aussi pour les connexions directes de MambaTest (`tcp_connect`). |
