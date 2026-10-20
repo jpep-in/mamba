@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.16)
 
 # Mamba's version, alone on its line: its build number counts the commits
 # since this line last changed (.claude/rules/versioning.md).
-set(MAMBA_VERSION 0.1.0)
+set(MAMBA_VERSION 0.7.0)
 project(Mamba VERSION ${MAMBA_VERSION} LANGUAGES C ASM)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Retro68")
