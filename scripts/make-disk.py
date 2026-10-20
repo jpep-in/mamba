@@ -1,11 +1,12 @@
 # Copyright (C) 2026  Jonathan Pepin
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Builds the Mamba distribution disk: an 800 KB HFS floppy image with the
-extension, the Chooser entry and the "Lisez-moi" document (TEXT, creator
-ttxt: TeachText or SimpleText opens it), in MacRoman with CR line endings.
+"Mamba" file (extension and Chooser entry in one RDEV file) and the
+"Lisez-moi" document (TEXT, creator ttxt: TeachText or SimpleText opens it),
+in MacRoman with CR line endings.
 
-Usage: python3 -I scripts/make-disk.py HFSUTILS_BIN Mamba.bin MambaChooser.bin
-       Lisez-moi.txt Mamba.dsk version.txt
+Usage: python3 -I scripts/make-disk.py HFSUTILS_BIN Mamba.bin Lisez-moi.txt Mamba.dsk
+       version.txt
 """
 import os
 import pathlib
@@ -13,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 
-hfs_bin, extension, chooser, readme, output, version_file = sys.argv[1:7]
+hfs_bin, mamba, readme, output, version_file = sys.argv[1:6]
 # The long version written by make-version.py ('vers' 1 of the files).
 version = pathlib.Path(version_file).read_text(encoding="utf-8").strip()
 
@@ -39,8 +40,7 @@ with tempfile.TemporaryDirectory() as work:
     hfs("hformat", "-l", "Mamba", image)
     hfs("hmount", image)
     try:
-        hfs("hcopy", "-m", extension, ":Mamba")
-        hfs("hcopy", "-m", chooser, ":MambaChooser")
+        hfs("hcopy", "-m", mamba, ":Mamba")
         hfs("hcopy", "-r", readme_raw, ":Lisez-moi")
         hfs("hattrib", "-t", "TEXT", "-c", "ttxt", ":Lisez-moi")
     finally:

@@ -47,11 +47,12 @@ cmake --build build/retro68
 
 | Cible | Produit | Contenu |
 | --- | --- | --- |
-| `Mamba` | `build/retro68/Mamba.bin` | Extension, profil de production (`MAMBA_PRODUCTION`) |
+| `Mamba_RDEV` | `build/retro68/Mamba.bin` | Fichier livré « Mamba » : un fichier `RDEV` qui réunit l'entrée du Chooser et l'extension de production ([CH-06](../notes/ch-06-single-file.md)) |
+| `MambaInit` | `build/retro68/MambaInit.bin` | Extension seule, profil de production (`MAMBA_PRODUCTION`), copiée dans `Mamba.bin` |
 | `MambaTrace` | `build/retro68/MambaTrace.bin` | Extension, profil de diagnostic : volume en mémoire, grand trace log |
 | `MambaTest` | `build/retro68/MambaTest.bin`, `.dsk` | Application de diagnostic du banc |
-| `MambaChooser_RDEV` | `build/retro68/MambaChooser.bin` | Entrée du Chooser, fichier `RDEV` |
-| `MambaDisk` | `build/retro68/Mamba.dsk` | Disquette de distribution de 800 Ko : extension de production, entrée du Chooser et document « Lisez-moi » |
+| `MambaChooser_RDEV` | `build/retro68/MambaChooser.bin` | Entrée du Chooser seule, fichier `RDEV`, pour le banc avec `MambaTrace` |
+| `MambaDisk` | `build/retro68/Mamba.dsk` | Disquette de distribution de 800 Ko : fichier « Mamba » et document « Lisez-moi » |
 | `smb2mac` | bibliothèque statique | libsmb2 compilée pour le 68000 |
 
 Les fichiers `.bin` sont au format MacBinary : ils conservent les deux forks, le type et le creator. Les extensions sont des ressources de code plates (`--mac-flat`) transformées en `INIT` par Rez ; le fichier [mamba_init.r](../../../src/extension/mamba_init.r) y ajoute la ressource `sysz` du profil. La version vient de `set(MAMBA_VERSION x.y.z)` dans `CMakeLists.txt`. À chaque construction, [make-version.py](../../../scripts/make-version.py) en tire la ressource `'vers'` 1 de l'extension et de l'entrée du Chooser, que montre « Get Info » du Finder, et la version longue de la disquette : `0.7.0d3 (ec5a6a5), © 2026 Jonathan Pepin, GPL-3.0`, où `d3` compte les commits depuis le dernier changement de `MAMBA_VERSION`. La règle de numérotation est dans [.claude/rules/versioning.md](../../../.claude/rules/versioning.md).

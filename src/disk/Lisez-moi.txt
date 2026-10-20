@@ -9,8 +9,7 @@ Mamba est en développement. Il a été essayé en émulation, sur un Macintosh 
 
 CONTENU DE CETTE DISQUETTE
 
-Mamba : l'extension, qui sert le volume au Finder.
-MambaChooser : l'entrée du Chooser, qui établit la connexion.
+Mamba : l'extension, qui sert le volume au Finder, et son entrée dans le Chooser, qui établit la connexion.
 Lisez-moi : ce document.
 
 
@@ -25,19 +24,19 @@ CONFIGURATION REQUISE
 
 INSTALLATION SOUS SYSTEM 6
 
-1. Glisser Mamba et MambaChooser dans le System Folder.
+1. Glisser Mamba dans le System Folder.
 2. Redémarrer.
 
 
 INSTALLATION SOUS SYSTEM 7
 
-1. Glisser Mamba et MambaChooser sur l'icône du System Folder. Le Finder propose de les ranger dans le dossier Extensions : cliquer sur « OK ».
+1. Glisser Mamba sur l'icône du System Folder. Le Finder propose de le ranger dans le dossier Extensions : cliquer sur « OK ».
 2. Redémarrer.
 
 
 CONNEXION À UN PARTAGE
 
-1. Ouvrir le Chooser dans le menu Pomme et cliquer sur l'icône MambaChooser. Mamba cherche les serveurs du réseau pendant environ deux secondes ; la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés.
+1. Ouvrir le Chooser dans le menu Pomme et cliquer sur l'icône Mamba. Mamba cherche les serveurs du réseau pendant environ deux secondes ; la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés.
 2. Choisir un serveur et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… » et taper son adresse IP ou son nom en .local.
 3. Taper le nom d'utilisateur et le mot de passe, puis cliquer sur « Connect ».
 4. Choisir le partage dans la liste et cliquer sur « Connect ».
@@ -58,7 +57,7 @@ Glisser l'icône du volume vers la corbeille.
 
 DÉSINSTALLATION
 
-Retirer Mamba et MambaChooser du System Folder (sous System 7, du dossier Extensions), puis redémarrer.
+Retirer Mamba du System Folder (sous System 7, du dossier Extensions), puis redémarrer.
 
 
 LICENCE
@@ -79,8 +78,7 @@ Mamba is in development. It has been tried in emulation, on a Macintosh Plus and
 
 CONTENTS OF THIS DISK
 
-Mamba: the extension, which serves the volume to the Finder.
-MambaChooser: the Chooser entry, which makes the connection.
+Mamba: the extension, which serves the volume to the Finder, and its Chooser entry, which makes the connection.
 Lisez-moi: this document.
 
 
@@ -95,19 +93,19 @@ REQUIREMENTS
 
 INSTALLATION UNDER SYSTEM 6
 
-1. Drag Mamba and MambaChooser into the System Folder.
+1. Drag Mamba into the System Folder.
 2. Restart.
 
 
 INSTALLATION UNDER SYSTEM 7
 
-1. Drag Mamba and MambaChooser onto the System Folder icon. The Finder offers to put them in the Extensions folder: click "OK".
+1. Drag Mamba onto the System Folder icon. The Finder offers to put it in the Extensions folder: click "OK".
 2. Restart.
 
 
 CONNECTING TO A SHARE
 
-1. Open the Chooser from the Apple menu and click the MambaChooser icon. Mamba looks for the network's servers for about two seconds; the list shows the servers already used, then those it found.
+1. Open the Chooser from the Apple menu and click the Mamba icon. Mamba looks for the network's servers for about two seconds; the list shows the servers already used, then those it found.
 2. Choose a server and click "Connect". For a server missing from the list, click "New…" and type its IP address or its .local name.
 3. Type the user name and the password, then click "Connect".
 4. Choose the share from the list and click "Connect".
@@ -128,7 +126,7 @@ Drag the volume's icon to the Trash.
 
 UNINSTALLING
 
-Remove Mamba and MambaChooser from the System Folder (under System 7, from the Extensions folder), then restart.
+Remove Mamba from the System Folder (under System 7, from the Extensions folder), then restart.
 
 
 LICENCE

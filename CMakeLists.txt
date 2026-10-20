@@ -119,7 +119,7 @@ function(mamba_init name)
     add_dependencies(${name}_INIT MambaVersion)
 endfunction()
 mamba_init(MambaTrace)
-mamba_init(Mamba MAMBA_PRODUCTION)
+mamba_init(MambaInit MAMBA_PRODUCTION)
 
 # Chooser entry: an RDEV file whose 'PACK' -4096 device package is a flat
 # code resource (src/chooser/chooser.c, Inside Macintosh IV-216); a pascal
@@ -137,17 +137,30 @@ add_custom_command(
 add_custom_target(MambaChooser_RDEV ALL DEPENDS MambaChooser.bin)
 add_dependencies(MambaChooser_RDEV MambaVersion)
 
-# Distribution disk: the production extension, the Chooser entry and the
-# "Lisez-moi" document on an 800 KB HFS floppy (scripts/make-disk.py), with
+# The delivered file, "Mamba": one RDEV file holding the Chooser entry and
+# the production extension, whose INIT the system runs at startup from an
+# RDEV file as from an INIT file (docs/en/notes/ch-06-single-file.md).
+# MambaTrace (diagnostic) and MambaChooser stay separate for the bench.
+add_custom_command(
+    OUTPUT Mamba.bin
+    COMMAND ${REZ} -I${REZ_INCLUDE_PATH} -I${CMAKE_CURRENT_BINARY_DIR}
+            ${CMAKE_CURRENT_SOURCE_DIR}/src/chooser/mamba_chooser.r --copy MambaInit.bin
+            -o Mamba.bin -t RDEV -c Mmbc
+    DEPENDS MambaChooser MambaInit_INIT ${CMAKE_CURRENT_BINARY_DIR}/MambaInit.bin
+            src/chooser/mamba_chooser.r ${CMAKE_CURRENT_BINARY_DIR}/version.r)
+add_custom_target(Mamba_RDEV ALL DEPENDS Mamba.bin)
+add_dependencies(Mamba_RDEV MambaVersion)
+
+# Distribution disk: the "Mamba" file and the "Lisez-moi" document on an
+# 800 KB HFS floppy (scripts/make-disk.py), with
 # the hfsutils of the Retro68 toolchain, next to Rez.
 get_filename_component(RETRO68_BIN ${REZ} DIRECTORY)
 add_custom_command(
     OUTPUT Mamba.dsk
     COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/scripts/make-disk.py
-            ${RETRO68_BIN} Mamba.bin MambaChooser.bin
+            ${RETRO68_BIN} Mamba.bin
             ${CMAKE_CURRENT_SOURCE_DIR}/src/disk/Lisez-moi.txt Mamba.dsk
             ${CMAKE_CURRENT_BINARY_DIR}/version.txt
-    DEPENDS Mamba_INIT MambaChooser_RDEV ${CMAKE_CURRENT_BINARY_DIR}/Mamba.bin
-            ${CMAKE_CURRENT_BINARY_DIR}/MambaChooser.bin src/disk/Lisez-moi.txt
+    DEPENDS Mamba_RDEV ${CMAKE_CURRENT_BINARY_DIR}/Mamba.bin src/disk/Lisez-moi.txt
             scripts/make-disk.py ${CMAKE_CURRENT_BINARY_DIR}/version.txt)
 add_custom_target(MambaDisk ALL DEPENDS Mamba.dsk)

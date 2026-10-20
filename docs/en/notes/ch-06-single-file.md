@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/ch-06-single-file.md)
 
-Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8 and 7.0.1, witness Samba 4.19, production profile. Base revision `81523f7`. Status: run in emulation; merge not adopted in the build.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8 and 7.0.1, witness Samba 4.19, production profile. Base revision `81523f7`. Status: run in emulation; merge adopted in the build (`Mamba.bin`).
 
 ## Purpose
 
@@ -48,3 +48,4 @@ The single file changes neither memory, nor loading, nor the Chooser entry. The 
 | Date | Revision |
 | --- | --- |
 | 20 October 2026 | Written. |
+| 20 October 2026 | Merge adopted: `Mamba.bin` is the single delivered file. |

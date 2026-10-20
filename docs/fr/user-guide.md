@@ -46,20 +46,20 @@ Avec le BlueSCSI, l'icône « Ethernet Built-In » n'apparaît pas toujours à l
 
 ## Installation
 
-Mamba se distribue sur une disquette de 800 Ko, `Mamba.dsk`, produite par la construction ([construction](contributing/build.md)). Elle contient l'extension « Mamba », l'entrée du Chooser « MambaChooser » et un document « Lisez-moi » qui reprend cette installation.
+Mamba se distribue sur une disquette de 800 Ko, `Mamba.dsk`, produite par la construction ([construction](contributing/build.md)). Elle contient le fichier « Mamba », qui réunit l'extension et son entrée dans le Chooser ([CH-06](notes/ch-06-single-file.md)), et un document « Lisez-moi » qui reprend cette installation.
 
-1. Sous System 6, glisser Mamba et MambaChooser dans le System Folder. Sous System 7, les glisser sur l'icône du System Folder : le Finder propose de les ranger dans le dossier Extensions, cliquer sur « OK ».
+1. Sous System 6, glisser Mamba dans le System Folder. Sous System 7, le glisser sur l'icône du System Folder : le Finder propose de le ranger dans le dossier Extensions, cliquer sur « OK ».
 2. Redémarrer.
 
 L'extension ne montre rien au démarrage : aucun volume n'apparaît avant la connexion. Le profil de diagnostic, `MambaTrace.bin`, monte en plus un volume « Mamba » en mémoire ; il est destiné aux essais.
 
-Pour désinstaller Mamba, retirer Mamba et MambaChooser du System Folder, ou du dossier Extensions sous System 7, et redémarrer.
+Pour désinstaller Mamba, retirer le fichier Mamba du System Folder, ou du dossier Extensions sous System 7, et redémarrer. La version installée s'affiche dans « Get Info » du Finder.
 
 ## Connexion à un partage
 
-La connexion se fait dans le Chooser, par l'entrée MambaChooser installée avec l'extension.
+La connexion se fait dans le Chooser, par l'entrée Mamba.
 
-1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « MambaChooser ». Mamba cherche alors les serveurs du réseau, pendant environ deux secondes : la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés. Sont trouvés les serveurs du même sous-réseau qui s'annoncent par Bonjour (Mac, NAS, Linux avec Avahi) ou par NetBIOS (Samba avec `nmbd`).
+1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « Mamba ». Mamba cherche alors les serveurs du réseau, pendant environ deux secondes : la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés. Sont trouvés les serveurs du même sous-réseau qui s'annoncent par Bonjour (Mac, NAS, Linux avec Avahi) ou par NetBIOS (Samba avec `nmbd`).
 2. Choisir un serveur dans la liste et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… ».
 3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`john-mbpro.local`), suivi au besoin de `:port` (445 par défaut). Indiquer l'utilisateur et le mot de passe, puis cliquer sur « Connect ». Mamba présente la liste des partages du serveur : choisir le partage et cliquer sur « Connect ».
 

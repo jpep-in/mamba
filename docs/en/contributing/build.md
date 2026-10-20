@@ -47,11 +47,12 @@ cmake --build build/retro68
 
 | Target | Product | Content |
 | --- | --- | --- |
-| `Mamba` | `build/retro68/Mamba.bin` | Extension, production profile (`MAMBA_PRODUCTION`) |
+| `Mamba_RDEV` | `build/retro68/Mamba.bin` | The delivered "Mamba" file: one `RDEV` file holding the Chooser entry and the production extension ([CH-06](../notes/ch-06-single-file.md)) |
+| `MambaInit` | `build/retro68/MambaInit.bin` | Extension alone, production profile (`MAMBA_PRODUCTION`), copied into `Mamba.bin` |
 | `MambaTrace` | `build/retro68/MambaTrace.bin` | Extension, diagnostic profile: RAM volume, large trace log |
 | `MambaTest` | `build/retro68/MambaTest.bin`, `.dsk` | The bench's diagnostic application |
-| `MambaChooser_RDEV` | `build/retro68/MambaChooser.bin` | Chooser entry, `RDEV` file |
-| `MambaDisk` | `build/retro68/Mamba.dsk` | 800 KB distribution floppy: production extension, Chooser entry and "Lisez-moi" document |
+| `MambaChooser_RDEV` | `build/retro68/MambaChooser.bin` | Chooser entry alone, `RDEV` file, for the bench with `MambaTrace` |
+| `MambaDisk` | `build/retro68/Mamba.dsk` | 800 KB distribution floppy: "Mamba" file and "Lisez-moi" document |
 | `smb2mac` | static library | libsmb2 compiled for the 68000 |
 
 The `.bin` files are in MacBinary format: they keep both forks, the type and the creator. The extensions are flat code resources (`--mac-flat`) turned into an `INIT` by Rez; the file [mamba_init.r](../../../src/extension/mamba_init.r) adds the profile's `sysz` resource. The version comes from `set(MAMBA_VERSION x.y.z)` in `CMakeLists.txt`. At each build, [make-version.py](../../../scripts/make-version.py) derives from it the `'vers'` 1 resource of the extension and of the Chooser entry, which the Finder's "Get Info" shows, and the disk's long version: `0.7.0d3 (ec5a6a5), © 2026 Jonathan Pepin, GPL-3.0`, where `d3` counts the commits since `MAMBA_VERSION` last changed. The numbering rule is in [.claude/rules/versioning.md](../../../.claude/rules/versioning.md).

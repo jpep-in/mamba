@@ -2,7 +2,7 @@
 
 [English](../../en/notes/ch-06-single-file.md)
 
-Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8 et 7.0.1, Samba 4.19 témoin, profil de production. Révision de base `81523f7`. Statut : exécuté en émulation ; fusion non adoptée dans la construction.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8 et 7.0.1, Samba 4.19 témoin, profil de production. Révision de base `81523f7`. Statut : exécuté en émulation ; fusion adoptée dans la construction (`Mamba.bin`).
 
 ## Objet
 
@@ -48,3 +48,4 @@ Le fichier unique ne change ni la mémoire, ni le chargement, ni l'entrée du Ch
 | Date | Révision |
 | --- | --- |
 | 20 octobre 2026 | Rédaction. |
+| 20 octobre 2026 | Fusion adoptée : `Mamba.bin` est le fichier unique livré. |

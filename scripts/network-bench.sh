@@ -80,7 +80,12 @@ extensions="${MAMBA_INIT:-${REPO_ROOT}/build/retro68/MambaTrace.bin}"
 # MAMBA_CHOOSER=1: real Finder and the "Mamba" Chooser entry, without
 # MambaTest; the connection is typed in the Chooser by the bench's clicks.
 if [ "${MAMBA_CHOOSER:-0}" = 1 ]; then
-    extensions="$extensions,${REPO_ROOT}/build/retro68/MambaChooser.bin"
+    # Mamba.bin already holds the Chooser entry (one RDEV file); the
+    # diagnostic MambaTrace.bin needs MambaChooser.bin beside it.
+    case ",$extensions," in
+        */Mamba.bin,*) ;;
+        *) extensions="$extensions,${REPO_ROOT}/build/retro68/MambaChooser.bin" ;;
+    esac
     app=--finder
 elif [ "${MAMBA_FINDER:-0}" = 1 ]; then
     export MAMBA_APPLICATIONS="$app${MAMBA_APPLICATIONS:+,$MAMBA_APPLICATIONS}" MAMBA_CONNECT=1
