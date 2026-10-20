@@ -95,6 +95,16 @@ La compression seule prend 111 des 114 ticks de la première version : l'entrée
 
 Le partage de macOS n'a pas pu être rejoué sous Snow : le mot de passe de test du compte `mamba` y est désormais refusé.
 
+## Blocage intermittent sous Snow
+
+Environ une fois sur dix, sous Snow, le banc de production de la SE/30 échouait : des deux READ de 32 Ko d'un même `FSRead` de 64 Ko, le second restait sans réponse pendant 15 s, la connexion était déclarée perdue et neuf contrôles suivants échouaient (`32768 bytes in 1242 ticks ... err -36`).
+
+**Capture.** Sur l'essai fautif, le relais du banc a transmis 164 260 octets de Samba vers le Macintosh ; la capture de la carte DaynaPORT n'en montre que 164 092 livrés. Les numéros de séquence sont continus et rien n'est retransmis. Le flux s'arrête à l'intérieur de la seconde réponse READ, de 32 848 octets, à 168 octets de sa fin. Le Macintosh a acquitté tout ce qu'il a reçu et sa fenêtre restait ouverte, à environ 22 Ko : rien ne lui a plus été envoyé. Ni Mamba, ni MacTCP, ni libsmb2 ne retiennent ces octets.
+
+**Cause.** Le NAT de Snow v1.5.0 (`snow_nat`, `forward_tcp_os_to_smoltcp`) lit jusqu'à 64 Ko sur la socket de l'hôte dès que le tampon d'émission de smoltcp a la moindre place, puis `send_slice` n'en accepte que ce qui y tient : le reste est perdu sans message. Une seule réponse de 32 Ko tient presque toujours dans ce tampon de 64 Ko ; deux réponses envoyées ensemble, environ 65,7 Ko, peuvent le dépasser. Sur la SE/30 réelle, sans ce NAT, les copies n'ont pas montré ce blocage.
+
+**Correctif du banc.** Lire au plus la place libre du tampon (`send_capacity() - send_queue()`) supprime la perte. Avec un snow-runner ainsi corrigé, 20 essais consécutifs du banc de production de la SE/30 passent, 79 contrôles sur 79 chacun, le `FSRead` de 64 Ko en 462 à 547 ticks (une fois 187), sans flux SMB tronqué dans les captures. Mamba ne change pas. Ce correctif n'est pas encore intégré au dépôt : le snow-runner construit depuis `tools/snow-runner` garde le défaut.
+
 ## Limites
 
 - Avec un serveur qui exige la signature, le débit reste borné par le calcul du HMAC-SHA256, désormais vers 45 Ko/s sur la SE/30 sous Snow ; le gain sur la SE/30 réelle n'est pas mesuré.
@@ -108,3 +118,4 @@ Le partage de macOS n'a pas pu être rejoué sous Snow : le mot de passe de test
 | 20 octobre 2026 | Rédaction. |
 | 20 octobre 2026 | Copie de 8,1 Mo sur la SE/30 réelle ; coût de la vérification des signatures. |
 | 20 octobre 2026 | SHA-256 en assembleur 68000, session signée vérifiée. |
+| 20 octobre 2026 | Blocage intermittent sous Snow : octets perdus par le NAT de Snow, cause établie par capture. |

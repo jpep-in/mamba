@@ -95,6 +95,16 @@ The compression alone takes 111 of the first version's 114 ticks: the input and 
 
 The macOS share could not be replayed under Snow: the `mamba` account's test password is now refused there.
 
+## Intermittent stall under Snow
+
+About once in ten runs under Snow, the SE/30 production bench failed: of the two 32 KB READs of one 64 KB `FSRead`, the second got no reply within 15 s, the connection was declared lost and nine later checks failed (`32768 bytes in 1242 ticks ... err -36`).
+
+**Capture.** On the failing run, the bench relay passed 164,260 bytes from Samba toward the Macintosh; the capture of the DaynaPORT card shows only 164,092 delivered. Sequence numbers are continuous and nothing is retransmitted. The stream stops inside the second READ reply, of 32,848 bytes, 168 bytes short of its end. The Macintosh acknowledged everything it received and its window stayed open, at about 22 KB: nothing more was sent to it. Neither Mamba, MacTCP nor libsmb2 holds these bytes.
+
+**Cause.** Snow v1.5.0's NAT (`snow_nat`, `forward_tcp_os_to_smoltcp`) reads up to 64 KB from the host socket as soon as smoltcp's transmit buffer has any room, then `send_slice` accepts only what fits: the rest is lost without a message. A single 32 KB reply almost always fits in this 64 KB buffer; two replies sent together, about 65.7 KB, can exceed it. On the real SE/30, without this NAT, copies did not show this stall.
+
+**Bench fix.** Reading at most the buffer's free room (`send_capacity() - send_queue()`) removes the loss. With a snow-runner fixed this way, 20 consecutive runs of the SE/30 production bench pass, 79 checks out of 79 each, the 64 KB `FSRead` in 462 to 547 ticks (once 187), with no truncated SMB stream in the captures. Mamba does not change. This fix is not yet in the repository: the snow-runner built from `tools/snow-runner` keeps the defect.
+
 ## Limits
 
 - With a server that requires signing, the throughput stays bounded by the HMAC-SHA256 computation, now around 45 KB/s on the SE/30 under Snow; the gain on the real SE/30 is not measured.
@@ -108,3 +118,4 @@ The macOS share could not be replayed under Snow: the `mamba` account's test pas
 | 20 October 2026 | Written. |
 | 20 October 2026 | 8.1 MB copy on the real SE/30; cost of checking signatures. |
 | 20 October 2026 | SHA-256 in 68000 assembly, signed session checked. |
+| 20 October 2026 | Intermittent stall under Snow: bytes lost by Snow's NAT, cause established by capture. |
