@@ -64,8 +64,8 @@ Local complement of 16 October 2026: five manuals from the user's library were s
 ### Historical File Manager
 
 - **[Inside Macintosh II, section "Using an External File System", II-129](https://puyoman.net/documentation/Inside_Macintosh.pdf)**: the indexed excerpt describes how `ToExtFS`, the drive queue, the VCB queue and FCBs fit together. It is an old starting point, earlier than the HFS of the targets. The tool could not retrieve the complete PDF; registers, structures and returns remain to be documented from a complete source.
-- **[Inside Macintosh IV, local copy](../../references/manuals/Inside_Macintosh_Volume_IV_1986.pdf)**: the complete PDF is now available; the relevant pages have been read and IV-182 / PDF page 192 checked visually. "Using an External File System" confirms that the interface of the 128K ROM version requires a separate Apple document. The in-memory structures are in IV-176–182 and the Chooser in IV-216 and following. **Finding the Apple complement is part of M0**, rather than inferring the HFS interface from volume II alone. The [upstream link](https://vintageapple.org/inside_o/pdf/Inside_Macintosh_Volume_IV_1986.pdf) remains a provenance reference.
-- **[Inside Macintosh III](../../references/manuals/Inside_Macintosh_Volume_III_1985.pdf)** and **[Inside Macintosh V](../../references/manuals/Inside_Macintosh_Volume_V_1986.pdf)**: local copies useful respectively for the historical File Manager summaries and for the sharing/AppleShare extensions. Volume V, V-376 / PDF page 381, makes the extensions it describes conditional on the presence of the AppleShare software. Their availability must therefore be checked on the actual configuration.
+- **Inside Macintosh IV, local copy** (`Inside_Macintosh_Volume_IV_1986.pdf`, outside Git, see the [reference manuals](../../references/manuals/README.md)): the complete PDF is now available; the relevant pages have been read and IV-182 / PDF page 192 checked visually. "Using an External File System" confirms that the interface of the 128K ROM version requires a separate Apple document. The in-memory structures are in IV-176–182 and the Chooser in IV-216 and following. **Finding the Apple complement is part of M0**, rather than inferring the HFS interface from volume II alone. The [upstream link](https://vintageapple.org/inside_o/pdf/Inside_Macintosh_Volume_IV_1986.pdf) remains a provenance reference.
+- **Inside Macintosh III** and **Inside Macintosh V** (`Inside_Macintosh_Volume_III_1985.pdf` and `Inside_Macintosh_Volume_V_1986.pdf`, outside Git): local copies useful respectively for the historical File Manager summaries and for the sharing/AppleShare extensions. Volume V, V-376 / PDF page 381, makes the extensions it describes conditional on the presence of the AppleShare software. Their availability must therefore be checked on the actual configuration.
 - **[Inside Macintosh: Files, 1992](https://vintageapple.org/inside_r/pdf/Files_1992.pdf)**: sections 2-76 and following on in-memory structures, 2-80 on `vcbFSID`, summary 2-301 on `ToExtFS`. The book warns that internal structures vary and also covers interfaces later than System 6. Use these descriptions with a version check, not as a general guarantee of availability.
 - **[Basilisk II, `extfs.cpp`, `InstallExtFS`](https://github.com/cebix/macemu/blob/master/BasiliskII/src/extfs.cpp)**: checks for FSM at version 1.2 or later, uses VCB management services and operations specific to the emulator. Its structure can help list the operations; its installation is not a native solution for Mamba.
 
@@ -83,7 +83,7 @@ Local complement of 16 October 2026: five manuals from the user's library were s
 
 ## Lessons from the AppleTalk / SMB note
 
-The [local note provided](../../../../mac68k-rpi-circle/archive-fr/research_notes/appletalk_smb_gateway_projects.md) is a summary of options. The roles kept below were checked against the upstream sources. The link to this neighbouring repository serves to find the note on the workstation; external sources are linked directly so that the plan remains usable elsewhere.
+The local note provided, `../mac68k-rpi-circle/archive-fr/research_notes/appletalk_smb_gateway_projects.md` from the workstation's repository root, is a summary of options. The roles kept below were checked against the upstream sources. This path to the neighbouring repository serves to find the note on the workstation; external sources are linked directly so that the plan remains usable elsewhere.
 
 | Option | Lesson for Mamba | Proposed use and limit |
 | --- | --- | --- |
@@ -193,3 +193,4 @@ The decisive proof, **a native Mamba volume mounted and read under System 6**, h
 | --- | --- |
 | 16 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as ST-01; links and file names updated. |
+| 21 October 2026 | Links to the PDFs outside Git and to the neighbouring repository replaced by their file names: they were broken in any fresh checkout and in worktrees. |

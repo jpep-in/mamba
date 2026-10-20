@@ -75,7 +75,9 @@ def all_pages():
     for lang in LANGS:
         for base, _, files in os.walk(os.path.join(ROOT, "docs", lang)):
             pages += [os.path.join(base, f) for f in files if f.endswith(".md")]
-    for base, _, files in os.walk(os.path.join(ROOT, ".claude")):
+    for base, dirs, files in os.walk(os.path.join(ROOT, ".claude")):
+        if base == os.path.join(ROOT, ".claude") and "worktrees" in dirs:
+            dirs.remove("worktrees")                        # other checkouts, checked there
         pages += [os.path.join(base, f) for f in files if f.endswith(".md")]
     return sorted(p for p in pages if os.path.exists(p))
 

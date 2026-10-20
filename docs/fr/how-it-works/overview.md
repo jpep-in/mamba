@@ -99,5 +99,6 @@ Le volume en mémoire du profil de diagnostic sert de banc d'essai du contrat du
 
 - [ST-01 · Étude initiale des pistes](../notes/st-01-initial-study.md)
 - [ST-02 · Sonde de compilation de libsmb2](../notes/st-02-libsmb2-probe.md)
+- [ST-03 · Passerelle SMB par commandes SCSI propriétaires](../notes/st-03-scsi-smb-gateway.md)
 - [SM-01 · Où et quand faire tourner le client SMB](../notes/sm-01-smb-client-placement.md)
 - [MM-03 · Profil de production](../notes/mm-03-production-profile.md)

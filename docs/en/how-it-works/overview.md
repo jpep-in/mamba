@@ -99,5 +99,6 @@ The diagnostic profile's RAM volume serves as a test bench for the File Manager 
 
 - [ST-01 · Initial study of the options](../notes/st-01-initial-study.md)
 - [ST-02 · Libsmb2 compilation probe](../notes/st-02-libsmb2-probe.md)
+- [ST-03 · SMB gateway through vendor-specific SCSI commands](../notes/st-03-scsi-smb-gateway.md)
 - [SM-01 · Where and when to run the SMB client](../notes/sm-01-smb-client-placement.md)
 - [MM-03 · Production profile](../notes/mm-03-production-profile.md)
