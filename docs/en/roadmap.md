@@ -27,6 +27,7 @@ The reference system is **System 6.0.8**. Versions 6.0.7 and 7.0.1 serve as regr
 | M6 | Writing and metadata | not started on SMB; write contract exercised on the RAM volume |
 | M7 | Chooser and discovery | **done in emulation**: connection through the Chooser, shares, server discovery and `.local` names on Plus and SE/30; real sweep and hardware open |
 | M8 | Performance, compatibility and installation | not started; first memory measurements done |
+| M9 | Network activity indicator | not started; behaviour observed under AppleShare |
 
 ## Next steps
 
@@ -164,6 +165,18 @@ In order of priority, as of 19 October 2026:
 - [ ] Validated on hardware, long runs.
 
 **Acceptance:** long runs on hardware, measurements published with their configuration, reproducible install and uninstall.
+
+## M9 — Network activity indicator
+
+During an AppleShare transfer, two opposite arrows blink to the left of the Apple menu, for as long as the request takes. Mamba shows nothing of the kind. This milestone first establishes how the AppleShare workstation produces this indicator, then gives Mamba an equivalent.
+
+- [ ] Disassembly of the System 6.0.8 AppleShare file: resource and routine that draw the indicator; execution context (Time Manager, VBL, `jGNEFilter` or other); trigger threshold and rate; direct screen memory writes or QuickDraw calls; protection of the cursor and the menu bar. The findings are recorded in a note that describes the behaviour without taking any Apple code or resource.
+- [ ] Frame-by-frame capture under Snow of the AppleShare indicator, on Plus and SE/30: position, size, display time depending on the request.
+- [ ] Mamba's own drawing, shown during a long SMB request, leaving no trace after a menu bar redraw and no conflict with the cursor, under 6.0.8 and 7.0.1.
+- [ ] Coexistence with an AppleShare volume mounted at the same time.
+- [ ] Validated on hardware.
+
+**Acceptance:** the indicator appears during long requests and only then, without degrading the screen, responsiveness or available memory; the study note comes before the code.
 
 ## System criterion
 

@@ -27,6 +27,7 @@ Le système de référence est **System 6.0.8**. Les versions 6.0.7 et 7.0.1 ser
 | M6 | Écriture et métadonnées | non commencé côté SMB ; contrat d'écriture exercé sur le volume en mémoire |
 | M7 | Chooser et découverte | **fait en émulation** : connexion par le Chooser, partages, découverte des serveurs et noms `.local` sur Plus et SE/30 ; balayage réel et matériel ouverts |
 | M8 | Performances, compatibilité et installation | non commencé ; premières mesures mémoire faites |
+| M9 | Indicateur d'activité réseau | non commencé ; comportement observé sous AppleShare |
 
 ## Prochaines étapes
 
@@ -164,6 +165,18 @@ Par ordre de priorité, au 19 octobre 2026 :
 - [ ] Validé sur matériel, essais prolongés.
 
 **Acceptation :** essais prolongés sur matériel, mesures publiées avec leur configuration, installation et désinstallation reproductibles.
+
+## M9 — Indicateur d'activité réseau
+
+Pendant un transfert AppleShare, deux flèches opposées clignotent à gauche du menu Pomme, d'autant plus longtemps que la requête tarde. Mamba n'affiche rien de tel. Ce jalon établit d'abord comment le poste de travail AppleShare produit cet indicateur, puis en donne un équivalent à Mamba.
+
+- [ ] Désassemblage du fichier AppleShare de System 6.0.8 : ressource et routine qui dessinent l'indicateur ; contexte d'exécution (Time Manager, VBL, `jGNEFilter` ou autre) ; seuil de déclenchement et cadence ; écriture en mémoire écran ou appel à QuickDraw ; protection du curseur et de la barre des menus. Les conclusions sont consignées dans une note qui décrit le comportement sans reprendre de code ni de ressource d'Apple.
+- [ ] Capture sous Snow de l'indicateur d'AppleShare, image par image, sur Plus et SE/30 : position, dimensions, durée d'affichage selon la requête.
+- [ ] Dessin propre à Mamba, affiché pendant une requête SMB qui dure, sans trace après un redessin de la barre des menus ni conflit avec le curseur, sous 6.0.8 et 7.0.1.
+- [ ] Coexistence avec un volume AppleShare monté en même temps.
+- [ ] Validé sur matériel.
+
+**Acceptation :** l'indicateur apparaît pendant les requêtes longues et seulement pendant elles, sans dégrader l'écran, la réactivité ni la mémoire disponible ; la note d'étude précède le code.
 
 ## Critère de système
 
