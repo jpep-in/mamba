@@ -97,6 +97,7 @@ Page : [Volume SMB](../how-it-works/smb-volume.md)
 | SM-09 | [Partage de fichiers de macOS](sm-09-macos-file-sharing.md) | Hachage NT, signature, horodatage NTLMv2 (patch 0003), droits, caractères SFM |
 | SM-10 | [Refus de connexion intermittent sur le Plus](sm-10-intermittent-connection-refusal.md) | NAT de Snow, port local réutilisé par MacTCP, NTLMv2 vérifié sur l'hôte |
 | SM-11 | [Débit de lecture](sm-11-read-throughput.md) | Écart avec Fetch sur matériel, capture des READ, lecture anticipée de 32 Ko et READ envoyés ensemble |
+| SM-12 | [Dossiers refusés par le serveur](sm-12-denied-folders.md) | Dossiers que le compte ne peut pas lister, alerte d'accès du Finder, ACL du partage de macOS |
 
 ## MF · Fichiers Macintosh
 

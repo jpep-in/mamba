@@ -63,6 +63,8 @@ A transport error, or a request without a reply within its delay, declares the c
 
 **32 KB read-ahead.** Applications often read in 4 KB blocks. A 16 KB read-ahead brought the read of a 64 KB file from 4,180 down to 1,483 ticks on the Plus ([SM-04](../notes/sm-04-chunked-listing-and-read-ahead.md)); 32 KB bring it further from 955 down to 682 ticks on the SE/30 under Snow. A larger size would not fit the production block ([SM-11](../notes/sm-11-read-throughput.md)).
 
+**Refused folder reported on the folder itself.** The Finder takes an error during a folder's enumeration as the end of its list. A folder the server refuses to list therefore returns `afpAccessDenied` as soon as it is designated to be opened, and the Finder shows its access alert instead of an empty window ([SM-12](../notes/sm-12-denied-folders.md)).
+
 **READs sent together.** On the real SE/30, Mamba read about four times slower than Fetch: each READ waited for the end of the previous one and paid its own latency. A long read, like the Finder's during a copy, now leaves as several READs sent together. The gain on hardware remains to be measured ([SM-11](../notes/sm-11-read-throughput.md)).
 
 **Shortened rather than hidden names.** Hiding a file whose name does not fit HFS made it unreachable from the Macintosh. The `#` suffix followed by the identifier takes Netatalk's format for its AFP 2 clients; since Mamba's identifiers are stable and unique, the shortened name stays the same from one listing to the next and is never confused with another ([SM-08](../notes/sm-08-mac-names.md)). To be reconsidered with writing: a name typed on the Macintosh will have to be translated the other way.
@@ -93,5 +95,6 @@ A transport error, or a request without a reply within its delay, declares the c
 - [SM-09 · macOS file sharing](../notes/sm-09-macos-file-sharing.md)
 - [SM-10 · Intermittent connection refusal on the Plus](../notes/sm-10-intermittent-connection-refusal.md)
 - [SM-11 · Read throughput](../notes/sm-11-read-throughput.md)
+- [SM-12 · Folders refused by the server](../notes/sm-12-denied-folders.md)
 - [NT-02 · libsmb2 on MacTCP: first SMB session](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)

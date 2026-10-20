@@ -264,11 +264,12 @@ short smb_resolve(const char *pb, int hfs, SmbNode **out)
             cur = smb_node(cur->parent);
         } else {
             SmbNode *child;
+            int listed;
 
             if (len > 31)
                 return bdNamErr;
-            if (smb_list_folder(cur) != 0)
-                return ioErr;
+            if ((listed = smb_list_folder(cur)) != 0)
+                return listed == kAccessDeniedErr ? kAccessDeniedErr : ioErr;
             if ((child = smb_child_named(cur->id, name + element, len)) == NULL)
                 return i > n ? fnfErr : dirNFErr;
             cur = child;

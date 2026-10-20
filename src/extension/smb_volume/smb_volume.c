@@ -223,14 +223,21 @@ static short get_cat_info(char *pb)
         if (n == NULL || !n->dir)
             return dirNFErr;
         if (index > 0) {
-            if (smb_list_folder(n) != 0)
-                return ioErr;
+            if ((err = smb_list_folder(n)) != 0)
+                return err == kAccessDeniedErr ? kAccessDeniedErr : ioErr;
             if ((n = smb_child_at(n->id, index, 0)) == NULL)
                 return fnfErr;
         }
     } else if ((err = smb_resolve(pb, 1, &n)) != noErr) {
         return err;
     }
+    /* A folder named directly (index 0, or -1 for its dirID: how the Finder
+     * opens it) that the server refuses to list: afpAccessDenied, for which
+     * the Finder says the folder "couldn't be opened (access privileges
+     * error)". Its info alone would open an empty window: the Finder takes
+     * an enumeration error for the end of the list. */
+    if (index <= 0 && n->dir && smb_list_folder(n) == kAccessDeniedErr)
+        return kAccessDeniedErr;
     if (n->dir)
         fill_folder_info(pb, n, index > 0);
     else
@@ -250,8 +257,10 @@ static short get_file_info(char *pb)
     if (index > 0) {
         SmbNode *folder = smb_node(request_start_dir(pb, hfs, &gSmbVCB));
 
-        if (folder == NULL || smb_list_folder(folder) != 0)
+        if (folder == NULL)
             return ioErr;
+        if ((err = smb_list_folder(folder)) != 0)
+            return err == kAccessDeniedErr ? kAccessDeniedErr : ioErr;
         if ((n = smb_child_at(folder->id, index, 1)) == NULL)
             return fnfErr;
     } else {

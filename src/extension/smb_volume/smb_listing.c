@@ -373,7 +373,8 @@ static void drop_listed_files(int32_t dir)
 }
 
 /* Fills a folder's children once. Names are converted by set_mac_name; if the node table or the block is
- * full, the partial list is removed and the folder gives memFullErr. */
+ * full, the partial list is removed and the folder gives memFullErr; a folder
+ * the server refuses to list gives kAccessDeniedErr. */
 int smb_list_folder(SmbNode *folder)
 {
     char path[256];
@@ -406,6 +407,11 @@ int smb_list_folder(SmbNode *folder)
     }
     status = send_and_wait(&l, smb2_cmd_create_async(gSmb, &create, create_done, &l),
                            kRequestTicks);
+    /* A folder the account may not list: macOS file sharing gives the
+     * share's ACL to its root only, a Unix 700 folder refuses Samba's user.
+     * Reported as on an AppleShare volume, not as an empty folder. */
+    if (status == -EACCES || status == -EPERM || (uint32_t)status == SMB2_STATUS_ACCESS_DENIED)
+        return kAccessDeniedErr;
     if (status != 0)
         return status;
     do {

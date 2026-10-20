@@ -31,6 +31,8 @@ RUN mkdir -p /srv/temoin/Dossier-200 /srv/temoin/Dossier-400 \
  && printf 'Nom 4\r' > 'Un nom de fichier vraiment beaucoup trop long.txt' \
  && printf 'Nom 5\r' > "$(printf '\346\227\245\346\234\254.txt')" \
  && printf 'Nom 6\r' > 'Casse.txt' && printf 'Nom 7\r' > 'casse.txt' \
+ && mkdir -p /srv/temoin/Prive && printf 'Secret\r' > /srv/temoin/Prive/Secret.txt \
+ && chmod 700 /srv/temoin/Prive \
  && adduser -D -H -s /sbin/nologin mamba
 
 EXPOSE 445

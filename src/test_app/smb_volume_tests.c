@@ -300,6 +300,20 @@ static void test_read_whole(void)
     DisposePtr(buf);
 }
 
+/* Folder "Prive" (700, root): Samba refuses to list it to the account. It
+ * stays in its parent's listing; named directly, it and its contents give
+ * afpAccessDenied, never an empty folder. */
+static void test_denied_folder(void)
+{
+    CInfoPBRec cpb;
+    OSErr err = catalog_info(kSmbVRefNum, 0, "temoin:Prive", &cpb);
+    OSErr err2 = catalog_info(kSmbVRefNum, 0, "temoin:Prive:Secret.txt", &cpb);
+
+    line("smb volume: Prive err=%d, Prive:Secret.txt err=%d", err, err2);
+    check(err == -5000 && err2 == -5000, "smb volume: folder refused by the server shown as denied",
+          err);
+}
+
 /* Server names that HFS cannot hold as they are (folder "Noms" of the share):
  * decomposed accents are recomposed, ':' (U+F022 on the wire) becomes '/', and a name
  * that lost characters, is too long or collides gets '#' and its ID. Every
@@ -452,6 +466,7 @@ void test_smb_volume(void)
     test_resource_fork();
     test_read_witness();
     test_read_whole();
+    test_denied_folder();
     test_name_mapping();
     report_client_stats();
     test_eviction();
