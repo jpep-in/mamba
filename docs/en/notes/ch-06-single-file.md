@@ -48,4 +48,4 @@ The single file changes neither memory, nor loading, nor the Chooser entry. The 
 | Date | Revision |
 | --- | --- |
 | 20 October 2026 | Written. |
-| 20 October 2026 | Merge adopted: `Mamba.bin` is the single delivered file. |
+| 20 October 2026 | Merge adopted: `Mamba.bin` is the single delivered file. Build `ce1af91` checked: 79 checks out of 79 on Plus and SE/30; "Mamba" icon in the Plus's Chooser, "temoin" mounted. |

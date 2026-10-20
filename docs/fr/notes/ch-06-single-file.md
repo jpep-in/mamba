@@ -48,4 +48,4 @@ Le fichier unique ne change ni la mémoire, ni le chargement, ni l'entrée du Ch
 | Date | Révision |
 | --- | --- |
 | 20 octobre 2026 | Rédaction. |
-| 20 octobre 2026 | Fusion adoptée : `Mamba.bin` est le fichier unique livré. |
+| 20 octobre 2026 | Fusion adoptée : `Mamba.bin` est le fichier unique livré. Construction `ce1af91` vérifiée : 79 contrôles sur 79 sur Plus et SE/30 ; icône « Mamba » dans le Chooser du Plus, « temoin » monté. |
