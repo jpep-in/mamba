@@ -57,4 +57,5 @@ The following behaviours were observed under Snow with the System 6.0.8 Finder, 
 - [FN-03 · Folder opening performance](../notes/fn-03-folder-opening-performance.md)
 - [FN-04 · Document types and an application launched from the share](../notes/fn-04-document-types-and-applications.md)
 - [FN-05 · List view by name](../notes/fn-05-list-view-by-name.md)
+- [FN-06 · Copies not locked](../notes/fn-06-copies-not-locked.md)
 - [FS-05 · Tree and names](../notes/fs-05-tree-and-names.md)

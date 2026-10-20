@@ -300,6 +300,18 @@ static void test_read_whole(void)
     DisposePtr(buf);
 }
 
+/* Files are not reported locked: the Finder would copy the lock with the
+ * file. The volume stays read-only through its own lock. */
+static void test_files_not_locked(void)
+{
+    CInfoPBRec cpb;
+    OSErr err = catalog_info(kSmbVRefNum, 0, "temoin:Lisez-moi.txt", &cpb);
+
+    line("smb volume: Lisez-moi.txt ioFlAttrib=%02X", (unsigned char)cpb.hFileInfo.ioFlAttrib);
+    check(err == noErr && (cpb.hFileInfo.ioFlAttrib & 0x01) == 0,
+          "smb volume: files not locked, so that copies are not", err);
+}
+
 /* Folder "Prive" (700, root): Samba refuses to list it to the account. It
  * stays in its parent's listing; named directly, it and its contents give
  * afpAccessDenied, never an empty folder. */
@@ -467,6 +479,7 @@ void test_smb_volume(void)
     test_read_witness();
     test_read_whole();
     test_denied_folder();
+    test_files_not_locked();
     test_name_mapping();
     report_client_stats();
     test_eviction();

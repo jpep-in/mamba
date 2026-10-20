@@ -154,7 +154,9 @@ static void fill_file_info(char *pb, SmbNode *n, int catalog)
     int32_t resource_size;
 
     write16(pb + 24, refnum);
-    pb[30] = (char)(0x01 | (refnum ? 0x80 : 0));            /* locked, open */
+    /* Not locked: the Finder would copy the lock to the copy; the volume
+     * lock and permErr on an open for writing keep it read-only. */
+    pb[30] = (char)(refnum ? 0x80 : 0);                     /* open */
     pb[31] = 0;                                             /* ioACUser: all rights */
     memset(pb + 32, 0, 16);
     smb_finder_type(n, pb + 32);

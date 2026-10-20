@@ -43,9 +43,20 @@ MAMBA_MACHINE=SE30 scripts/network-bench.sh
 
 Without checking, a signed session reads as fast as a session without signing.
 
+## Hardware test
+
+Real SE/30, macOS file sharing, BlueSCSI over Wi-Fi, revision `0af0b98`, reported by the user: copy of an 8.1 MB file by the Finder.
+
+| 8.1 MB copy | Duration | Throughput |
+| --- | --- | --- |
+| Before the assembly SHA-256 | 5 min 30 | about 25 KB/s |
+| Box unticked, replies checked | 4 min 23 | about 31 KB/s |
+| Box ticked | 1 min 12 | about 115 KB/s |
+
+With the box ticked, the copy exceeds Fetch's throughput on the same machine (88 KB/s, [CH-05](ch-05-broadcast-discovery-and-dialog.md)).
+
 ## Limits
 
-- The gain on hardware, with the macOS share, is not measured.
 - The option covers all the replies of the mount, not only the data read.
 
 ## Revisions
@@ -53,3 +64,4 @@ Without checking, a signed session reads as fast as a session without signing.
 | Date | Revision |
 | --- | --- |
 | 20 October 2026 | Written. |
+| 20 October 2026 | 8.1 MB copy on the real SE/30, box ticked and unticked. |

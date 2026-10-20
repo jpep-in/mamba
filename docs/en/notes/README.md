@@ -79,6 +79,7 @@ Page: [Finder](../how-it-works/finder.md)
 | FN-03 | [Folder opening performance](fn-03-folder-opening-performance.md) | AAPL `readdirattr`, icon positions |
 | FN-04 | [Document types and an application launched from the share](fn-04-document-types-and-applications.md) | TeachText and MacPaint, Standard File, `HSetVol`, on Plus and SE/30 |
 | FN-05 | [List view by name](fn-05-list-view-by-name.md) | `frView` values, positions kept, opening time |
+| FN-06 | [Copies not locked](fn-06-copies-not-locked.md) | File lock bit removed, Finder copies unlocked |
 
 ## SM · SMB volume
 

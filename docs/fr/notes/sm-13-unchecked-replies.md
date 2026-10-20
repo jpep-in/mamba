@@ -43,9 +43,20 @@ MAMBA_MACHINE=SE30 scripts/network-bench.sh
 
 Sans vérification, une session signée lit aussi vite qu'une session sans signature.
 
+## Essai sur matériel
+
+SE/30 réelle, partage de fichiers de macOS, BlueSCSI en Wi-Fi, révision `0af0b98`, rapporté par l'utilisateur : copie d'un fichier de 8,1 Mo par le Finder.
+
+| Copie de 8,1 Mo | Durée | Débit |
+| --- | --- | --- |
+| Avant le SHA-256 en assembleur | 5 min 30 | environ 25 Ko/s |
+| Case décochée, réponses vérifiées | 4 min 23 | environ 31 Ko/s |
+| Case cochée | 1 min 12 | environ 115 Ko/s |
+
+Case cochée, la copie dépasse le débit de Fetch sur la même machine (88 Ko/s, [CH-05](ch-05-broadcast-discovery-and-dialog.md)).
+
 ## Limites
 
-- Le gain sur matériel, avec le partage de macOS, n'est pas mesuré.
 - L'option vaut pour toutes les réponses du montage, pas seulement pour les données lues.
 
 ## Révisions
@@ -53,3 +64,4 @@ Sans vérification, une session signée lit aussi vite qu'une session sans signa
 | Date | Révision |
 | --- | --- |
 | 20 octobre 2026 | Rédaction. |
+| 20 octobre 2026 | Copie de 8,1 Mo sur la SE/30 réelle, case cochée et décochée. |

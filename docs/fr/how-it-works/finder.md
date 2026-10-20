@@ -57,4 +57,5 @@ Les comportements suivants ont été constatés sous Snow avec le Finder du Syst
 - [FN-03 · Performances de l'ouverture d'un dossier](../notes/fn-03-folder-opening-performance.md)
 - [FN-04 · Types de documents et application lancée depuis le partage](../notes/fn-04-document-types-and-applications.md)
 - [FN-05 · Vue en liste par nom](../notes/fn-05-list-view-by-name.md)
+- [FN-06 · Copies non verrouillées](../notes/fn-06-copies-not-locked.md)
 - [FS-05 · Arborescence et noms](../notes/fs-05-tree-and-names.md)
