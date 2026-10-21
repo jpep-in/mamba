@@ -2,17 +2,23 @@
 
 [Français](../fr/README.md)
 
-Mamba is a native SMB2/3 client for the classic Macintosh. It takes the form of a System 6 extension that mounts an SMB file share as a Finder volume, on a Macintosh Plus or an SE/30. This documentation describes how to use it, how it works, and the methods used to build and verify it.
+Mamba is a native SMB2/3 client for the classic Macintosh. It takes the form of a System 6 extension that mounts an SMB file share as a Finder volume, on a Macintosh Plus or an SE/30. This documentation addresses two audiences: the user, who finds in the user guide what is needed to install Mamba and mount a share; the curious developer or future contributor, who finds in the developer documentation Mamba's technical design and the methods used to build and verify it.
 
 It is written in French and in English. The `docs/fr/` and `docs/en/` trees are parallel: a page has the same path in both languages, and each page links to its translation.
 
 Progress, milestone by milestone, is tracked separately in the [roadmap](roadmap.md).
 
-## [User guide](user-guide.md)
+## For users
 
-Requirements, installing the extension, connecting to a share, behaviour of the volume in the Finder, known limits and troubleshooting. Mamba has no user interface yet: the connection is made by the MambaTest test application.
+### [User guide](user-guide.md)
 
-## How Mamba works
+Requirements, preparing the network, installing the extension, connecting to a share through the Chooser, behaviour of the volume in the Finder, known limits and troubleshooting.
+
+## Developer documentation
+
+This part addresses curious developers and future contributors. It assumes some knowledge of the classic Macintosh and refers to Inside Macintosh.
+
+### Technical design
 
 Each page covers one component of Mamba. It first presents the Macintosh mechanisms needed to understand it, with Inside Macintosh's vocabulary and references to the relevant volumes. These explanations are limited to what accounts for Mamba's design and serve to illustrate it. The page then describes the design adopted, the choices made with the measurements that justify them, and the known limits. Mermaid diagrams accompany call sequences and data structures where they make them easier to follow.
 
@@ -30,7 +36,7 @@ Each page covers one component of Mamba. It first presents the Macintosh mechani
 | [Transport](how-it-works/transport.md) | Asynchronous TCP stream, sockets for libsmb2 | MacTCP: `.IPP` driver, streams, parameter blocks |
 | [Memory](how-it-works/memory.md) | libsmb2 block, private stack, release | Nonrelocatable blocks, application stack, temporary memory |
 
-## Contributing
+### Contributing
 
 | Page | Content |
 | --- | --- |
@@ -38,11 +44,11 @@ Each page covers one component of Mamba. It first presents the Macintosh mechani
 | [Building](contributing/build.md) | Retro68 toolchain, configuration, targets, libsmb2 and its patches, host tests |
 | [Test bench](contributing/test-bench.md) | Snow and snow-runner, images, bench scripts, network bench, reading the trace log, pitfalls |
 
-## [Notes](notes/README.md)
+### [Notes](notes/README.md)
 
 Reports of studies, experiments and measurements, filed by topic. Each note carries a code, such as `FS-01` or `SM-05`, whose two letters designate the topic and the "how it works" page that cites it. A note may be corrected or completed; each revision is recorded in the log that ends it.
 
-## Organisation of the information
+### Organisation of the information
 
 Information is distributed according to its nature, and any given piece of information is written in one place only.
 
@@ -58,7 +64,7 @@ Working rules, for contributors and agents, are gathered in [AGENTS.md](../../AG
 
 The certainty of a result is always stated with one of the following terms: **found in the sources**, **proposed**, **built**, **run in emulation**, **validated on hardware**.
 
-## Other documents
+### Other documents
 
 These documents are in French.
 

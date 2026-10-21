@@ -45,7 +45,7 @@ Without checking, a signed session reads as fast as a session without signing.
 
 ## Hardware test
 
-Real SE/30, macOS file sharing, BlueSCSI over Wi-Fi, revision `0af0b98`, reported by the user: copy of an 8.1 MB file by the Finder.
+Real SE/30 under System 6.0.7, file sharing of a Mac under macOS 15.7.4 Sequoia (version recorded on 21 October 2026), BlueSCSI over Wi-Fi, revision `0af0b98`, reported by the user: copy of an 8.1 MB file by the Finder.
 
 | 8.1 MB copy | Duration | Throughput |
 | --- | --- | --- |
@@ -65,3 +65,4 @@ With the box ticked, the copy exceeds Fetch's throughput on the same machine (88
 | --- | --- |
 | 20 October 2026 | Written. |
 | 20 October 2026 | 8.1 MB copy on the real SE/30, box ticked and unticked. |
+| 21 October 2026 | Systems of the SE/30 and of the server Mac stated. |

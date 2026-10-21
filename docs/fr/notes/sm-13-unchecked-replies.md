@@ -45,7 +45,7 @@ Sans vérification, une session signée lit aussi vite qu'une session sans signa
 
 ## Essai sur matériel
 
-SE/30 réelle, partage de fichiers de macOS, BlueSCSI en Wi-Fi, révision `0af0b98`, rapporté par l'utilisateur : copie d'un fichier de 8,1 Mo par le Finder.
+SE/30 réelle sous System 6.0.7, partage de fichiers d'un Mac sous macOS 15.7.4 Sequoia (version relevée le 21 octobre 2026), BlueSCSI en Wi-Fi, révision `0af0b98`, rapporté par l'utilisateur : copie d'un fichier de 8,1 Mo par le Finder.
 
 | Copie de 8,1 Mo | Durée | Débit |
 | --- | --- | --- |
@@ -65,3 +65,4 @@ Case cochée, la copie dépasse le débit de Fetch sur la même machine (88 Ko/s
 | --- | --- |
 | 20 octobre 2026 | Rédaction. |
 | 20 octobre 2026 | Copie de 8,1 Mo sur la SE/30 réelle, case cochée et décochée. |
+| 21 octobre 2026 | Systèmes de la SE/30 et du Mac serveur précisés. |

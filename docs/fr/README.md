@@ -2,17 +2,23 @@
 
 [English](../en/README.md)
 
-Mamba est un client SMB2/3 natif pour le Macintosh classique. Il se présente sous la forme d'une extension System 6 qui monte un partage de fichiers SMB comme un volume du Finder, sur un Macintosh Plus ou une SE/30. Cette documentation décrit son utilisation, son fonctionnement et les méthodes employées pour le construire et le vérifier.
+Mamba est un client SMB2/3 natif pour le Macintosh classique. Il se présente sous la forme d'une extension System 6 qui monte un partage de fichiers SMB comme un volume du Finder, sur un Macintosh Plus ou une SE/30. Cette documentation s'adresse à deux publics : l'utilisateur, qui trouve dans le guide d'utilisation de quoi installer Mamba et monter un partage ; le développeur curieux ou le futur contributeur, qui trouve dans la documentation développeur le fonctionnement technique de Mamba et les méthodes employées pour le construire et le vérifier.
 
 Elle est rédigée en français et en anglais. Les arborescences `docs/fr/` et `docs/en/` sont parallèles : une page porte le même chemin dans les deux langues, et chacune renvoie à sa traduction.
 
 L'avancement du projet, jalon par jalon, est suivi séparément dans la [roadmap](roadmap.md).
 
-## [Guide d'utilisation](user-guide.md)
+## Pour les utilisateurs
 
-Configuration requise, installation de l'extension, connexion à un partage, comportement du volume dans le Finder, limites connues et diagnostic des pannes. Mamba ne dispose pas encore d'interface d'utilisateur : la connexion est établie par l'application de test MambaTest.
+### [Guide d'utilisation](user-guide.md)
 
-## Fonctionnement de Mamba
+Configuration requise, préparation du réseau, installation de l'extension, connexion à un partage par le Chooser, comportement du volume dans le Finder, limites connues et diagnostic des pannes.
+
+## Documentation développeur
+
+Cette partie s'adresse aux développeurs curieux et aux futurs contributeurs. Elle suppose une connaissance du Macintosh classique et renvoie à Inside Macintosh.
+
+### Fonctionnement technique
 
 Chaque page traite un composant de Mamba. Elle présente d'abord les mécanismes du Macintosh nécessaires pour le comprendre, avec le vocabulaire d'Inside Macintosh et les références des volumes concernés. Ces rappels se limitent à ce qui explique la conception de Mamba et servent à l'illustrer. La page décrit ensuite la conception retenue, les choix effectués avec les mesures qui les justifient, puis les limites connues. Des diagrammes Mermaid accompagnent les enchaînements d'appels et les structures de données lorsqu'ils en facilitent la lecture.
 
@@ -30,7 +36,7 @@ Chaque page traite un composant de Mamba. Elle présente d'abord les mécanismes
 | [Transport](how-it-works/transport.md) | Flux TCP asynchrone, sockets pour libsmb2 | MacTCP : driver `.IPP`, flux, parameter blocks |
 | [Mémoire](how-it-works/memory.md) | Bloc de libsmb2, pile privée, libération | Blocs non relogeables, pile d'une application, mémoire temporaire |
 
-## Contribution
+### Contribution
 
 | Page | Contenu |
 | --- | --- |
@@ -38,11 +44,11 @@ Chaque page traite un composant de Mamba. Elle présente d'abord les mécanismes
 | [Construction](contributing/build.md) | Toolchain Retro68, configuration, cibles, libsmb2 et ses patches, tests sur l'hôte |
 | [Banc d'essai](contributing/test-bench.md) | Snow et snow-runner, images, scripts du banc, banc réseau, lecture du trace log, pièges |
 
-## [Notes](notes/README.md)
+### [Notes](notes/README.md)
 
 Comptes rendus d'études, d'expériences et de mesures, classés par sujet. Chaque note porte un code, comme `FS-01` ou `SM-05`, dont les deux lettres désignent le sujet et la page de fonctionnement qui la cite. Une note peut être corrigée ou complétée ; chaque révision est consignée dans le journal qui la termine.
 
-## Organisation des informations
+### Organisation des informations
 
 Les informations sont réparties selon leur nature, et une même information n'est rédigée qu'à un seul endroit.
 
@@ -58,7 +64,7 @@ Les règles de travail, destinées aux contributeurs et aux agents, sont rassemb
 
 Le degré de certitude d'un résultat est toujours précisé par l'un des termes suivants : **constaté dans les sources**, **proposé**, **compilé**, **exécuté en émulation**, **validé sur matériel**.
 
-## Autres documents
+### Autres documents
 
 | Document | Contenu |
 | --- | --- |

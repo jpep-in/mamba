@@ -6,22 +6,45 @@
 
 Mamba is a native SMB2/3 client for the classic Macintosh. This System 6 extension mounts an SMB file share as a Finder volume: the share appears on the desktop next to the startup disk, and applications open its documents through ordinary File Manager calls. The Macintosh talks to the server directly, over MacTCP, with no gateway or translation server.
 
-Targets: Macintosh Plus (68000, 8 MHz) and SE/30, under **System 6.0.8**. System 7 comes later.
+Targets: Macintosh Plus (68000, 8 MHz) and SE/30, under **System 6.0.8**; System 6.0.7 and 7.0.1 serve as controls, and System 7.5.3 is tried with Open Transport.
+
+## Why Mamba
+
+Your classic Macintosh opens the shared folders of today's Mac, as one more disk on its desktop, with no gateway, no AppleTalk, through an ordinary internet box.
+
+- **A floppy in a few seconds.** Tested in real conditions on an SE/30 linked over Wi-Fi by a BlueSCSI emulating a DaynaPORT card: the content of a 1.4 MB floppy arrives in about 12 seconds, about 115 KB/s, while Fetch tops out at 88 KB/s over FTP on the same machine ([SM-13](docs/en/notes/sm-13-unchecked-replies.md)). That throughput is a trusted network's, with "Speed over safety" ticked.
+- **Macs of the 80s and 90s meet today's.** macOS 15 file sharing and Samba are tried, in emulation as on the real SE/30.
+- **Where AppleTalk no longer goes.** Today's internet boxes and Wi-Fi access points do not always carry AppleTalk: on the bench network, AppleShare never saw its server through the box ([BN-04](docs/en/notes/bn-04-appleshare-comparison.md)). Mamba only needs TCP/IP.
+- **Nothing to install on the server.** Mamba speaks SMB directly: no Netatalk, no Raspberry Pi gateway. A Mac's file sharing or a Samba server is enough.
+- **Like AppleShare.** The Chooser looks for servers, offers a registered user or a guest, and the share appears on the desktop. Types, creators and resource forks are preserved: period applications open their documents.
+- **One file, one floppy.** `Mamba.dsk` holds the "Mamba" file: drag it into the System Folder and restart.
+
+The volume is read-only for now; on a real Plus, MacTCP still lacks room at its first opening.
+
+## User guide
+
+Mamba comes on a floppy disk, `Mamba.dsk`, holding the "Mamba" file: the extension and its Chooser entry. It needs MacTCP, or Open Transport under System 7.5, already working with an Ethernet card. Once installed, connecting happens in the Chooser: choose "Mamba", a server, then a share, which appears on the desktop like a disk.
+
+![The System 6 Chooser with the Mamba entry and a saved server; the "temoin" share is mounted on the desktop](docs/images/chooser-servers.png)
+
+The [user guide](docs/en/user-guide.md) describes the requirements, network preparation, installation, connecting, using the volume in the Finder and troubleshooting.
 
 ## Status
 
-Mamba is under development. The results below were obtained **in emulation** (Snow, Plus and SE/30, 4 MB); no test has been run on hardware yet.
+Mamba is under development. The volume is **read-only**. Most results come from emulation (Snow, Plus and SE/30); the first hardware tests were run on a real SE/30 with a BlueSCSI as a Wi-Fi DaynaPORT.
 
-- A Samba share mounts as a **read-only volume**. The Finder opens its folders, and TeachText reads a document from it.
-- Finder Info (type, creator) and resource forks are read from the server, as macOS stores them on Samba (`vfs_fruit`).
-- Network loss, unmounting and memory release are handled. The memory cost for applications is measured and described in the [Memory](docs/en/how-it-works/memory.md) page.
-- There is no Chooser module yet: the connection is made by the test application.
+- An SMB share, from Samba or macOS file sharing, mounts from the Chooser as a Finder volume. The Finder opens its folders, and applications read their documents from it.
+- The Chooser entry looks for the network's servers (Bonjour, NetBIOS), keeps the servers already used and presents the shares; the login is as a registered user or as a guest.
+- Finder Info (type, creator) and resource forks are read from the server, stored by `vfs_fruit`, in named streams or in AppleDouble files.
+- Network loss, unmounting and memory release are handled. The memory cost is described in the [Memory](docs/en/how-it-works/memory.md) page.
+- On a real SE/30, server search, connection, mount and the copy of a large file succeeded ([CH-05](docs/en/notes/ch-05-broadcast-discovery-and-dialog.md)). On a real Plus, MacTCP still lacks room at its first opening.
+- Still to do, among others: writing, and a run against a NAS.
 
 Milestones and evidence: [roadmap](docs/en/roadmap.md).
 
-## How it works
+## Technical design
 
-At startup, the `Mamba` INIT stays in the system heap and installs three things: a drive in the drive queue, a `.Mamba` driver, and a hook on `ToExtFS`, the File Manager's entry for external file systems. When the File Manager gets a request for the Mamba volume, the hook answers it. It runs libsmb2 on a private stack, inside a block reserved in the system heap, over an asynchronous MacTCP stream. Requests for other volumes are passed on to the next handler, so AppleShare keeps working.
+The "Mamba" file is an `RDEV` file: it carries the INIT, loaded at startup, and the code of the Chooser entry. At startup, the INIT stays in the system heap and installs three things: a drive in the drive queue, a `.Mamba` driver, and a hook on `ToExtFS`, the File Manager's entry for external file systems. The Chooser entry asks the driver for the connection. When the File Manager then gets a request for the Mamba volume, the hook answers it: it runs libsmb2 on a private stack, inside a block reserved in the system heap, over an asynchronous MacTCP stream. Requests for other volumes are passed on to the next handler, so AppleShare keeps working.
 
 ## Repository
 
@@ -67,13 +90,13 @@ cmake --preset retro68-local
 cmake --build build/retro68
 ```
 
-This produces `build/retro68/Mamba.bin` (the extension, production profile) and `MambaTrace.bin` (diagnostic profile, with a RAM volume and a large trace log). It also produces `MambaTest.bin`, the test application. The `.bin` files are MacBinary. Copy the extension into the System Folder and restart.
+This produces `build/retro68/Mamba.bin` (the extension, production profile) and `MambaTrace.bin` (diagnostic profile, with a RAM volume and a large trace log). It also produces `MambaTest.bin`, the test application. The `.bin` files are MacBinary. Copy the extension into the System Folder and restart; the build also produces the distribution floppy, `Mamba.dsk`.
 
-To run the tests under emulation, see the [test bench](docs/en/contributing/test-bench.md) (ROMs and System images are not provided). Installing and using the extension are described in the [user guide](docs/en/user-guide.md).
+To run the tests under emulation, see the [test bench](docs/en/contributing/test-bench.md) (ROMs and System images are not provided).
 
-## Documentation
+## Developer documentation
 
-The [documentation index](docs/en/README.md) presents the user guide, how Mamba works, and the System 6 mechanisms it relies on.
+For curious developers and future contributors, the [documentation index](docs/en/README.md) presents Mamba's technical design, component by component, with the System 6 mechanisms it relies on, then building, the test bench and the measurement notes.
 
 ## License
 

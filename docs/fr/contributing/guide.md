@@ -27,7 +27,7 @@ Un essai significatif est consigné avec la commande exacte, son code de sortie,
 | Information | Emplacement |
 | --- | --- |
 | Mesure, essai, comportement observé | Une [note](../notes/README.md), `notes/xx-nn-sujet.md`, codée par sujet et terminée par le journal de ses révisions |
-| Choix de conception | La section « Choix » de la page de [fonctionnement](../README.md#fonctionnement-de-mamba) du composant, avec un lien vers la note qui contient la mesure |
+| Choix de conception | La section « Choix » de la page de [fonctionnement](../README.md#fonctionnement-technique) du composant, avec un lien vers la note qui contient la mesure |
 | Description du fonctionnement | La même page, mise à jour dans le même changement que le code |
 | Avancement | La [roadmap](../roadmap.md) : une case n'est cochée qu'avec un lien vers sa preuve |
 | Prérequis du poste | [Construction](build.md) et [banc d'essai](test-bench.md) |
