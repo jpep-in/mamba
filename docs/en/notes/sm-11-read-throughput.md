@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/sm-11-read-throughput.md)
 
-Bench: real SE/30 under System 6.0.8, BlueSCSI v2 as a Wi-Fi DaynaPORT, MacTCP 2.0.6; Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, witness Samba 4.19 behind the bench relay. Base revision `8baa7f7` plus this change. Status: gap measured on hardware; fixes run in emulation, not yet on hardware.
+Bench: real SE/30 under French System 6.0.7, BlueSCSI v2 as a Wi-Fi DaynaPORT, MacTCP 2.0.6; Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, witness Samba 4.19 behind the bench relay. Base revision `8baa7f7` plus this change. Status: gap measured on hardware; fixes run in emulation, not yet on hardware.
 
 ## Purpose
 
@@ -120,3 +120,4 @@ About once in ten runs under Snow, the SE/30 production bench failed: of the two
 | 20 October 2026 | SHA-256 in 68000 assembly, signed session checked. |
 | 20 October 2026 | Intermittent stall under Snow: bytes lost by Snow's NAT, cause established by capture. |
 | 20 October 2026 | Snow NAT fix added to the bench (`patches/snow`), not reported upstream; 20 consecutive runs. |
+| 21 October 2026 | System of the real SE/30 corrected: French System 6.0.7, not 6.0.8. |

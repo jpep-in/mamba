@@ -2,7 +2,7 @@
 
 [English](../../en/notes/fn-06-copies-not-locked.md)
 
-Banc : SE/30 réelle sous System 6.0.8, partage de fichiers de macOS ; Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder, Samba 4.19 témoin. Révision de base `0af0b98` plus ce changement. Statut : défaut constaté sur matériel ; correctif exécuté en émulation, pas encore sur matériel.
+Banc : SE/30 réelle sous System 6.0.7 en français, partage de fichiers de macOS ; Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder, Samba 4.19 témoin. Révision de base `0af0b98` plus ce changement. Statut : défaut constaté sur matériel ; correctif exécuté en émulation, pas encore sur matériel.
 
 ## Objet
 
@@ -37,3 +37,4 @@ MAMBA_FINDER=1 MAMBA_SECONDS=200 scripts/network-bench.sh --double-click 472,52,
 | Date | Révision |
 | --- | --- |
 | 20 octobre 2026 | Rédaction. |
+| 21 octobre 2026 | Système de la SE/30 réelle corrigé : System 6.0.7 en français, et non 6.0.8. |

@@ -2,7 +2,7 @@
 
 [English](../../en/notes/sm-11-read-throughput.md)
 
-Banc : SE/30 réelle sous System 6.0.8, BlueSCSI v2 en DaynaPORT Wi-Fi, MacTCP 2.0.6 ; Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, Samba 4.19 témoin derrière le relais du banc. Révision de base `8baa7f7` plus ce changement. Statut : écart mesuré sur matériel ; correctifs exécutés en émulation, pas encore sur matériel.
+Banc : SE/30 réelle sous System 6.0.7 en français, BlueSCSI v2 en DaynaPORT Wi-Fi, MacTCP 2.0.6 ; Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, Samba 4.19 témoin derrière le relais du banc. Révision de base `8baa7f7` plus ce changement. Statut : écart mesuré sur matériel ; correctifs exécutés en émulation, pas encore sur matériel.
 
 ## Objet
 
@@ -120,3 +120,4 @@ Environ une fois sur dix, sous Snow, le banc de production de la SE/30 échouait
 | 20 octobre 2026 | SHA-256 en assembleur 68000, session signée vérifiée. |
 | 20 octobre 2026 | Blocage intermittent sous Snow : octets perdus par le NAT de Snow, cause établie par capture. |
 | 20 octobre 2026 | Correctif du NAT de Snow intégré au banc (`patches/snow`), non signalé en amont ; 20 essais consécutifs. |
+| 21 octobre 2026 | Système de la SE/30 réelle corrigé : System 6.0.7 en français, et non 6.0.8. |

@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/sm-12-denied-folders.md)
 
-Bench: real SE/30 under System 6.0.8, macOS file sharing; Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, real Finder, witness Samba 4.19. Base revision `554c122` plus this change. Status: defect observed on hardware; fix run in emulation, not yet on hardware.
+Bench: real SE/30 under French System 6.0.7, macOS file sharing; Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, real Finder, witness Samba 4.19. Base revision `554c122` plus this change. Status: defect observed on hardware; fix run in emulation, not yet on hardware.
 
 ## Purpose
 
@@ -69,3 +69,4 @@ For the account to open the whole macOS share, it must be given read access to t
 | Date | Revision |
 | --- | --- |
 | 20 October 2026 | Written. |
+| 21 October 2026 | System of the real SE/30 corrected: French System 6.0.7, not 6.0.8. |

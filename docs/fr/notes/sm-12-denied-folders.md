@@ -2,7 +2,7 @@
 
 [English](../../en/notes/sm-12-denied-folders.md)
 
-Banc : SE/30 réelle sous System 6.0.8, partage de fichiers de macOS ; Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder, Samba 4.19 témoin. Révision de base `554c122` plus ce changement. Statut : défaut constaté sur matériel ; correctif exécuté en émulation, pas encore sur matériel.
+Banc : SE/30 réelle sous System 6.0.7 en français, partage de fichiers de macOS ; Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder, Samba 4.19 témoin. Révision de base `554c122` plus ce changement. Statut : défaut constaté sur matériel ; correctif exécuté en émulation, pas encore sur matériel.
 
 ## Objet
 
@@ -69,3 +69,4 @@ Pour que le compte ouvre tout le partage de macOS, il faut lui donner la lecture
 | Date | Révision |
 | --- | --- |
 | 20 octobre 2026 | Rédaction. |
+| 21 octobre 2026 | Système de la SE/30 réelle corrigé : System 6.0.7 en français, et non 6.0.8. |
