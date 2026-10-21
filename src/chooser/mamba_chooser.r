@@ -27,21 +27,29 @@ resource 'STR ' (-4092, purgeable) {
 
 /* Connection dialog; the password field shows bullets (chooser.c). */
 resource 'DLOG' (-4080, purgeable) {
-	{70, 96, 220, 416}, dBoxProc, visible, noGoAway, 0x0, -4080, "", noAutoCenter
+	{60, 74, 265, 439}, dBoxProc, visible, noGoAway, 0x0, -4080, "", noAutoCenter
 };
 
-/* No share field: "Connect" lists the server's shares (chooser.c). */
+/* No share field: "Connect" lists the server's shares (chooser.c). Items
+ * 10 to 12 are user items drawn by chooser.c: the Mamba icon, the outline
+ * of the default button (its rectangle enlarged by 4), and the version.
+ * Guest hides the user name and password (items 5 to 8). */
 resource 'DITL' (-4080, purgeable) {
 	{
-		{120, 230, 140, 300}, Button { enabled, "Connect" };
-		{120, 140, 140, 210}, Button { enabled, "Cancel" };
-		{15, 15, 31, 95}, StaticText { disabled, "Server:" };
-		{15, 100, 31, 300}, EditText { enabled, "" };
-		{45, 15, 61, 95}, StaticText { disabled, "User:" };
-		{45, 100, 61, 300}, EditText { enabled, "" };
-		{75, 15, 91, 95}, StaticText { disabled, "Password:" };
-		{75, 100, 91, 300}, EditText { enabled, "" };
-		{120, 15, 140, 85}, Button { enabled, "Forget" }
+		{150, 275, 170, 345}, Button { enabled, "Connect" };
+		{150, 185, 170, 255}, Button { enabled, "Cancel" };
+		{15, 60, 31, 140}, StaticText { disabled, "Server:" };
+		{15, 145, 31, 345}, EditText { enabled, "" };
+		{75, 60, 91, 140}, StaticText { disabled, "User:" };
+		{75, 145, 91, 345}, EditText { enabled, "" };
+		{105, 60, 121, 140}, StaticText { disabled, "Password:" };
+		{105, 145, 121, 345}, EditText { enabled, "" };
+		{150, 60, 170, 130}, Button { enabled, "Forget" };
+		{10, 10, 42, 42}, UserItem { disabled };
+		{146, 271, 174, 349}, UserItem { disabled };
+		{189, 249, 201, 359}, UserItem { disabled };
+		{45, 60, 61, 140}, RadioButton { enabled, "Guest" };
+		{45, 145, 61, 300}, RadioButton { enabled, "Registered User" }
 	}
 };
 
@@ -49,30 +57,37 @@ resource 'DITL' (-4080, purgeable) {
 /* The check box turns the signature check of the server's replies off for
  * this mount only (chooser.c, docs/en/notes/sm-13-unchecked-replies.md). */
 resource 'DLOG' (-4078, purgeable) {
-	{60, 96, 282, 426}, dBoxProc, visible, noGoAway, 0x0, -4078, "", noAutoCenter
+	{60, 68, 307, 443}, dBoxProc, visible, noGoAway, 0x0, -4078, "", noAutoCenter
 };
 
+/* Icon, default outline and version as in DITL -4080. */
 resource 'DITL' (-4078, purgeable) {
 	{
-		{190, 250, 210, 320}, Button { enabled, "Connect" };
-		{190, 160, 210, 230}, Button { enabled, "Cancel" };
-		{30, 20, 148, 295}, UserItem { enabled };
-		{8, 20, 24, 310}, StaticText { disabled, "Choose a share:" };
-		{158, 20, 176, 320}, CheckBox { enabled, "Speed over safety (trusted network)" }
+		{190, 295, 210, 365}, Button { enabled, "Connect" };
+		{190, 205, 210, 275}, Button { enabled, "Cancel" };
+		{30, 65, 148, 340}, UserItem { enabled };
+		{8, 65, 24, 355}, StaticText { disabled, "Choose a share:" };
+		{158, 65, 176, 365}, CheckBox { enabled, "Speed over safety (trusted network)" };
+		{10, 10, 42, 42}, UserItem { disabled };
+		{186, 291, 214, 369}, UserItem { disabled };
+		{231, 259, 243, 369}, UserItem { disabled }
 	}
 };
 
-/* Connection errors: message and code, through ParamText. */
-resource 'ALRT' (-4079, purgeable) {
-	{100, 100, 215, 412}, -4079,
-	{ OK, visible, sound1; OK, visible, sound1; OK, visible, sound1; OK, visible, sound1 },
-	noAutoCenter
+/* Connection errors: message and code, through ParamText. A dialog, not
+ * an alert, so that chooser.c draws the version in a small font in the
+ * bottom left corner, and the outline of OK. */
+resource 'DLOG' (-4079, purgeable) {
+	{100, 100, 225, 412}, dBoxProc, visible, noGoAway, 0x0, -4079, "", noAutoCenter
 };
 
 resource 'DITL' (-4079, purgeable) {
 	{
 		{85, 230, 105, 300}, Button { enabled, "OK" };
-		{10, 60, 76, 300}, StaticText { disabled, "^0 ^1^2." }
+		{10, 60, 76, 300}, StaticText { disabled, "^0 ^1^2." };
+		{10, 20, 42, 52}, Icon { disabled, 0 };
+		{81, 226, 109, 304}, UserItem { disabled };
+		{109, 10, 121, 150}, UserItem { disabled }
 	}
 };
 

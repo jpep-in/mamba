@@ -19,7 +19,7 @@ Everything happens inside the Podman machine; no frame leaves it.
 | Tap interface `snow0` | Common Ethernet link, addresses `10.0.0.1/24` and `192.168.1.175/24`: the first is the gateway of the network image's MacTCP ([NT-01](nt-01-mactcp-under-snow.md)), the second the server known to the real SE/30's MacTCP (`192.168.1.80`) |
 | snow-runner, option `--tap snow0` | Snow links its DaynaPORT card to `snow0` through its Linux-only `TapBridge` mode, which also carries the multicast the Macintosh subscribes to; Snow's NAT, used so far, only carries IP |
 | Container `mamba-afp` | `atalkd` on `snow0`, without seed, then `afpd`: server "Mamba-AFP", volume "Banc" read-only, guest access |
-| Container `mamba-smb` | Samba on port 445 of the machine, share `banc` read-only, account `mamba`, signing not required |
+| Container `mamba-smb` | Samba on port 445 of the machine, share `banc` read-only, account `mamba` or guest ([CH-07](ch-07-guest-login.md)), signing not required |
 | Volume `mamba-banc` | The bench files, served by both servers |
 
 The Linux DDP stack only works in the initial network namespace: `mamba-afp` and snow-runner run with `--network host`. Fedora CoreOS does not ship the `appletalk` module, so `run.sh` loads the one from the `kernel-modules-extra` package of the same kernel build (Fedora Koji, signed by Fedora), without installing anything in the machine. Snow only opens `snow0` with SELinux labelling disabled for its container (`--security-opt label=disable`); otherwise, `Permission denied`.

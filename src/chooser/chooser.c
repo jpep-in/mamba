@@ -39,7 +39,7 @@ enum {
     kDeviceID = 0x4D62,
     kVersion = 2,
     /* Resources of the device file: IDs -4080 to -4065 (IV-221). */
-    kServersID = -4080, kDialogID = -4080, kAlertID = -4079, kSharesDialogID = -4078,
+    kServersID = -4080, kDialogID = -4080, kErrorDialogID = -4079, kSharesDialogID = -4078,
     kOwnerNameID = -16096,                      /* 'STR ' of the System file */
     kMaxServers = 32,
     kDefaultPort = 445,
@@ -55,11 +55,107 @@ static void show_error(ConstStringPtr message, long code, long net_error);
 /* Items of the connection dialog (DITL -4080). */
 enum {
     kConnectItem = 1, kCancelItem = 2,
-    kServerItem = 4, kUserItem = 6, kPasswordItem = 8, kForgetItem = 9
+    kServerItem = 4, kUserItem = 6, kPasswordItem = 8, kForgetItem = 9,
+    kIconItem = 10, kOutlineItem = 11, kVersionItem = 12,
+    kGuestItem = 13, kRegisteredItem = 14,
+    kUserLabelItem = 5, kPasswordLabelItem = 7
 };
 
 /* Items of the share dialog (DITL -4078). */
-enum { kChooseItem = 1, kListItem = 3, kSkipChecksItem = 5 };
+enum {
+    kChooseItem = 1, kListItem = 3, kSkipChecksItem = 5,
+    kSharesIconItem = 6, kSharesOutlineItem = 7, kSharesVersionItem = 8
+};
+
+/* Items of the error dialog (DITL -4079). */
+enum { kErrorOutlineItem = 4, kErrorVersionItem = 5 };
+
+/* Icon and version drawn in the dialogs: resources of the device file, the
+ * current resource file while the Chooser calls the package (IV-216). */
+enum { kIconID = 128, kVersID = 1, kGeneva = 3, kVersionSize = 9 };
+
+/* "v" and the short version string of 'vers' 1 (after five bytes of
+ * numbers and the region code), empty without the resource. */
+static void version_text(Str255 text)
+{
+    Handle h = Get1Resource('vers', kVersID);
+
+    text[0] = 0;
+    if (h == NULL || GetHandleSize(h) < 7 || (unsigned char)(*h)[6] > 250)
+        return;
+    text[1] = 'v';
+    memcpy(text + 2, *h + 7, (unsigned char)(*h)[6]);
+    text[0] = (unsigned char)(1 + (*h)[6]);
+}
+
+/* The Mamba icon, top left, as AppleShare places its own (image of the
+ * 'ICN#', drawn without its mask on the white dialog). */
+static pascal void draw_icon(DialogPtr d, INTEGER item)
+{
+    short type;
+    Handle h, icon = Get1Resource('ICN#', kIconID);
+    Rect r;
+
+    GetDialogItem(d, item, &type, &h, &r);
+    if (icon != NULL)
+        PlotIcon(&r, icon);
+}
+
+/* Bold outline of the default button, which the Dialog Manager draws only
+ * for alerts (Inside Macintosh I-407): the item's rectangle is the button's,
+ * enlarged by 4 points. */
+static pascal void draw_default_outline(DialogPtr d, INTEGER item)
+{
+    short type;
+    Handle h;
+    Rect r;
+
+    GetDialogItem(d, item, &type, &h, &r);
+    PenSize(3, 3);
+    FrameRoundRect(&r, 16, 16);
+    PenNormal();
+}
+
+/* Version in Geneva 9, against the right edge of its item, or the left
+ * edge when the item starts in the left half of the dialog (error dialog,
+ * whose button takes the right corner): on a screenshot, it tells which
+ * Mamba the user runs. */
+static pascal void draw_version(DialogPtr d, INTEGER item)
+{
+    short type, font = d->txFont, size = d->txSize;
+    Handle h;
+    Rect r;
+    Str255 text;
+
+    GetDialogItem(d, item, &type, &h, &r);
+    version_text(text);
+    TextFont(kGeneva);
+    TextSize(kVersionSize);
+    if (r.left < (d->portRect.right - d->portRect.left) / 2)
+        MoveTo(r.left, r.bottom - 2);
+    else
+        MoveTo(r.right - StringWidth(text), r.bottom - 2);
+    DrawString(text);
+    TextFont(font);
+    TextSize(size);
+}
+
+static void set_user_item(DialogPtr d, short item, ProcPtr proc)
+{
+    short type;
+    Handle h;
+    Rect r;
+
+    GetDialogItem(d, item, &type, &h, &r);
+    SetDialogItem(d, item, userItem + itemDisable, (Handle)proc, &r);
+}
+
+static void decorate(DialogPtr d, short icon, short outline, short version)
+{
+    set_user_item(d, icon, (ProcPtr)draw_icon);
+    set_user_item(d, outline, (ProcPtr)draw_default_outline);
+    set_user_item(d, version, (ProcPtr)draw_version);
+}
 
 /* Outcome of the connection dialog. */
 enum { kDialogCancelled, kDialogConnected, kDialogForget, kDialogRetry };
@@ -477,6 +573,9 @@ static pascal Boolean connection_filter(DialogPtr d, EventRecord *event, INTEGER
 static void show_error(ConstStringPtr message, long code, long net_error)
 {
     Str255 number, net;
+    DialogPtr d;
+    INTEGER item = 0;
+    GrafPtr port;
 
     NumToString(code, number);
     net[0] = 0;
@@ -491,7 +590,19 @@ static void show_error(ConstStringPtr message, long code, long net_error)
     }
     ParamText(message, number, net, "\p");
     InitCursor();
-    StopAlert(kAlertID, NULL);
+    /* A modal dialog rather than StopAlert: an alert cannot draw the
+     * version in a small font. Return and Enter give item 1, OK. */
+    SysBeep(1);
+    if ((d = GetNewDialog(kErrorDialogID, NULL, (WindowPtr)-1)) == NULL)
+        return;
+    GetPort(&port);
+    SetPort(d);
+    set_user_item(d, kErrorOutlineItem, (ProcPtr)draw_default_outline);
+    set_user_item(d, kErrorVersionItem, (ProcPtr)draw_version);
+    while (item != 1)
+        ModalDialog(NULL, &item);
+    DisposeDialog(d);
+    SetPort(port);
 }
 
 /* Copies a Pascal string into a C field of the request. */
@@ -703,6 +814,7 @@ static int choose_share(const MambaShareList *shares, const unsigned char *saved
         LSetSelect(true, cell, state.list);
     SetWRefCon(d, (long)&state);
     SetDialogItem(d, kListItem, userItem, (Handle)draw_share_list, &r);
+    decorate(d, kSharesIconItem, kSharesOutlineItem, kSharesVersionItem);
     *skip = 0;
     for (;;) {
         ModalDialog(shares_filter, &item);
@@ -770,9 +882,33 @@ static int browse_and_connect(ServerEntry *e, DialogState *state)
     return ok;
 }
 
+/* Guest or registered user, as in AppleShare's login dialog: a guest has
+ * no user name nor password, whose items are hidden. */
+static void show_login_kind(DialogPtr d, int guest)
+{
+    short type, i;
+    Handle h;
+    Rect r;
+
+    GetDialogItem(d, kGuestItem, &type, &h, &r);
+    SetControlValue((ControlHandle)h, (short)guest);
+    GetDialogItem(d, kRegisteredItem, &type, &h, &r);
+    SetControlValue((ControlHandle)h, (short)!guest);
+    if (guest)
+        SelectDialogItemText(d, kServerItem, 0, 32767);     /* off the hidden fields */
+    for (i = kUserLabelItem; i <= kPasswordItem; i++) {
+        if (guest)
+            HideDialogItem(d, i);
+        else
+            ShowDialogItem(d, i);
+    }
+}
+
 /* Connection dialog on entry e (saved at index, or new when -1); returns
- * kDialogRetry after a failed connection, the entry keeping what was typed. */
-static int run_dialog_once(ServerEntry *e, int index, Handle found, int retry)
+ * kDialogRetry after a failed connection, the entry keeping what was typed.
+ * *guest holds the login kind across the openings of the dialog; a guest
+ * entry is saved with an empty user name. */
+static int run_dialog_once(ServerEntry *e, int index, Handle found, int retry, int *guest)
 {
     DialogState state;
     DialogPtr d;
@@ -784,16 +920,25 @@ static int run_dialog_once(ServerEntry *e, int index, Handle found, int retry)
     if ((d = GetNewDialog(kDialogID, NULL, (WindowPtr)-1)) == NULL)
         return kDialogCancelled;
     SetWRefCon(d, (long)&state);
+    decorate(d, kIconItem, kOutlineItem, kVersionItem);
     set_item_text(d, kServerItem, e->server);
     set_item_text(d, kUserItem, e->user);
     if (index < 0)
         HideDialogItem(d, kForgetItem);
     SelectDialogItemText(d, e->server[0] == 0 ? kServerItem
                             : e->user[0] == 0 && !retry ? kUserItem : kPasswordItem, 0, 32767);
+    show_login_kind(d, *guest);
     for (;;) {
         ModalDialog(connection_filter, &item);
         if (item == kCancelItem)
             break;
+        if (item == kGuestItem || item == kRegisteredItem) {
+            *guest = item == kGuestItem;
+            show_login_kind(d, *guest);
+            if (!*guest)
+                SelectDialogItemText(d, kUserItem, 0, 32767);
+            continue;
+        }
         if (item == kForgetItem) {
             outcome = kDialogForget;
             break;
@@ -801,7 +946,12 @@ static int run_dialog_once(ServerEntry *e, int index, Handle found, int retry)
         if (item != kConnectItem)
             continue;
         item_text(d, kServerItem, e->server, sizeof(e->server));
-        item_text(d, kUserItem, e->user, sizeof(e->user));
+        if (*guest) {
+            e->user[0] = 0;
+            memset(state.password, 0, sizeof(state.password));
+        } else {
+            item_text(d, kUserItem, e->user, sizeof(e->user));
+        }
         if (e->server[0] != 0) {
             outcome = kDialogConnected;
             break;
@@ -819,10 +969,11 @@ static int run_dialog_once(ServerEntry *e, int index, Handle found, int retry)
  * or Forget. */
 static int run_dialog(ServerEntry *e, int index, Handle found)
 {
-    int outcome = run_dialog_once(e, index, found, 0);
+    int guest = index >= 0 && e->server[0] != 0 && e->user[0] == 0;
+    int outcome = run_dialog_once(e, index, found, 0, &guest);
 
     while (outcome == kDialogRetry)
-        outcome = run_dialog_once(e, index, found, 1);
+        outcome = run_dialog_once(e, index, found, 1, &guest);
     return outcome;
 }
 

@@ -4,14 +4,14 @@
 
 Ce guide décrit l'installation de Mamba sur un Macintosh classique, la connexion à un partage et l'utilisation du volume dans le Finder. Mamba est en développement : le volume est en lecture seule. Le guide décrit l'état actuel, sans anticiper les fonctions à venir ; celles-ci sont suivies dans la [roadmap](roadmap.md).
 
-> La plupart des essais ont été menés en émulation, sous Snow. Les premiers essais sur un Macintosh réel, un Plus et une SE/30 sous System 6.0.8 avec un BlueSCSI en DaynaPORT Wi-Fi, sont décrits dans [CH-05](notes/ch-05-broadcast-discovery-and-dialog.md) : sur la SE/30, la recherche des serveurs, la connexion, le montage et la copie d'un gros fichier ont abouti.
+> La plupart des essais ont été menés en émulation, sous Snow. Les premiers essais sur un Macintosh réel, un Plus sous System 6.0.8 et une SE/30 sous System 6.0.7, avec un BlueSCSI en DaynaPORT Wi-Fi, sont décrits dans [CH-05](notes/ch-05-broadcast-discovery-and-dialog.md) : sur la SE/30, la recherche des serveurs, la connexion, le montage et la copie d'un gros fichier ont abouti.
 
 ## Configuration requise
 
 | Élément | Configuration essayée |
 | --- | --- |
 | Macintosh | Macintosh Plus ou SE/30, 4 Mo de mémoire |
-| Système | System 6.0.8 ; System 7.0.1 et 7.5.3 sur la SE/30 ([NT-03](notes/nt-03-system-7-network.md)) |
+| Système | System 6.0.8 ; System 6.0.7 sur la SE/30 réelle ; System 7.0.1 et 7.5.3 sur la SE/30 ([NT-03](notes/nt-03-system-7-network.md)) |
 | Réseau | MacTCP 2.0.6 (6.0.8 et 7.0.1) ou Open Transport (7.5.3), carte Ethernet SCSI DaynaPORT avec le driver SCSI/Link 1.2.2, AppleTalk sur EtherTalk : émulée par Snow et, sur matériel, par un BlueSCSI v2 en Wi-Fi. Cartes Ethernet natives non essayées |
 | Serveur | Samba 4.19 : avec le module `vfs_fruit`, avec des flux nommés seuls, ou sans flux nommés (fichiers AppleDouble `._nom`) ; partage de fichiers de macOS, avec un compte coché dans « Options… », « Partage de fichiers Windows » ; dialecte SMB 2.1, authentification NTLMv2, signature acceptée |
 
@@ -53,7 +53,7 @@ Mamba se distribue sur une disquette de 800 Ko, `Mamba.dsk`, produite par la con
 
 L'extension ne montre rien au démarrage : aucun volume n'apparaît avant la connexion. Le profil de diagnostic, `MambaTrace.bin`, monte en plus un volume « Mamba » en mémoire ; il est destiné aux essais.
 
-Pour désinstaller Mamba, retirer le fichier Mamba du System Folder, ou du dossier Extensions sous System 7, et redémarrer. La version installée s'affiche dans « Get Info » du Finder.
+Pour désinstaller Mamba, retirer le fichier Mamba du System Folder, ou du dossier Extensions sous System 7, et redémarrer. La version installée s'affiche dans « Get Info » du Finder, et dans le coin inférieur droit des dialogues de Mamba.
 
 ## Connexion à un partage
 
@@ -61,7 +61,15 @@ La connexion se fait dans le Chooser, par l'entrée Mamba.
 
 1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « Mamba ». Mamba cherche alors les serveurs du réseau, pendant environ deux secondes : la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés. Sont trouvés les serveurs du même sous-réseau qui s'annoncent par Bonjour (Mac, NAS, Linux avec Avahi) ou par NetBIOS (Samba avec `nmbd`).
 2. Choisir un serveur dans la liste et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… ».
-3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`john-mbpro.local`), suivi au besoin de `:port` (445 par défaut). Indiquer l'utilisateur et le mot de passe, puis cliquer sur « Connect ». Mamba présente la liste des partages du serveur : choisir le partage et cliquer sur « Connect ».
+
+   ![Le Chooser avec l'entrée Mamba et un serveur enregistré ; le volume « temoin » est monté sur le bureau](../images/chooser-servers.png)
+3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`john-mbpro.local`), suivi au besoin de `:port` (445 par défaut). Choisir « Registered User » et indiquer l'utilisateur et le mot de passe, ou « Guest » si le serveur accepte les invités, puis cliquer sur « Connect ». Mamba présente la liste des partages du serveur : choisir le partage et cliquer sur « Connect ».
+
+   ![Dialogue de connexion en utilisateur référencé : serveur, utilisateur et mot de passe ; icône de Mamba en haut à gauche, version en bas à droite](../images/connection-registered.png)
+
+   ![Dialogue de connexion en invité : l'utilisateur et le mot de passe sont masqués](../images/connection-guest.png)
+
+   ![Choix du partage, avec la case « Speed over safety »](../images/share-choice.png)
 
 **Speed over safety (trusted network).** Cette case du choix du partage accélère la lecture depuis un serveur qui exige la signature, comme un Mac, en ne vérifiant plus la signature de ses réponses. Une machine du même réseau capable de modifier le trafic pourrait alors altérer les fichiers lus sans que Mamba s'en aperçoive : ne la cocher que sur un réseau de confiance. Elle vaut pour ce montage seulement ([SM-13](notes/sm-13-unchecked-replies.md)).
 
@@ -69,7 +77,9 @@ Pour retirer un serveur de la liste du Chooser, le choisir, cliquer sur « Conne
 
 Le curseur montre une montre pendant la connexion, qui dure environ 30 secondes sur un Plus. L'icône du volume apparaît ensuite sur le bureau, et le serveur s'ajoute à la liste du Chooser. Le mot de passe n'est jamais enregistré : il est demandé à chaque connexion, et l'extension l'efface de sa mémoire dès la connexion établie.
 
-En cas d'échec, une alerte en donne la raison : extension absente, nom ou mot de passe refusé, serveur injoignable avec l'erreur de MacTCP, MacTCP sans place dans le system heap, ou volume non monté. Le dialogue s'ouvre ensuite de nouveau avec le serveur et l'utilisateur : il suffit de retaper le mot de passe.
+![Message d'erreur d'un mot de passe refusé, avec la version de Mamba en bas à gauche](../images/error-login-refused.png)
+
+En cas d'échec, un message en donne la raison : extension absente, nom ou mot de passe refusé, serveur injoignable avec l'erreur de MacTCP, MacTCP sans place dans le system heap, ou volume non monté. Le dialogue s'ouvre ensuite de nouveau avec le serveur et l'utilisateur : il suffit de retaper le mot de passe.
 
 ## Utilisation dans le Finder
 

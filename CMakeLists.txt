@@ -31,7 +31,8 @@ foreach(SMB2_PAIR
         "0002-max-vectors-configurable.patch:include/libsmb2-private.h"
         "0003-ntlmv2-server-timestamp.patch:lib/ntlmssp.c"
         "0004-sha256-68k-block.patch:lib/sha224-256.c"
-        "0005-skip-reply-signature-check.patch:lib/socket.c")
+        "0005-skip-reply-signature-check.patch:lib/socket.c"
+        "0006-guest-session-unsigned.patch:lib/libsmb2.c")
     string(REPLACE ":" ";" SMB2_PAIR "${SMB2_PAIR}")
     list(GET SMB2_PAIR 0 SMB2_PATCH_NAME)
     list(GET SMB2_PAIR 1 SMB2_FILE)

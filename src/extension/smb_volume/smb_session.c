@@ -33,6 +33,7 @@
 #include <smb2/libsmb2-share-enum.h>     /* after libsmb2.h, which it needs */
 
 #define kStackFillPattern 0x4D4D4D4DUL /* pattern of the unused private stack */
+#define kGuestUser "guest"            /* user name of a guest login */
 
 struct smb2_context *gSmb;
 MambaSmbStats gStats;
@@ -230,12 +231,16 @@ static int open_session(const MambaConnect *request, const char *share)
     gAaplReadDirAttr = 0;                                   /* asked again of this server */
     if ((gSmb = smb2_init_context()) == NULL)
         return -ENOMEM;
-    smb2_set_user(gSmb, request->user);
+    /* No user name: a guest login, as the Chooser's "Guest" asks. The
+     * server maps the unknown "guest" with an empty password to its guest
+     * account (Samba: map to guest = Bad User). */
+    smb2_set_user(gSmb, request->user[0] != 0 ? request->user : kGuestUser);
     smb2_set_password(gSmb, request->password);
     smb2_set_security_mode(gSmb, SMB2_NEGOTIATE_SIGNING_ENABLED);
     smb2_set_version(gSmb, SMB2_VERSION_0210);
     memset(&wait, 0, sizeof(wait));
-    status = smb2_connect_share_async(gSmb, request->server, share, request->user,
+    status = smb2_connect_share_async(gSmb, request->server, share,
+                                      request->user[0] != 0 ? request->user : kGuestUser,
                                       smb_wait_callback, &wait);
     if (status == 0)
         status = smb_pump(&wait, 60 * 60L);

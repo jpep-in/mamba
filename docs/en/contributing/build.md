@@ -74,6 +74,7 @@ libsmb2 is the `external/libsmb2` submodule, pinned to revision `4cce769`. Its s
 | `0003-ntlmv2-server-timestamp.patch` | NTLMv2 timestamp taken from the server's challenge rather than the client clock ([SMB volume](../how-it-works/smb-volume.md)) |
 | `0004-sha256-68k-block.patch` | SHA-256: input by whole blocks and compression of one block by [sha256_68k.s](../../../src/smb2port/sha256_68k.s), in 68000 assembly, when `MAMBA_SHA256_BLOCK` is defined ([SMB volume](../how-it-works/smb-volume.md)) |
 | `0005-skip-reply-signature-check.patch` | Reply signature check skipped when `mamba_skip_reply_signatures` is set, for a mount chosen by the user ([SM-13](../notes/sm-13-unchecked-replies.md)) |
+| `0006-guest-session-unsigned.patch` | Guest or anonymous session never signed, even when the server requires signing: libsmb2 ignored the `IS_GUEST` and `IS_NULL` flags of the SESSION_SETUP reply, and the server then rejected every signed request (MS-SMB2 3.2.5.3.1, [CH-07](../notes/ch-07-guest-login.md)) |
 
 libsmb2's `printf` family is redirected to newlib's integer versions, which avoids pulling in about 26 KB of floating-point code.
 

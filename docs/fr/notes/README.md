@@ -70,6 +70,7 @@ Page : [Chooser](../how-it-works/chooser.md)
 | CH-04 | [Découverte des serveurs](ch-04-server-discovery.md) | Questions unicast mDNS et NetBIOS sur UDP MacTCP, deux tours, noms `.local`, `Control` 132 |
 | CH-05 | [Premier essai sur matériel, découverte par broadcast et dialogue simplifié](ch-05-broadcast-discovery-and-dialog.md) | Plus et SE/30 réels, recherche par broadcast, dialogue sans champ de partage |
 | CH-06 | [Extension et entrée du Chooser dans un seul fichier](ch-06-single-file.md) | Fichier `RDEV` unique mesuré contre deux fichiers : même mémoire, même fonctionnement |
+| CH-07 | [Connexion en invité](ch-07-guest-login.md) | Choix « Guest » du dialogue, session invitée non signée (patch 0006), essai contre Samba |
 
 ## FN · Finder
 

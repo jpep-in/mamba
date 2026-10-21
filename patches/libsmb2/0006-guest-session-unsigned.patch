@@ -1,0 +1,22 @@
+Guest and anonymous sessions: no signing. libsmb2 ignores the IS_GUEST
+and IS_NULL flags of the SESSION_SETUP reply and keeps signing when the
+server requires it; the server, which has no key for such a session,
+then rejects every request (Mamba Chooser, "Guest"). MS-SMB2 3.2.5.3.1.
+
+--- a/lib/libsmb2.c	2026-10-21 15:38:41
++++ b/lib/libsmb2.c	2026-10-21 15:38:41
+@@ -829,6 +829,14 @@
+         if (smb2->seal_requested != SMB2_SEAL_NONE &&
+             (rep->session_flags & SMB2_SESSION_FLAG_IS_ENCRYPT_DATA)) {
+                 smb2->seal = 1;
++                smb2->sign = 0;
++        }
++
++        /* Mamba: a guest or anonymous session has no signing key; the
++         * client must not sign it, even when the server requires signing
++         * (MS-SMB2 3.2.5.3.1). Otherwise the server rejects every signed
++         * request that follows. */
++        if (rep->session_flags & (SMB2_SESSION_FLAG_IS_GUEST | SMB2_SESSION_FLAG_IS_NULL)) {
+                 smb2->sign = 0;
+         }
+ 

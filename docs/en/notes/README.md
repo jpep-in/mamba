@@ -70,6 +70,7 @@ Page: [Chooser](../how-it-works/chooser.md)
 | CH-04 | [Server discovery](ch-04-server-discovery.md) | Unicast mDNS and NetBIOS questions over MacTCP UDP, two rounds, `.local` names, `Control` 132 |
 | CH-05 | [First hardware test, broadcast discovery and simplified dialog](ch-05-broadcast-discovery-and-dialog.md) | Real Plus and SE/30, search by broadcast, dialog without a share field |
 | CH-06 | [Extension and Chooser entry in a single file](ch-06-single-file.md) | Single `RDEV` file measured against two files: same memory, same behaviour |
+| CH-07 | [Guest login](ch-07-guest-login.md) | "Guest" choice of the dialog, unsigned guest session (patch 0006), run against Samba |
 
 ## FN · Finder
 

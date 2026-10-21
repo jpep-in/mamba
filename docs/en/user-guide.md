@@ -4,14 +4,14 @@
 
 This guide describes how to install Mamba on a classic Macintosh, connect to a share and use the volume in the Finder. Mamba is under development: the volume is read-only. The guide describes the current state, without anticipating features to come; those are tracked in the [roadmap](roadmap.md).
 
-> Most tests have been run in emulation, under Snow. The first tests on a real Macintosh, a Plus and an SE/30 under System 6.0.8 with a BlueSCSI as a Wi-Fi DaynaPORT, are described in [CH-05](notes/ch-05-broadcast-discovery-and-dialog.md): on the SE/30, the server search, the connection, the mount and the copy of a large file succeeded.
+> Most tests have been run in emulation, under Snow. The first tests on a real Macintosh, a Plus under System 6.0.8 and an SE/30 under System 6.0.7, with a BlueSCSI as a Wi-Fi DaynaPORT, are described in [CH-05](notes/ch-05-broadcast-discovery-and-dialog.md): on the SE/30, the server search, the connection, the mount and the copy of a large file succeeded.
 
 ## Requirements
 
 | Item | Configuration tried |
 | --- | --- |
 | Macintosh | Macintosh Plus or SE/30, 4 MB of memory |
-| System | System 6.0.8; System 7.0.1 and 7.5.3 on the SE/30 ([NT-03](notes/nt-03-system-7-network.md)) |
+| System | System 6.0.8; System 6.0.7 on the real SE/30; System 7.0.1 and 7.5.3 on the SE/30 ([NT-03](notes/nt-03-system-7-network.md)) |
 | Network | MacTCP 2.0.6 (6.0.8 and 7.0.1) or Open Transport (7.5.3), DaynaPORT SCSI Ethernet card with the SCSI/Link 1.2.2 driver, AppleTalk over EtherTalk: emulated by Snow and, on hardware, by a BlueSCSI v2 over Wi-Fi. Native Ethernet cards not tried |
 | Server | Samba 4.19: with the `vfs_fruit` module, with named streams only, or without named streams (AppleDouble `._name` files); macOS file sharing, with an account ticked in "Options…", "Windows File Sharing"; SMB dialect 2.1, NTLMv2 authentication, signing accepted |
 
@@ -53,7 +53,7 @@ Mamba is distributed on an 800 KB floppy, `Mamba.dsk`, produced by the build ([b
 
 The extension shows nothing at startup: no volume appears before connecting. The diagnostic profile, `MambaTrace.bin`, additionally mounts a "Mamba" RAM volume; it is intended for testing.
 
-To uninstall Mamba, remove the Mamba file from the System Folder, or from the Extensions folder under System 7, and restart. The installed version shows in the Finder's "Get Info".
+To uninstall Mamba, remove the Mamba file from the System Folder, or from the Extensions folder under System 7, and restart. The installed version shows in the Finder's "Get Info", and in the bottom right corner of Mamba's dialogs.
 
 ## Connecting to a share
 
@@ -61,7 +61,15 @@ The connection is made in the Chooser, through the Mamba entry.
 
 1. Open the Chooser from the Apple menu and choose the "Mamba" icon. Mamba then looks for the network's servers, for about two seconds: the list shows the servers already used, then those it found. The servers found are those of the same subnet that announce themselves through Bonjour (Macs, NAS devices, Linux with Avahi) or NetBIOS (Samba with `nmbd`).
 2. Choose a server in the list and click "Connect". For a server missing from the list, click "New…".
-3. In the dialog, the address of a server found is already filled in. Otherwise, give its IPv4 address or its `.local` name (`john-mbpro.local`), followed by `:port` if needed (445 by default). Give the user and the password, then click "Connect". Mamba presents the list of the server's shares: choose the share and click "Connect".
+
+   ![The Chooser with the Mamba entry and a saved server; the "temoin" volume is mounted on the desktop](../images/chooser-servers.png)
+3. In the dialog, the address of a server found is already filled in. Otherwise, give its IPv4 address or its `.local` name (`john-mbpro.local`), followed by `:port` if needed (445 by default). Choose "Registered User" and give the user and the password, or "Guest" if the server accepts guests, then click "Connect". Mamba presents the list of the server's shares: choose the share and click "Connect".
+
+   ![Connection dialog as a registered user: server, user and password; Mamba icon at the top left, version at the bottom right](../images/connection-registered.png)
+
+   ![Connection dialog as a guest: the user and the password are hidden](../images/connection-guest.png)
+
+   ![Share choice, with the "Speed over safety" box](../images/share-choice.png)
 
 **Speed over safety (trusted network).** This box of the share choice speeds up reading from a server that requires signing, such as a Mac, by no longer checking the signature of its replies. A machine on the same network able to modify the traffic could then alter the files read without Mamba noticing: tick it only on a trusted network. It applies to that mount only ([SM-13](notes/sm-13-unchecked-replies.md)).
 
@@ -69,7 +77,9 @@ To remove a server from the Chooser's list, choose it, click "Connect", then "Fo
 
 The cursor shows a watch during the connection, which takes about 30 seconds on a Plus. The volume's icon then appears on the desktop, and the server is added to the Chooser's list. The password is never saved: it is asked for at each connection, and the extension wipes it from its memory as soon as the connection is established.
 
-On failure, an alert gives the reason: extension missing, name or password refused, server unreachable with the MacTCP error, MacTCP without room in the system heap, or volume not mounted. The dialog then opens again with the server and the user: only the password needs typing again.
+![Error message for a refused password, with Mamba's version at the bottom left](../images/error-login-refused.png)
+
+On failure, a message gives the reason: extension missing, name or password refused, server unreachable with the MacTCP error, MacTCP without room in the system heap, or volume not mounted. The dialog then opens again with the server and the user: only the password needs typing again.
 
 ## Using the volume in the Finder
 
