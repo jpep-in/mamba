@@ -41,6 +41,7 @@ build/snow-runner/release/snow-runner --rom ROM --hdd 0=image.img --work-dir bui
 | `--video-rom` | ROM vidéo de la SE/30, que Snow exige pour ce modèle en plus de la ROM `97221136` |
 | `--hdd ID=image` | Disque SCSI. L'image est **copiée** dans `--work-dir` (`scsiID.img`) avant d'être attachée : Snow y écrit par `mmap` |
 | `--ethernet ID`, `--pcap fichier` | Carte DaynaPORT en NAT, capture pcap de son trafic |
+| `--tap interface` | Sous Linux, avec `--features tap` : carte DaynaPORT reliée à une interface tap existante au lieu du NAT ; AppleTalk et le multicast passent ([BN-04](../../docs/fr/notes/bn-04-appleshare-comparison.md)) |
 | `--datetime "AAAA-MM-JJ HH:MM:SS"` | Horloge reproductible |
 | `--until texte` | Arrêt dès que la sortie du port modem contient ce texte |
 | `--seconds`, `--cycles` | Délai réel et nombre de cycles maximaux |

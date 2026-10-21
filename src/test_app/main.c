@@ -78,6 +78,13 @@ int main(void)
         line("MAMBA-END");
         return 0;                                           /* ExitToShell: back to the Finder */
     }
+    if (bench_mode_requested()) {
+        run_bench_mode();
+        report_summary("total");
+        line("MAMBA-END");
+        ShutDwnPower();
+        return 0;
+    }
     if ((loops = connect_loop_count()) > 0) {
         run_connect_loop(loops);
         line("MAMBA-END");

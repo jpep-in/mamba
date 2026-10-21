@@ -70,6 +70,12 @@ struct Args {
     #[arg(long, requires = "ethernet")]
     pcap: Option<PathBuf>,
 
+    /// Link the DaynaPORT card to this existing Linux tap interface instead
+    /// of the NAT (EtherTalk and multicast pass; build with --features tap)
+    #[cfg(feature = "tap")]
+    #[arg(long, requires = "ethernet")]
+    tap: Option<String>,
+
     /// Date et heure de l'horloge, « AAAA-MM-JJ HH:MM:SS »
     #[arg(long)]
     datetime: Option<String>,
@@ -227,7 +233,14 @@ fn run(args: Args) -> Result<Outcome> {
     }
     if let Some(id) = args.ethernet {
         emulator.attach_ethernet(id);
-        cmd.send(EmulatorCommand::EthernetSetLink(id, EthernetLinkType::NAT))?;
+        #[cfg(feature = "tap")]
+        let link = match &args.tap {
+            Some(name) => EthernetLinkType::TapBridge(name.clone()),
+            None => EthernetLinkType::NAT,
+        };
+        #[cfg(not(feature = "tap"))]
+        let link = EthernetLinkType::NAT;
+        cmd.send(EmulatorCommand::EthernetSetLink(id, link))?;
         if let Some(pcap) = &args.pcap {
             cmd.send(EmulatorCommand::EthernetStartCapture(id, pcap.clone()))?;
         }

@@ -108,6 +108,17 @@ scripts/network-bench.sh
 
 > The relay makes the witness Samba reachable from the local network. It is active only during the run; do not leave it running.
 
+## Comparison with AppleShare
+
+[experiments/netatalk/run.sh](../../../experiments/netatalk/run.sh) serves the same files over AFP on AppleTalk (Netatalk) and over SMB2 (Samba), from the Podman machine. AppleShare only speaks AppleTalk under System 6, so the bench joins the DaynaPORT card to the server through a tap interface:
+
+- **in emulation**, `run.sh start-emulated` then [snow-bench.sh](../../../experiments/netatalk/snow-bench.sh): Snow runs in the Podman machine, built with `--features tap`, and its card reaches Netatalk and Samba on the `snow0` interface; MambaTest, in bench mode, times the same reads on both volumes;
+- **on hardware**, `run.sh start`, `bridge` and `relay`: a bridge, [ethertalk-bridge.py](../../../scripts/ethertalk-bridge.py), joins the Wi-Fi of the host to a tap interface of the machine; it asks for the administrator password (BPF). This attempt is interrupted, the Freebox not carrying AppleTalk.
+
+Setup, commands, results and limits: [BN-04](../notes/bn-04-appleshare-comparison.md).
+
+> The bridge and the relay make these servers reachable from the local network. They only run during the test.
+
 ## Tests in the real Finder
 
 With `--finder` or `MAMBA_FINDER=1`, snow-runner drives the interface at instants of emulated time: `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SEQUENCE`, and takes screenshots with `--screenshot-at MS`. TeachText 1.2 and MacPaint 1.5 serve as third-party applications; they are extracted into `build/snow/applications/` from the user's MacPack image and installed at the root of the startup disk by `MAMBA_APPLICATIONS`. When `build/snow/applications/TeachText-1.2.bin` exists, `samba-start` also copies TeachText onto the `temoin` share ([share-application.py](../../../experiments/libsmb2/samba/share-application.py)). The commands of the Finder tests and the icon coordinates are in the note [FN-04](../notes/fn-04-document-types-and-applications.md); they depend on the contents of the startup disk and of the share root. The tests on macOS file sharing and their test account are described in the note [SM-09](../notes/sm-09-macos-file-sharing.md).
@@ -132,7 +143,7 @@ LC_ALL=C python3 -I scripts/trace-log.py build/snow/bench/run/memoire-deref-0003
 - **hfsutils** keeps its current volume in `$HOME/.hcwd`: the scripts run `hmount` with `HOME` pointing to a folder in `build/`. `hls` returns 0 even for a missing path.
 - **snow-runner's Cargo.lock** is taken from Snow v1.5.0; without it, resolution fails on versions withdrawn from crates.io.
 - **Fixed Snow NAT**: snow-runner builds against a copy of Snow v1.5.0 prepared by `prepare-snow.sh` with the patches of `patches/snow`. Without it, the NAT sometimes loses the end of a reply while two 32 KB READs are in flight, and the bench fails about once in ten runs ([SM-11](../notes/sm-11-read-throughput.md)).
-- **Networking under Snow.** AppleTalk does not load over LocalTalk: the PRAM must designate EtherTalk (`$E0`–`$E3` = `00 00 00 0A`), and `--pram` keeps it. MacTCP treats `127.0.0.1` as its own loopback: target the host's real address, with gateway `10.0.0.1`.
+- **Networking under Snow.** AppleTalk does not load over LocalTalk: the PRAM must designate EtherTalk (`$E0`–`$E3` = `00 00 00 0A` on the Plus, `80 00 00 0A` on the SE/30, [BN-04](../notes/bn-04-appleshare-comparison.md)), and `--pram` keeps it. The SE/30 ROM resets a PRAM that came from the Plus. MacTCP treats `127.0.0.1` as its own loopback: target the host's real address, with gateway `10.0.0.1`.
 - **Snow's NAT and reused ports.** The NAT keeps a closed TCP connection for 45 seconds of host time, and during that delay ignores a SYN that reuses the same addresses and ports; MacTCP then fails with `openFailed`, which MambaTest shows as `err=-36 result=-111`, whereas a refused password shows as `err=-5023`. A capture (`--pcap`), read by [pcap-smb-check.py](../../../scripts/pcap-smb-check.py), shows the unanswered TCP open ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
 - **Durations.** Snow's NAT delays each acknowledgement by about 200 ms, and emulation runs about nine times faster than the hardware: durations are only valid for comparing two runs.
 - **SE/30.** A read at an uninitialised address succeeds on the Plus, which wraps addresses to 24 bits, but causes a bus error on the SE/30. snow-runner's instants are in emulated milliseconds, converted according to the model.
@@ -146,3 +157,4 @@ LC_ALL=C python3 -I scripts/trace-log.py build/snow/bench/run/memoire-deref-0003
 - [BN-01 · Snow bench and MambaTest diagnostic](../notes/bn-01-snow-bench-and-diagnostic.md)
 - [BN-02 · Other systems and the SE/30](../notes/bn-02-other-systems-and-se30.md)
 - [BN-03 · Reorganising the code in English](../notes/bn-03-english-reorganisation.md)
+- [BN-04 · Comparison with AppleShare](../notes/bn-04-appleshare-comparison.md)

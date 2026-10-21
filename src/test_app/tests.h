@@ -40,4 +40,8 @@ void test_discovery(uint32_t host);
 
 void test_ram_volume(void);
 
+/* Bench mode: SMB share "banc" mounted, then the same timed reads on every
+ * volume holding the comparison files (AppleShare and SMB). */
+void run_bench_mode(void);
+
 #endif

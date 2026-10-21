@@ -98,6 +98,16 @@ int connect_mode_requested(void)
     return 1;
 }
 
+int bench_mode_requested(void)
+{
+    short ref;
+
+    if (open_system_file("\pMamba Bench", &ref) != noErr)
+        return 0;
+    FSClose(ref);
+    return 1;
+}
+
 long connect_loop_count(void)
 {
     char text[16];

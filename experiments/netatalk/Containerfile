@@ -1,0 +1,45 @@
+# Copyright (C) 2026  Jonathan Pepin
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Comparison server: the same files served by Netatalk over AppleTalk (AFP over
+# ASP, for the AppleShare workstation of System 6) and by Samba (SMB2, for
+# Mamba). One image, two containers started by run.sh: "afp" on the network
+# namespace of the Podman machine (the Linux DDP stack only works there),
+# "smb" published on 127.0.0.1. Both mount the same volume.
+FROM docker.io/library/alpine:3.20 AS build
+
+RUN apk add --no-cache build-base meson ninja pkgconf git \
+    db-dev libgcrypt-dev libevent-dev iniparser-dev openssl-dev linux-headers
+
+# Netatalk 4.6.1: AppleTalk and AFP 1.1 to 2.1 are back in the 4.x series.
+ARG NETATALK_TAG=netatalk-4-6-1
+ARG NETATALK_COMMIT=a4c17ab24b7c3017ff40945a11b0359145dfaff0
+RUN git clone --depth 1 --branch "$NETATALK_TAG" https://github.com/Netatalk/netatalk.git /src \
+ && test "$(git -C /src rev-parse HEAD)" = "$NETATALK_COMMIT"
+
+WORKDIR /src
+RUN meson setup build -Dbuildtype=release \
+    -Dwith-appletalk=true \
+    -Dwith-cnid-backends=dbd \
+    -Dwith-acls=false -Dwith-cracklib=false -Dwith-cups=false \
+    -Dwith-docs= -Dwith-dtrace=false -Dwith-fce=false \
+    -Dwith-gssapi=false -Dwith-kerberos=false -Dwith-krbV-uam=false \
+    -Dwith-ldap=false -Dwith-libiconv=false -Dwith-pam=false \
+    -Dwith-quota=false -Dwith-spotlight=false -Dwith-tcp-wrappers=false \
+    -Dwith-zeroconf=false -Dwith-init-style=none -Dwith-tests=false \
+    -Dwith-pkgconfdir-path=/etc/netatalk \
+ && meson compile -C build \
+ && meson install --destdir=/staging -C build
+
+FROM docker.io/library/alpine:3.20
+
+RUN apk add --no-cache db libgcrypt libevent iniparser openssl \
+    samba attr iproute2 python3 \
+ && adduser -D -H -s /sbin/nologin mamba
+COPY --from=build /staging/ /
+
+COPY afp.conf atalkd.conf /etc/netatalk/
+COPY smb.conf /etc/samba/smb.conf
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY tap-bridge.py /usr/local/bin/tap-bridge.py
+
+ENTRYPOINT ["/bin/sh", "/usr/local/bin/entrypoint.sh"]

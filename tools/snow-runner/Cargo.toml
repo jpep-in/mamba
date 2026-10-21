@@ -22,6 +22,11 @@ snow_core = { git = "https://github.com/twvd/snow", tag = "v1.5.0", features = [
     "savestates",
 ] }
 
+[features]
+# Tap bridge of the DaynaPORT card, Linux only: the AppleShare comparison bench
+# (docs/en/notes/bn-04-appleshare-comparison.md) runs it in the Podman machine.
+tap = ["snow_core/ethernet_tap"]
+
 # Snow's NAT with the patches of patches/snow (lost bytes toward the emulated
 # Mac, docs/en/notes/sm-11-read-throughput.md), prepared out of the source
 # tree by prepare-snow.sh.

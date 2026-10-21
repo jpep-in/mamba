@@ -23,6 +23,7 @@ Page: [Test bench](../contributing/test-bench.md)
 | BN-01 | [Snow bench and MambaTest diagnostic](bn-01-snow-bench-and-diagnostic.md) | Choice of the emulator, first MambaTest report |
 | BN-02 | [Other systems and the SE/30](bn-02-other-systems-and-se30.md) | 6.0.8, 6.0.7, 7.0.1 matrix on Plus and SE/30; defect revealed by the SE/30 |
 | BN-03 | [Reorganising the code in English](bn-03-english-reorganisation.md) | New source layout and complete verification |
+| BN-04 | [Comparison with AppleShare](bn-04-appleshare-comparison.md) | AppleShare and Mamba on the same files under Snow, tap interface, EtherTalk PRAM of the SE/30; hardware attempt interrupted |
 
 ## FS · File Manager and RAM volume
 

@@ -35,7 +35,7 @@ Par ordre de priorité, au 19 octobre 2026 :
 
 1. **Matériel** : la disquette de distribution s'installe, et une SE/30 réelle a monté un volume depuis le Chooser ; sur un Plus réel, MacTCP manque de place à sa première ouverture ([CH-05](notes/ch-05-broadcast-discovery-and-dialog.md)). Après correction, la recherche par broadcast est rapide sur la SE/30 réelle, et une copie de 38 Mo a abouti. Fetch reçoit environ quatre fois plus vite que Mamba sur la même SE/30. Restent : trouver où Mamba perd ce temps, mesurer le system heap du Plus, puis valider M1, M3 et M5.
 2. **Chooser** : durée du balayage sur un vrai sous-réseau ; connexion par le Chooser sous 7.0.1, 7.5.3 et 6.0.7 ([CH-04](notes/ch-04-server-discovery.md)). Le banc réseau passe déjà sur la SE/30 sous 7.0.1 avec MacTCP et sous 7.5.3 avec Open Transport ([NT-03](notes/nt-03-system-7-network.md)).
-3. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi.
+3. **Coexistence avec AppleShare** : monter un volume AFP (serveur Netatalk) pendant que le volume Mamba est servi. En émulation, un volume AppleShare et le volume Mamba sont montés ensemble et lus par les mêmes appels ([BN-04](notes/bn-04-appleshare-comparison.md)) ; sur matériel, la Freebox ne transmet pas AppleTalk. Reste à alléger les entrées de liste de SMB2, plus lourdes que celles d'AFP.
 4. **NAS** : en essayer un si l'un est disponible, pour clore M5.
 
 ## Décisions en attente
@@ -160,6 +160,7 @@ Par ordre de priorité, au 19 octobre 2026 :
 - [ ] Profil sur Plus 8 MHz et SE/30 par les chemins Ethernet et MacIP réellement disponibles.
 - [ ] Budgets fixés d'après les mesures : résident, pic, pile, blocs, catalogue, durée d'une opération, coût au repos.
 - [ ] Optimisations seulement après identification des coûts dominants.
+- [ ] Appels asynchrones du volume SMB : rendre la main aussitôt et terminer par la completion différée ([Appels asynchrones](how-it-works/asynchronous-calls.md)), libsmb2 progressant depuis les completion routines de MacTCP. Aujourd'hui le hook sert la requête jusqu'au bout : l'application n'a aucun processeur pendant une lecture, contre 11 % avec AppleShare sur la SE/30 émulée ([BN-04](notes/bn-04-appleshare-comparison.md)). N'empêche pas l'usage ; rouvre la décision [SM-01](notes/sm-01-smb-client-placement.md). Mesurer d'abord la part d'attente dans la boucle de `tcp_stream.c`.
 - [ ] Profil System 7 distinct, différences documentées sans relever le minimum System 6.
 - [ ] Installation, désinstallation, récupération après échec ; redémarrage avec AppleShare.
 - [ ] Validé sur matériel, essais prolongés.

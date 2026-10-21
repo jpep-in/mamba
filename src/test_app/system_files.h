@@ -30,6 +30,9 @@ int read_bench_share(char *share, size_t size);
 /* "Mamba Connect" present: connect mode for the real Finder. */
 int connect_mode_requested(void);
 
+/* "Mamba Bench" present: bench mode, timed reads on the comparison volumes. */
+int bench_mode_requested(void);
+
 /* "Mamba Loop": number of connections of the connect loop, 0 if absent. */
 long connect_loop_count(void);
 
