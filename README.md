@@ -16,7 +16,7 @@ Your classic Macintosh opens the shared folders of today's Mac, as one more disk
 - **Macs of the 80s and 90s meet today's.** macOS 15 file sharing and Samba are tried, in emulation as on the real SE/30.
 - **Where AppleTalk no longer goes.** Today's internet boxes and Wi-Fi access points do not always carry AppleTalk: on the bench network, AppleShare never saw its server through the box ([BN-04](docs/en/notes/bn-04-appleshare-comparison.md)). Mamba only needs TCP/IP.
 - **Nothing to install on the server.** Mamba speaks SMB directly: no Netatalk, no Raspberry Pi gateway. A Mac's file sharing or a Samba server is enough.
-- **Like AppleShare.** The Chooser looks for servers, offers a registered user or a guest, and the share appears on the desktop. Types, creators and resource forks are preserved: period applications open their documents.
+- **Like AppleShare.** The Chooser looks for servers, asks for the user and the password, and the share appears on the desktop. Types, creators and resource forks are preserved: period applications open their documents.
 - **One file, one floppy.** `Mamba.dsk` holds the "Mamba" file: drag it into the System Folder and restart.
 
 The volume is read-only for now; on a real Plus, MacTCP still lacks room at its first opening.
@@ -34,7 +34,7 @@ The [user guide](docs/en/user-guide.md) describes the requirements, network prep
 Mamba is under development. The volume is **read-only**. Most results come from emulation (Snow, Plus and SE/30); the first hardware tests were run on a real SE/30 with a BlueSCSI as a Wi-Fi DaynaPORT.
 
 - An SMB share, from Samba or macOS file sharing, mounts from the Chooser as a Finder volume. The Finder opens its folders, and applications read their documents from it.
-- The Chooser entry looks for the network's servers (Bonjour, NetBIOS), keeps the servers already used and presents the shares; the login is as a registered user or as a guest.
+- The Chooser entry looks for the network's servers (Bonjour, NetBIOS), keeps the servers already used and presents the shares.
 - Finder Info (type, creator) and resource forks are read from the server, stored by `vfs_fruit`, in named streams or in AppleDouble files.
 - Network loss, unmounting and memory release are handled. The memory cost is described in the [Memory](docs/en/how-it-works/memory.md) page.
 - On a real SE/30, server search, connection, mount and the copy of a large file succeeded ([CH-05](docs/en/notes/ch-05-broadcast-discovery-and-dialog.md)). On a real Plus, MacTCP still lacks room at its first opening.

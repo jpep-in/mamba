@@ -57,6 +57,8 @@ cmake --build build/retro68
 
 Les fichiers `.bin` sont au format MacBinary : ils conservent les deux forks, le type et le creator. Les extensions sont des ressources de code plates (`--mac-flat`) transformées en `INIT` par Rez ; le fichier [mamba_init.r](../../../src/extension/mamba_init.r) y ajoute la ressource `sysz` du profil. La version vient de `set(MAMBA_VERSION x.y.z)` dans `CMakeLists.txt`. À chaque construction, [make-version.py](../../../scripts/make-version.py) en tire la ressource `'vers'` 1 de l'extension et de l'entrée du Chooser, que montre « Get Info » du Finder, et la version longue de la disquette : `0.7.0d3 (ec5a6a5), © 2026 Jonathan Pepin, GPL-3.0`, où `d3` compte les commits depuis le dernier changement de `MAMBA_VERSION`. La règle de numérotation est dans [.claude/rules/versioning.md](../../../.claude/rules/versioning.md).
 
+L'option CMake `MAMBA_GUEST_LOGIN`, désactivée par défaut (`-DMAMBA_GUEST_LOGIN=ON` à la configuration), ajoute la connexion en invité au dialogue du Chooser et au driver ([CH-07](../notes/ch-07-guest-login.md)).
+
 La disquette de distribution est produite par [make-disk.py](../../../scripts/make-disk.py) avec les hfsutils de la toolchain Retro68. Le « Lisez-moi », écrit dans [src/disk/Lisez-moi.txt](../../../src/disk/Lisez-moi.txt), y est converti en MacRoman avec des fins de ligne CR, de type `TEXT` et de creator `ttxt` : TeachText ou SimpleText l'ouvre. Sa version est celle que rend `git describe` au moment de la construction. Les sources de `src/extension/` et de `src/test_app/` sont recherchées par motif : un fichier ajouté exige de relancer la configuration CMake.
 
 ## libsmb2

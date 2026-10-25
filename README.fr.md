@@ -16,7 +16,7 @@ Votre Macintosh classique ouvre les dossiers partagés d'un Mac d'aujourd'hui, c
 - **Les Macs des années 80 et 90 retrouvent ceux d'aujourd'hui.** Le partage de fichiers de macOS 15 et Samba sont essayés, en émulation comme sur la SE/30 réelle.
 - **Là où AppleTalk ne passe plus.** Les box et bornes Wi-Fi d'aujourd'hui ne transmettent pas toujours AppleTalk : sur le réseau du banc, AppleShare n'a jamais vu son serveur à travers la box ([BN-04](docs/fr/notes/bn-04-appleshare-comparison.md)). Mamba n'a besoin que de TCP/IP.
 - **Rien à installer côté serveur.** Mamba parle directement SMB : ni Netatalk, ni Raspberry Pi en passerelle. Le partage de fichiers d'un Mac ou un serveur Samba suffit.
-- **Comme AppleShare.** Le Chooser cherche les serveurs, propose un utilisateur référencé ou un invité, et le partage apparaît sur le bureau. Types, créateurs et resource forks sont préservés : les applications d'époque ouvrent leurs documents.
+- **Comme AppleShare.** Le Chooser cherche les serveurs, demande l'utilisateur et le mot de passe, et le partage apparaît sur le bureau. Types, créateurs et resource forks sont préservés : les applications d'époque ouvrent leurs documents.
 - **Un seul fichier, une disquette.** `Mamba.dsk` contient le fichier « Mamba » : le glisser dans le System Folder et redémarrer.
 
 Le volume est pour l'instant en lecture seule ; sur un vrai Plus, MacTCP manque encore de place à sa première ouverture.
@@ -34,7 +34,7 @@ Le [guide d'utilisation](docs/fr/user-guide.md) décrit la configuration requise
 Mamba est en développement. Le volume est **en lecture seule**. La plupart des résultats sont obtenus en émulation (Snow, Plus et SE/30) ; les premiers essais sur matériel l'ont été sur une SE/30 réelle avec un BlueSCSI en DaynaPORT Wi-Fi.
 
 - Un partage SMB, Samba ou partage de fichiers de macOS, se monte depuis le Chooser comme un volume du Finder. Le Finder en ouvre les dossiers, et les applications y lisent leurs documents.
-- L'entrée du Chooser cherche les serveurs du réseau (Bonjour, NetBIOS), garde les serveurs déjà employés et présente les partages ; la connexion se fait en utilisateur référencé ou en invité.
+- L'entrée du Chooser cherche les serveurs du réseau (Bonjour, NetBIOS), garde les serveurs déjà employés et présente les partages.
 - Finder Info (type, creator) et resource forks sont lus sur le serveur, rangés par `vfs_fruit`, en flux nommés ou en fichiers AppleDouble.
 - La perte du réseau, le démontage et la libération de la mémoire sont traités. Le coût en mémoire est décrit dans la page [Mémoire](docs/fr/how-it-works/memory.md).
 - Sur une SE/30 réelle, la recherche des serveurs, la connexion, le montage et la copie d'un gros fichier ont abouti ([CH-05](docs/fr/notes/ch-05-broadcast-discovery-and-dialog.md)). Sur un Plus réel, MacTCP manque encore de place à sa première ouverture.

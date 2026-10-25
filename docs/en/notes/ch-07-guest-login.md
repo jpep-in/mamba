@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/ch-07-guest-login.md)
 
-Bench: Snow v1.5.0, Plus with 4 MB, System 6.0.8, network image of [NT-01](nt-01-mactcp-under-snow.md), diagnostic profile (`MambaTrace.bin` and `MambaChooser.bin`); Samba 4.19.9 of the comparison server ([BN-04](bn-04-appleshare-comparison.md)), share `banc` open to guests. Base revision `44407ac` plus this change. Status: run in emulation.
+Bench: Snow v1.5.0, Plus with 4 MB, System 6.0.8, network image of [NT-01](nt-01-mactcp-under-snow.md), diagnostic profile (`MambaTrace.bin` and `MambaChooser.bin`); Samba 4.19.9 of the comparison server ([BN-04](bn-04-appleshare-comparison.md)), share `banc` open to guests. Base revision `44407ac` plus this change. Status: run in emulation; build option off by default.
 
 ## Purpose
 
@@ -28,9 +28,27 @@ MAMBA_CHOOSER=1 MAMBA_SECONDS=180 scripts/network-bench.sh --drag 20,9,40,123,26
 
 **Observed** (exit code 0): "Guest" checked, the user and password fields hidden; the share list shows `banc`; the "banc" volume appears on the desktop; the Chooser saves `ADDRESS:2446/banc` without a user. The same dialog, in "Registered User" with the test account, still mounts `temoin` of the witness Samba. Network bench (`scripts/network-bench.sh`, Plus and SE/30): 201 checks out of 201 each.
 
+## Build option
+
+The guest choice is built only with the CMake option `MAMBA_GUEST_LOGIN` (`-DMAMBA_GUEST_LOGIN=ON`), off by default. Without it, the dialog goes back to its layout without radio buttons and the driver passes the name as typed: the delivered floppy does not offer guests. Check: the string "Registered User" and the user `guest` are absent from `Mamba.bin` and `MambaInit.flt` by default, present with the option. Patch 0006 stays applied in both cases.
+
+![Connection dialog as a guest, built with the option: the user and the password are hidden](../../images/connection-guest.png)
+
+## macOS file sharing
+
+On the real SE/30, the guest login to a Mac under macOS 15.7.4 gave nothing. Reproduced from the host with the session of `experiments/libsmb2`, in SMB 2.1, against the "Mac Classic" share open to guests (`sharing -l`: `guest access: 1`):
+
+| Mac settings | Result |
+| --- | --- |
+| Guests not allowed in Users & Groups | `guest` or `Guest` without a password: `STATUS_ACCOUNT_RESTRICTION`; anonymous session: `STATUS_LOGON_FAILURE` |
+| "Allow guest users to connect to shared folders" on (`AllowGuestAccess` = 1) | Session accepted but unsigned reply, rejected by libsmb2 without patch; accepted with patch 0006, then `STATUS_BAD_NETWORK_NAME` at TREE_CONNECT |
+| File sharing restarted, "Everyone" read-only on the folder | Same result; `smbutil view -g //127.0.0.1` lists only `IPC$` |
+
+`sysadminctl` confirms SMB guest access and the guest account are on. Unverified hypothesis: the shared folder sits inside the home folder, mode `750`, which the guest cannot traverse; macOS would then hide the share from guests. A shared folder outside the home folder, in `/Users/Shared`, would settle it.
+
 ## Limits
 
-- Tried against Samba only; neither macOS nor a NAS.
+- Works against Samba; not yet against macOS (previous section), nor against a NAS.
 - In SMB 3.1.1, libsmb2 always signs TREE_CONNECT; a guest session would still fail there. Mamba negotiates SMB 2.1 and is not affected.
 - Only the mount and the share list are checked as guest; reading a file through the mounted volume is not, under Snow.
 - Patch 0006 has not been exercised against a server that requires signing.
@@ -40,3 +58,4 @@ MAMBA_CHOOSER=1 MAMBA_SECONDS=180 scripts/network-bench.sh --drag 20,9,40,123,26
 | Date | Revision |
 | --- | --- |
 | 21 October 2026 | Written. |
+| 25 October 2026 | Build option `MAMBA_GUEST_LOGIN`, off by default; runs against macOS file sharing. |

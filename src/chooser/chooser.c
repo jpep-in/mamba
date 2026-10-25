@@ -70,6 +70,14 @@ enum {
 /* Items of the error dialog (DITL -4079). */
 enum { kErrorOutlineItem = 4, kErrorVersionItem = 5 };
 
+/* Guest login, built with MAMBA_GUEST_LOGIN only (CMake option, CH-07):
+ * without it, the dialog has no Guest/Registered User choice. */
+#ifdef MAMBA_GUEST_LOGIN
+enum { kGuestLogin = 1 };
+#else
+enum { kGuestLogin = 0 };
+#endif
+
 /* Icon and version drawn in the dialogs: resources of the device file, the
  * current resource file while the Chooser calls the package (IV-216). */
 enum { kIconID = 128, kVersID = 1, kGeneva = 3, kVersionSize = 9 };
@@ -927,12 +935,13 @@ static int run_dialog_once(ServerEntry *e, int index, Handle found, int retry, i
         HideDialogItem(d, kForgetItem);
     SelectDialogItemText(d, e->server[0] == 0 ? kServerItem
                             : e->user[0] == 0 && !retry ? kUserItem : kPasswordItem, 0, 32767);
-    show_login_kind(d, *guest);
+    if (kGuestLogin)
+        show_login_kind(d, *guest);
     for (;;) {
         ModalDialog(connection_filter, &item);
         if (item == kCancelItem)
             break;
-        if (item == kGuestItem || item == kRegisteredItem) {
+        if (kGuestLogin && (item == kGuestItem || item == kRegisteredItem)) {
             *guest = item == kGuestItem;
             show_login_kind(d, *guest);
             if (!*guest)
@@ -969,7 +978,7 @@ static int run_dialog_once(ServerEntry *e, int index, Handle found, int retry, i
  * or Forget. */
 static int run_dialog(ServerEntry *e, int index, Handle found)
 {
-    int guest = index >= 0 && e->server[0] != 0 && e->user[0] == 0;
+    int guest = kGuestLogin && index >= 0 && e->server[0] != 0 && e->user[0] == 0;
     int outcome = run_dialog_once(e, index, found, 0, &guest);
 
     while (outcome == kDialogRetry)

@@ -109,11 +109,22 @@ add_custom_command(
     DEPENDS scripts/make-icons.py assets/icon/mamba-32.txt)
 add_custom_target(MambaIcons DEPENDS ${MAMBA_ICONS})
 
+# Guest login in the Chooser (docs/en/notes/ch-07-guest-login.md): off by
+# default, a Mac server shows guests no share without settings that are hard
+# to get right; the option builds the dialog and the driver with it.
+option(MAMBA_GUEST_LOGIN "Offer a guest login in the Chooser" OFF)
+set(MAMBA_GUEST_DEFINES)
+set(MAMBA_GUEST_REZ)
+if(MAMBA_GUEST_LOGIN)
+    set(MAMBA_GUEST_DEFINES MAMBA_GUEST_LOGIN)
+    set(MAMBA_GUEST_REZ -DMAMBA_GUEST_LOGIN)
+endif()
+
 function(mamba_init name)
     add_executable(${name} ${EXTENSION_SOURCES} ${MAMBA_NET_SOURCES} ${MAMBA_MEMORY_SOURCES})
     target_include_directories(${name} PRIVATE ${MAMBA_INCLUDES} ${CMAKE_CURRENT_BINARY_DIR})
     add_dependencies(${name} MambaIcons)
-    target_compile_definitions(${name} PRIVATE MAMBA_BLOCK_NO_LAZY ${ARGN})
+    target_compile_definitions(${name} PRIVATE MAMBA_BLOCK_NO_LAZY ${MAMBA_GUEST_DEFINES} ${ARGN})
     target_link_libraries(${name} smb2mac)
     set_target_properties(${name} PROPERTIES OUTPUT_NAME ${name}.flt
         LINK_FLAGS "-Wl,--mac-flat -Wl,--gc-sections")
@@ -140,9 +151,10 @@ add_executable(MambaChooser src/chooser/chooser.c)
 set_target_properties(MambaChooser PROPERTIES OUTPUT_NAME MambaChooser.flt
     LINK_FLAGS "-Wl,--mac-flat -Wl,-eMAMBA_CHOOSER")
 target_include_directories(MambaChooser PRIVATE src/extension)
+target_compile_definitions(MambaChooser PRIVATE ${MAMBA_GUEST_DEFINES})
 add_custom_command(
     OUTPUT MambaChooser.bin
-    COMMAND ${REZ} -I${REZ_INCLUDE_PATH} -I${CMAKE_CURRENT_BINARY_DIR}
+    COMMAND ${REZ} -I${REZ_INCLUDE_PATH} -I${CMAKE_CURRENT_BINARY_DIR} ${MAMBA_GUEST_REZ}
             ${CMAKE_CURRENT_SOURCE_DIR}/src/chooser/mamba_chooser.r
             -o MambaChooser.bin -t RDEV -c Mmbc
     DEPENDS MambaChooser src/chooser/mamba_chooser.r ${CMAKE_CURRENT_BINARY_DIR}/version.r
@@ -156,7 +168,7 @@ add_dependencies(MambaChooser_RDEV MambaVersion)
 # MambaTrace (diagnostic) and MambaChooser stay separate for the bench.
 add_custom_command(
     OUTPUT Mamba.bin
-    COMMAND ${REZ} -I${REZ_INCLUDE_PATH} -I${CMAKE_CURRENT_BINARY_DIR}
+    COMMAND ${REZ} -I${REZ_INCLUDE_PATH} -I${CMAKE_CURRENT_BINARY_DIR} ${MAMBA_GUEST_REZ}
             ${CMAKE_CURRENT_SOURCE_DIR}/src/chooser/mamba_chooser.r --copy MambaInit.bin
             -o Mamba.bin -t RDEV -c Mmbc
     DEPENDS MambaChooser MambaInit_INIT ${CMAKE_CURRENT_BINARY_DIR}/MambaInit.bin

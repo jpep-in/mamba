@@ -25,15 +25,17 @@ resource 'STR ' (-4092, purgeable) {
 	"New\0xC9"
 };
 
-/* Connection dialog; the password field shows bullets (chooser.c). */
+/* Connection dialog; the password field shows bullets (chooser.c). No
+ * share field: "Connect" lists the server's shares. Items 10 to 12 are user
+ * items drawn by chooser.c: the Mamba icon, the outline of the default
+ * button (its rectangle enlarged by 4), and the version. With
+ * MAMBA_GUEST_LOGIN (CMake option, CH-07), items 13 and 14 choose Guest or
+ * Registered User, and Guest hides the user name and password (5 to 8). */
+#ifdef MAMBA_GUEST_LOGIN
 resource 'DLOG' (-4080, purgeable) {
 	{60, 74, 265, 439}, dBoxProc, visible, noGoAway, 0x0, -4080, "", noAutoCenter
 };
 
-/* No share field: "Connect" lists the server's shares (chooser.c). Items
- * 10 to 12 are user items drawn by chooser.c: the Mamba icon, the outline
- * of the default button (its rectangle enlarged by 4), and the version.
- * Guest hides the user name and password (items 5 to 8). */
 resource 'DITL' (-4080, purgeable) {
 	{
 		{150, 275, 170, 345}, Button { enabled, "Connect" };
@@ -52,6 +54,28 @@ resource 'DITL' (-4080, purgeable) {
 		{45, 145, 61, 300}, RadioButton { enabled, "Registered User" }
 	}
 };
+#else
+resource 'DLOG' (-4080, purgeable) {
+	{70, 74, 245, 439}, dBoxProc, visible, noGoAway, 0x0, -4080, "", noAutoCenter
+};
+
+resource 'DITL' (-4080, purgeable) {
+	{
+		{120, 275, 140, 345}, Button { enabled, "Connect" };
+		{120, 185, 140, 255}, Button { enabled, "Cancel" };
+		{15, 60, 31, 140}, StaticText { disabled, "Server:" };
+		{15, 145, 31, 345}, EditText { enabled, "" };
+		{45, 60, 61, 140}, StaticText { disabled, "User:" };
+		{45, 145, 61, 345}, EditText { enabled, "" };
+		{75, 60, 91, 140}, StaticText { disabled, "Password:" };
+		{75, 145, 91, 345}, EditText { enabled, "" };
+		{120, 60, 140, 130}, Button { enabled, "Forget" };
+		{10, 10, 42, 42}, UserItem { disabled };
+		{116, 271, 144, 349}, UserItem { disabled };
+		{159, 249, 171, 359}, UserItem { disabled }
+	}
+};
+#endif
 
 /* Share choice: the list is drawn in the user item (chooser.c). */
 /* The check box turns the signature check of the server's replies off for

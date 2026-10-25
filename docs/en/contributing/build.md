@@ -57,6 +57,8 @@ cmake --build build/retro68
 
 The `.bin` files are in MacBinary format: they keep both forks, the type and the creator. The extensions are flat code resources (`--mac-flat`) turned into an `INIT` by Rez; the file [mamba_init.r](../../../src/extension/mamba_init.r) adds the profile's `sysz` resource. The version comes from `set(MAMBA_VERSION x.y.z)` in `CMakeLists.txt`. At each build, [make-version.py](../../../scripts/make-version.py) derives from it the `'vers'` 1 resource of the extension and of the Chooser entry, which the Finder's "Get Info" shows, and the disk's long version: `0.7.0d3 (ec5a6a5), © 2026 Jonathan Pepin, GPL-3.0`, where `d3` counts the commits since `MAMBA_VERSION` last changed. The numbering rule is in [.claude/rules/versioning.md](../../../.claude/rules/versioning.md).
 
+The CMake option `MAMBA_GUEST_LOGIN`, off by default (`-DMAMBA_GUEST_LOGIN=ON` at configuration), adds the guest login to the Chooser dialog and to the driver ([CH-07](../notes/ch-07-guest-login.md)).
+
 The distribution floppy is produced by [make-disk.py](../../../scripts/make-disk.py) with the hfsutils of the Retro68 toolchain. The "Lisez-moi", written in [src/disk/Lisez-moi.txt](../../../src/disk/Lisez-moi.txt), is converted there to MacRoman with CR line endings, of type `TEXT` and creator `ttxt`: TeachText or SimpleText opens it. Its version is what `git describe` returns at build time. The sources of `src/extension/` and `src/test_app/` are found by pattern: an added file requires running the CMake configuration again.
 
 ## libsmb2
