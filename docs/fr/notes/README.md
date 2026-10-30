@@ -125,6 +125,7 @@ Page : [Transport](../how-it-works/transport.md)
 | NT-02 | [libsmb2 sur MacTCP : première session SMB](nt-02-libsmb2-on-mactcp.md) | Première session SMB depuis le Macintosh émulé |
 | NT-03 | [Réseau sous System 7.0.1 et 7.5.3 sur la SE/30](nt-03-system-7-network.md) | Banc réseau sous MacTCP et Open Transport, images réseau de System 7 |
 | NT-04 | [Ce qu'il faut à MacTCP pour l'Ethernet sous System 6](nt-04-mactcp-ethernet-on-system-6.md) | Driver DaynaPORT seul, AppleTalk 58 et EtherTalk Phase 2 |
+| NT-05 | [Versions d'AppleTalk, d'EtherTalk Phase 2 et de Network livrées avec System 7](nt-05-network-component-versions.md) | Composants réseau de chaque System 7 et de Network Software Installer 1.4.5 |
 
 ## MM · Mémoire
 

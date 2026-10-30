@@ -64,6 +64,7 @@ Le tampon de flux de chaque socket mesure 32 Ko. La boucle qui fait progresser l
 - Le transport n'a été essayé que sur la carte DaynaPORT émulée ; MacIP sur LocalTalk ne l'a pas été.
 - Sous System 7.5.3, Mamba passe par la compatibilité MacTCP d'Open Transport, essayée en émulation sur la SE/30. Elle signale un refus de connexion par un autre code que MacTCP, et un flux de 8 Ko de tampon y cesse de recevoir ; les 32 Ko de Mamba ne sont pas concernés ([NT-03](../notes/nt-03-system-7-network.md)).
 - Sous System 6, MacTCP ne trouve la carte Ethernet que par EtherTalk Phase 2 et AppleTalk 58 : le driver de la carte seul ne suffit pas, constaté en émulation ([NT-04](../notes/nt-04-mactcp-ethernet-on-system-6.md)).
+- AppleTalk 58.1.4 et EtherTalk Phase 2 2.5.6 de Network Software Installer 1.4.5 sont plus récents que ceux de System 7.0 à 7.5 ; AppleTalk est plus ancien à partir de 7.5.3, constaté dans les fichiers ([NT-05](../notes/nt-05-network-component-versions.md)).
 
 
 ## Notes
@@ -72,4 +73,5 @@ Le tampon de flux de chaque socket mesure 32 Ko. La boucle qui fait progresser l
 - [NT-02 · libsmb2 sur MacTCP : première session SMB](../notes/nt-02-libsmb2-on-mactcp.md)
 - [NT-03 · Réseau sous System 7.0.1 et 7.5.3 sur la SE/30](../notes/nt-03-system-7-network.md)
 - [NT-04 · Ce qu'il faut à MacTCP pour l'Ethernet sous System 6](../notes/nt-04-mactcp-ethernet-on-system-6.md)
+- [NT-05 · Versions d'AppleTalk, d'EtherTalk Phase 2 et de Network livrées avec System 7](../notes/nt-05-network-component-versions.md)
 - [MF-01 · Sous-dossiers et métadonnées Macintosh](../notes/mf-01-subfolders-and-metadata.md)

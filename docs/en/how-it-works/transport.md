@@ -64,6 +64,7 @@ Each socket's stream buffer is 32 KB. The loop that drives libsmb2 belongs to th
 - The transport has only been tried on the emulated DaynaPORT card; MacIP over LocalTalk has not.
 - Under System 7.5.3, Mamba goes through Open Transport's MacTCP compatibility, tried in emulation on the SE/30. It reports a refused connection with a different code from MacTCP, and a stream with an 8 KB buffer stops receiving there; Mamba's 32 KB are not affected ([NT-03](../notes/nt-03-system-7-network.md)).
 - Under System 6, MacTCP only finds the Ethernet card through EtherTalk Phase 2 and AppleTalk 58: the card's driver alone is not enough, observed in emulation ([NT-04](../notes/nt-04-mactcp-ethernet-on-system-6.md)).
+- Network Software Installer 1.4.5's AppleTalk 58.1.4 and EtherTalk Phase 2 2.5.6 are newer than those of System 7.0 to 7.5; AppleTalk is older from 7.5.3 on, observed in the files ([NT-05](../notes/nt-05-network-component-versions.md)).
 
 
 ## Notes
@@ -72,4 +73,5 @@ Each socket's stream buffer is 32 KB. The loop that drives libsmb2 belongs to th
 - [NT-02 · libsmb2 on MacTCP: first SMB session](../notes/nt-02-libsmb2-on-mactcp.md)
 - [NT-03 · Network under System 7.0.1 and 7.5.3 on the SE/30](../notes/nt-03-system-7-network.md)
 - [NT-04 · What MacTCP needs for Ethernet under System 6](../notes/nt-04-mactcp-ethernet-on-system-6.md)
+- [NT-05 · AppleTalk, EtherTalk Phase 2 and Network versions shipped with System 7](../notes/nt-05-network-component-versions.md)
 - [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)
