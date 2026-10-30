@@ -124,6 +124,7 @@ Page : [Transport](../how-it-works/transport.md)
 | NT-01 | [MacTCP sous Snow : DaynaPORT, configuration et premiers échanges](nt-01-mactcp-under-snow.md) | DaynaPORT, configuration du réseau, transport asynchrone |
 | NT-02 | [libsmb2 sur MacTCP : première session SMB](nt-02-libsmb2-on-mactcp.md) | Première session SMB depuis le Macintosh émulé |
 | NT-03 | [Réseau sous System 7.0.1 et 7.5.3 sur la SE/30](nt-03-system-7-network.md) | Banc réseau sous MacTCP et Open Transport, images réseau de System 7 |
+| NT-04 | [Ce qu'il faut à MacTCP pour l'Ethernet sous System 6](nt-04-mactcp-ethernet-on-system-6.md) | Driver DaynaPORT seul, AppleTalk 58 et EtherTalk Phase 2 |
 
 ## MM · Mémoire
 

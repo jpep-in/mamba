@@ -31,6 +31,8 @@ Installer le driver fourni par le fabricant de la carte, selon sa documentation,
 
 L'Installer de l'archive « DaynaPORT 7.5.3 » cherche ses fichiers sur un volume nommé exactement « DaynaPORT Installer » : copier le contenu du dossier à la racine d'un disque ou d'une disquette de ce nom, lancer l'Installer, choisir « Customize » puis « DaynaPORT SCSI/Link ». Les fichiers « Network Resources … » ne sont pas des extensions : l'Installer y prend le driver.
 
+Sous System 6, garder AppleTalk 58 et EtherTalk Phase 2, que l'Installer pose avec le driver : sans eux, MacTCP ne propose pas l'interface Ethernet ([NT-04](notes/nt-04-mactcp-ethernet-on-system-6.md)).
+
 ### BlueSCSI v2 en Wi-Fi
 
 Un BlueSCSI v2 à Pico W présente une carte DaynaPORT SCSI reliée en Wi-Fi ([documentation de BlueSCSI](https://bluescsi.com/docs/WiFi-DaynaPORT)). Il demande, en plus du driver DaynaPORT ci-dessus :
