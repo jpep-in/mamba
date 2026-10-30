@@ -42,6 +42,7 @@ MAMBA_NETWORK_IMAGE=build/snow/reseau/IMAGE MAMBA_NETWORK_PRAM=build/snow/reseau
 | --- | --- | --- | --- |
 | `system608-reseau.hda` | `pram-reseau.bin` (EtherTalk) | 0 | 113 contrôles, 0 échec |
 | `kit-sans-network.hda` | `pram-reseau.bin` | 0 | 113 contrôles, 0 échec |
+| `kit-sans-network.hda` | `pram-kit-et-inactive.bin` : EtherTalk, AppleTalk inactif (`$13` = `$20`) | 0 | 113 contrôles, 0 échec ; `$13` vaut encore `$20` en fin d'essai ; system heap avant le réseau identique à la ligne précédente : 707 378 octets, 11 300 libres |
 | `kit-enet0.hda` | `pram-reseau.bin` | 2 | `.ENET0` s'ouvre ; `OpenDriver .IPP` ne rend pas la main avant le délai |
 | `kit-enet0.hda` | `$E0`–`$E3` à zéro (LocalTalk) | 2 | même blocage |
 | `kit-enet0.hda` | AppleTalk inactif (`$13` = `$20`) | 2 | même blocage |
@@ -66,12 +67,15 @@ MAMBA_CHOOSER=1 MAMBA_SECONDS=60 MAMBA_NETWORK_IMAGE=build/snow/reseau/IMAGE MAM
 - **Constaté en émulation.** Sous System 6.0.8, MacTCP 2.0.6 ne propose l'Ethernet que si AppleTalk 58 et EtherTalk Phase 2 sont installés tous deux. Le driver `.ENET0` seul ne suffit pas, avec aucune des PRAM essayées.
 - **Déduit.** MacTCP trouve l'interface Ethernet par l'`adev` EtherTalk, que charge le LAP Manager d'AppleTalk 58 (`INIT` 18). L'AppleTalk de la ROM du Plus, de phase 1, ne connaît que LocalTalk et ne charge pas cet `adev`.
 - **Constaté en émulation.** Le tableau de bord Network n'est pas nécessaire : sans lui, le banc passe entier. Son rôle ordinaire, choisir EtherTalk comme lien, est tenu ici par la PRAM.
+- **Constaté en émulation.** MacTCP sur EtherTalk fonctionne quand AppleTalk est inactif dans le Chooser, ce qui concorde avec le guide MacTCP d'Eric Behr pour l'Ethernet direct. Il faut qu'AppleTalk 58 soit installé, mais pas actif. Le system heap mesuré avant l'ouverture du réseau est le même dans les deux cas : désactiver AppleTalk ne libère rien à ce stade.
 - **Proposé.** Un kit pour System 6 installe donc `DRVR` 62, AppleTalk 58, EtherTalk Phase 2, MacTCP et Mamba. Sous System 7.5.3 avec Open Transport, `DRVR` 62 suffit ([NT-03](nt-03-system-7-network.md)).
 
 ## Limites
 
 - Le blocage à l'ouverture de `.IPP` est observé sous Snow, qui n'émule pas LocalTalk. Sur un vrai Macintosh, MacTCP ouvrirait sans doute LocalTalk, sans voir davantage l'Ethernet ; non essayé.
 - Sans le tableau de bord Network, la manière de choisir EtherTalk sur un vrai Macintosh reste à établir : garder Network, ou écrire la PRAM depuis l'installeur.
+- Le journal ne dit pas si `.MPP` est ouvert : AppleTalk inactif est établi par la PRAM, pas par l'état du driver. Le system heap n'est pas mesuré après l'ouverture de `.IPP`.
+- Seul AppleTalk 58 a été essayé ; la phase 2 apparaît avec AppleTalk 53, et les versions 53 à 57 n'ont pas été essayées.
 - Seul MacTCP 2.0.6 a été essayé ; ni les versions non officielles 2.0.7 à 2.1 ni System 6.0.7 ne l'ont été.
 - La lecture du DaynaPORT Script est une interprétation de ses ressources.
 
@@ -80,3 +84,4 @@ MAMBA_CHOOSER=1 MAMBA_SECONDS=60 MAMBA_NETWORK_IMAGE=build/snow/reseau/IMAGE MAM
 | Date | Révision |
 | --- | --- |
 | 30 octobre 2026 | Rédaction. |
+| 30 octobre 2026 | Essai avec AppleTalk inactif sur EtherTalk. |
