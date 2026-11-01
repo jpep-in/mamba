@@ -16,7 +16,7 @@ Mamba s'essaie dans l'émulateur Snow, piloté sans fenêtre, sur un Macintosh P
 | Images 6.0.7, 7.0.1 et 7.5.3 | `build/snow/systemes/` | Volumes d'[Infinite Mac](https://github.com/mihaip/infinite-mac), enveloppés dans une carte de partitions |
 | Image réseau | `build/snow/reseau/system608-reseau.hda`, PRAM `pram-reseau.bin` | System 6.0.8 avec DaynaPORT SCSI/Link 1.2.2, AppleTalk et MacTCP 2.0.6 configuré |
 | Images réseau de System 7 | `build/snow/reseau/se30-701-enet.hda` et `se30-753-ot.hda`, PRAM `pram-se30-701.bin` et `pram-se30-753.bin` | 7.0.1 avec MacTCP, 7.5.3 avec Open Transport, driver DaynaPORT ajouté au System ([NT-03](../notes/nt-03-system-7-network.md)) ; choisies par `MAMBA_NETWORK_IMAGE` et `MAMBA_NETWORK_PRAM` |
-| Mémoire émulée | — | Plus : 4 Mo ; SE/30 : 8 Mo, valeur de Snow pour ce modèle |
+| Mémoire émulée | — | Plus : 4 Mo ; SE/30 : 8 Mo, valeur de Snow pour ce modèle ; une autre taille admise par le modèle avec l'option `--ram` de snow-runner (1, 2 ou 4 Mo pour un Plus) |
 | Podman | 5.4.1 | Conteneur du Samba témoin |
 
 Les ROM, les images système, MacTCP et le driver DaynaPORT sont fournis par l'utilisateur et restent hors Git. La préparation de l'image réseau est décrite dans la note [MacTCP sous Snow](../notes/nt-01-mactcp-under-snow.md).

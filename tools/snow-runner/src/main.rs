@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, bail};
 use clap::Parser;
 use snow_core::cpu_m68k::cpu::{Breakpoint, BusBreakpoint, SystrapHistoryEntry};
-use snow_core::emulator::Emulator;
+use snow_core::emulator::{Emulator, MouseMode};
 use snow_core::keymap::{KeyEvent, Keymap};
 use snow_core::emulator::comm::{EmulatorCommand, EmulatorEvent, EmulatorSpeed, EmulatorStatus};
 use snow_core::mac::{ExtraROMs, MacModel};
@@ -35,6 +35,11 @@ struct Args {
     /// Modèle imposé (Plus, SE, SeFdhd, MacIIx, SE30…)
     #[arg(long)]
     model: Option<MacModel>,
+
+    /// Mémoire vive en Ko, parmi celles que le modèle admet (1024, 2048 ou 4096
+    /// pour un Plus) ; à défaut, celle du modèle
+    #[arg(long)]
+    ram: Option<usize>,
 
     /// Fichier de PRAM conservé d'un essai à l'autre (créé s'il manque) :
     /// AppleTalk actif, réglages du Chooser et des tableaux de bord
@@ -206,7 +211,16 @@ fn run(args: Args) -> Result<Outcome> {
         None => None,
     };
     let extra: Vec<ExtraROMs> = video_rom.iter().map(|v| ExtraROMs::SE30Video(v)).collect();
-    let (mut emulator, frame_recv) = Emulator::new(&rom, &extra, model)?;
+    let ram = match args.ram {
+        Some(kb) if model.ram_size_options().contains(&(kb * 1024)) => Some(kb * 1024),
+        Some(kb) => bail!(
+            "{kb} Ko de mémoire : le modèle {model:?} admet {:?} Ko",
+            model.ram_size_options().iter().map(|b| b / 1024).collect::<Vec<_>>()
+        ),
+        None => None,
+    };
+    let (mut emulator, frame_recv) =
+        Emulator::new_with_extra(&rom, &extra, model, None, MouseMode::default(), ram, None, false, None)?;
     if let Some(p) = &args.pram {
         emulator.persist_pram(p);
     }
