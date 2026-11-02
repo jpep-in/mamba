@@ -61,9 +61,11 @@ Les versions de la ligne DaynaPORT ont été lues par l'utilisateur dans ResEdit
 - « Absent » signifie absent du System installé lu, pas de tous les paquets de son installeur.
 - L'historique de l'image `system7.5.3-mamba.img` du banc n'est pas connu : un autre installeur a pu y passer après celui de System 7.5.3.
 - Seules les éditions françaises et la 7.1 internationale ont été lues.
+- Pour 7.1.1 Pro et 7.1.2, l'article Apple 10151 donne AppleTalk 58.1.1, et non les versions lues ici ([NT-07](nt-07-appletalk-and-mactcp-versions.md)).
 
 ## Révisions
 
 | Date | Révision |
 | --- | --- |
 | 30 octobre 2026 | Rédaction. |
+| 2 novembre 2026 | Écart avec l'article Apple 10151 signalé ; renvoi à NT-07. |

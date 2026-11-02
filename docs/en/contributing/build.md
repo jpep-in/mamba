@@ -61,6 +61,21 @@ The CMake option `MAMBA_GUEST_LOGIN`, off by default (`-DMAMBA_GUEST_LOGIN=ON` a
 
 The distribution floppy is produced by [make-disk.py](../../../scripts/make-disk.py) with the hfsutils of the Retro68 toolchain. The "Lisez-moi", written in [src/disk/Lisez-moi.txt](../../../src/disk/Lisez-moi.txt), is converted there to MacRoman with CR line endings, of type `TEXT` and creator `ttxt`: TeachText or SimpleText opens it. Its version is what `git describe` returns at build time. The sources of `src/extension/` and `src/test_app/` are found by pattern: an added file requires running the CMake configuration again.
 
+## Full installer
+
+The full installer is not a CMake target: it depends on tools and files that are not in the repository.
+
+- **Tools.** InstallerScript and MakeInstaller, built in the build folder of [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller); the `MAKEINSTALLER_TOOLS` variable gives their location.
+- **Components.** The `installer-kit/` folder, ignored by Git, holds the Apple, Dayna and Wi-Fi DA files that the image ships: the US Installer 4.0.3, MacTCP, EtherTalk Phase 2, the Network Resources of NSI 1.4.5 and of Dayna, Wi-Fi DA and its license, the floppies of both Network Software Installers, and a partitioned image whose SCSI driver is reused. Its `README.txt` gives the origin and version of each file.
+- **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) describes the packages, the bundles and the splash screen. [make-splash.sh](../../../installer/make-splash.sh) redraws `Splash.pict` from the icon in `assets/icon`, with ImageMagick.
+
+```bash
+cmake --build build/retro68
+MAKEINSTALLER_TOOLS=<build folder of retro68_makeinstaller> installer/make-installer.sh
+```
+
+The script writes into `build/installer/` the Installer script and the 4 MB `Mamba Installer.hda` disk. [add-nsi-folder.py](../../../installer/add-nsi-folder.py) then copies each Network Software Installer floppy into its folder there, with Retro68's hfsutils: the Installer, the script and the Read Me files at the first level, the floppy's folders in a subfolder named after the floppy, "Network Software Installer", where the Installer looks for its sources. NSI 1.5.1's script, which has that same name, is renamed "NSI 1.5.1 Script". What the installer installs, and its trials, are in [NT-06](../notes/nt-06-installing-the-network-stack.md).
+
 ## libsmb2
 
 libsmb2 is the `external/libsmb2` submodule, pinned to revision `4cce769`. Its sources are not modified:

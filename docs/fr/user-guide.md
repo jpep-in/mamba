@@ -29,9 +29,9 @@ Installer le driver fourni par le fabricant de la carte, selon sa documentation,
 
 ### Carte DaynaPORT SCSI, réelle ou émulée
 
-L'Installer de l'archive « DaynaPORT 7.5.3 » cherche ses fichiers sur un volume nommé exactement « DaynaPORT Installer » : copier le contenu du dossier à la racine d'un disque ou d'une disquette de ce nom, lancer l'Installer, choisir « Customize » puis « DaynaPORT SCSI/Link ». Les fichiers « Network Resources … » ne sont pas des extensions : l'Installer y prend le driver.
+L'installeur complet de Mamba ([Installation](#installation)) pose le driver DaynaPORT, le shell Ethernet d'Apple, EtherTalk Phase 2 et MacTCP. Sous System 6, MacTCP n'atteint l'Ethernet qu'avec AppleTalk 58 et EtherTalk Phase 2 ([NT-04](notes/nt-04-mactcp-ethernet-on-system-6.md)) : AppleTalk 58 s'installe d'abord, avec Network Software Installer 1.4.5, fourni sur le disque de l'installeur de Mamba.
 
-Sous System 6, garder AppleTalk 58 et EtherTalk Phase 2, que l'Installer pose avec le driver : sans eux, MacTCP ne propose pas l'interface Ethernet ([NT-04](notes/nt-04-mactcp-ethernet-on-system-6.md)).
+L'Installer de l'archive « DaynaPORT 7.5.3 » de Dayna convient aussi. Il cherche ses fichiers sur un volume nommé exactement « DaynaPORT Installer » : copier le contenu du dossier à la racine d'un disque ou d'une disquette de ce nom, lancer l'Installer, choisir « Customize » puis « DaynaPORT SCSI/Link ».
 
 ### BlueSCSI v2 en Wi-Fi
 
@@ -48,10 +48,24 @@ Avec le BlueSCSI, l'icône « Ethernet Built-In » n'apparaît pas toujours à l
 
 ## Installation
 
-Mamba se distribue sur une disquette de 800 Ko, `Mamba.dsk`, produite par la construction ([construction](contributing/build.md)). Elle contient le fichier « Mamba », qui réunit l'extension et son entrée dans le Chooser ([CH-06](notes/ch-06-single-file.md)), et un document « Lisez-moi » qui reprend cette installation.
+Mamba se distribue de deux façons, produites par la construction ([construction](contributing/build.md)) :
+
+- **la disquette de 800 Ko `Mamba.dsk`**, qui contient le fichier « Mamba », réunissant l'extension et son entrée dans le Chooser ([CH-06](notes/ch-06-single-file.md)), et un document « Lisez-moi » qui reprend cette installation ;
+- **l'installeur complet**, le disque « Mamba Installer » pour un BlueSCSI. Il contient aussi les deux Network Software Installer d'Apple, tels quels, chacun dans son dossier : « NSI 1.4.5 for System 6 » et « NSI 1.5.1 for System 7 ».
+
+### Depuis la disquette
 
 1. Sous System 6, glisser Mamba dans le System Folder. Sous System 7, le glisser sur l'icône du System Folder : le Finder propose de le ranger dans le dossier Extensions, cliquer sur « OK ».
 2. Redémarrer.
+
+### Avec l'installeur complet
+
+1. **Sous System 6, sans AppleTalk 58** : sur le disque « Mamba Installer », ouvrir le dossier « NSI 1.4.5 for System 6 », lancer Installer, cliquer sur « OK », choisir le disque par « Switch Disk », cliquer sur « Install », puis redémarrer. L'installeur de Mamba le demande s'il ne trouve pas AppleTalk 58.
+2. Lancer Installer à la racine du disque « Mamba Installer ». L'installation standard pose l'ensemble « Mamba for BlueSCSI Wi-Fi » : Mamba, MacTCP, EtherTalk Phase 2, le shell Ethernet, le driver DaynaPORT et le desk accessory Wi-Fi. L'installation personnalisée propose « Mamba for other Ethernet cards » (Mamba, MacTCP et EtherTalk), ou chaque élément seul. Un élément n'est installé que s'il manque ou s'il est plus ancien ; avec Open Transport, MacTCP, EtherTalk et le shell ne sont pas posés.
+3. Redémarrer, puis régler MacTCP ([Réglage de MacTCP](#réglage-de-mactcp)).
+4. **Sous System 7.0 à 7.5.2, sans Open Transport**, l'Installer du dossier « NSI 1.5.1 for System 7 » met AppleTalk à jour en 58.1.5 : c'est conseillé, pas requis, avant ou après Mamba. Tout System 7 contient déjà un AppleTalk qui convient ([NT-07](notes/nt-07-appletalk-and-mactcp-versions.md)).
+
+L'installeur complet n'a été essayé qu'en émulation ([NT-06](notes/nt-06-installing-the-network-stack.md)).
 
 L'extension ne montre rien au démarrage : aucun volume n'apparaît avant la connexion. Le profil de diagnostic, `MambaTrace.bin`, monte en plus un volume « Mamba » en mémoire ; il est destiné aux essais.
 

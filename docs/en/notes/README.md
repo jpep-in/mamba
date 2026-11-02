@@ -126,6 +126,8 @@ Page: [Transport](../how-it-works/transport.md)
 | NT-03 | [Network under System 7.0.1 and 7.5.3 on the SE/30](nt-03-system-7-network.md) | Network bench under MacTCP and Open Transport, System 7 network images |
 | NT-04 | [What MacTCP needs for Ethernet under System 6](nt-04-mactcp-ethernet-on-system-6.md) | DaynaPORT driver alone, AppleTalk 58 and EtherTalk Phase 2 |
 | NT-05 | [AppleTalk, EtherTalk Phase 2 and Network versions shipped with System 7](nt-05-network-component-versions.md) | Network components of each System 7 and of Network Software Installer 1.4.5 |
+| NT-06 | [Installing the network stack: Network Software Installer and Mamba's installer](nt-06-installing-the-network-stack.md) | Effects of NSI 1.4.5 and 1.5.1, `ROv#` lists, Mamba's full installer under 6.0.8 and 7.0.1 |
+| NT-07 | [Version history of AppleTalk and MacTCP](nt-07-appletalk-and-mactcp-versions.md) | Phase 1 and Phase 2, AppleTalk versions by product, AppleTalk under System 6, MacTCP versions |
 
 ## MM · Memory
 

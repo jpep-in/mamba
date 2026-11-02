@@ -61,9 +61,11 @@ The versions in the DaynaPORT row were read by the user in ResEdit; those in the
 - "Absent" means absent from the installed System that was read, not from every package of its installer.
 - The history of the bench image `system7.5.3-mamba.img` is not known: another installer may have run on it after System 7.5.3's.
 - Only the French editions and the international 7.1 were read.
+- For 7.1.1 Pro and 7.1.2, Apple article 10151 gives AppleTalk 58.1.1, not the versions read here ([NT-07](nt-07-appletalk-and-mactcp-versions.md)).
 
 ## Revisions
 
 | Date | Revision |
 | --- | --- |
 | 30 October 2026 | Written. |
+| 2 November 2026 | Discrepancy with Apple article 10151 noted; reference to NT-07. |

@@ -61,6 +61,21 @@ L'option CMake `MAMBA_GUEST_LOGIN`, désactivée par défaut (`-DMAMBA_GUEST_LOG
 
 La disquette de distribution est produite par [make-disk.py](../../../scripts/make-disk.py) avec les hfsutils de la toolchain Retro68. Le « Lisez-moi », écrit dans [src/disk/Lisez-moi.txt](../../../src/disk/Lisez-moi.txt), y est converti en MacRoman avec des fins de ligne CR, de type `TEXT` et de creator `ttxt` : TeachText ou SimpleText l'ouvre. Sa version est celle que rend `git describe` au moment de la construction. Les sources de `src/extension/` et de `src/test_app/` sont recherchées par motif : un fichier ajouté exige de relancer la configuration CMake.
 
+## Installeur complet
+
+L'installeur complet n'est pas une cible CMake : il dépend d'outils et de fichiers qui ne sont pas dans le dépôt.
+
+- **Outils.** InstallerScript et MakeInstaller, construits dans le dossier de construction de [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller) ; leur emplacement se donne par la variable `MAKEINSTALLER_TOOLS`.
+- **Composants.** Le dossier `installer-kit/`, ignoré par Git, contient les fichiers d'Apple, de Dayna et de Wi-Fi DA que l'image livre : l'Installer 4.0.3 américain, MacTCP, EtherTalk Phase 2, les Network Resources de NSI 1.4.5 et de Dayna, Wi-Fi DA et sa licence, les disquettes des deux Network Software Installer, et une image partitionnée dont le driver SCSI est repris. Son `README.txt` donne l'origine et la version de chaque fichier.
+- **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) décrit les paquets, les ensembles et l'écran d'accueil. [make-splash.sh](../../../installer/make-splash.sh) redessine `Splash.pict` à partir de l'icône de `assets/icon`, avec ImageMagick.
+
+```bash
+cmake --build build/retro68
+MAKEINSTALLER_TOOLS=<dossier de construction de retro68_makeinstaller> installer/make-installer.sh
+```
+
+Le script écrit dans `build/installer/` le script de l'Installer et le disque `Mamba Installer.hda`, de 4 Mo. [add-nsi-folder.py](../../../installer/add-nsi-folder.py) y recopie ensuite chaque disquette de Network Software Installer dans son dossier, avec les hfsutils de Retro68 : l'Installer, le script et les Read Me au premier niveau, les dossiers de la disquette dans un sous-dossier qui porte le nom de la disquette, « Network Software Installer », où l'Installer cherche ses sources. Le script de NSI 1.5.1, qui porte ce même nom, est renommé « NSI 1.5.1 Script ». Ce qu'installe l'installeur, et ses essais, sont dans [NT-06](../notes/nt-06-installing-the-network-stack.md).
+
 ## libsmb2
 
 libsmb2 est le sous-module `external/libsmb2`, épinglé sur la révision `4cce769`. Ses sources ne sont pas modifiées :

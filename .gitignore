@@ -7,5 +7,9 @@
 /build/
 __pycache__/
 
+# Components of the full installer: Apple, Dayna and third-party files,
+# supplied by the user and never kept in Git
+/installer-kit/
+
 # Workstation-specific paths
 CMakeUserPresets.json

@@ -29,9 +29,9 @@ Install the driver supplied by the card's maker, following its documentation, th
 
 ### DaynaPORT SCSI card, real or emulated
 
-The Installer of the "DaynaPORT 7.5.3" archive looks for its files on a volume named exactly "DaynaPORT Installer": copy the folder's contents to the root of a disk or floppy of that name, launch the Installer, choose "Customize" then "DaynaPORT SCSI/Link". The "Network Resources …" files are not extensions: the Installer takes the driver from them.
+Mamba's full installer ([Installation](#installation)) installs the DaynaPORT driver, Apple's Ethernet shell, EtherTalk Phase 2 and MacTCP. Under System 6, MacTCP only reaches Ethernet with AppleTalk 58 and EtherTalk Phase 2 ([NT-04](notes/nt-04-mactcp-ethernet-on-system-6.md)): AppleTalk 58 is installed first, with Network Software Installer 1.4.5, supplied on the disk of Mamba's installer.
 
-Under System 6, keep AppleTalk 58 and EtherTalk Phase 2, which the Installer installs with the driver: without them, MacTCP does not offer the Ethernet interface ([NT-04](notes/nt-04-mactcp-ethernet-on-system-6.md)).
+Dayna's Installer from the "DaynaPORT 7.5.3" archive also does. It looks for its files on a volume named exactly "DaynaPORT Installer": copy the folder's contents to the root of a disk or floppy of that name, launch the Installer, choose "Customize" then "DaynaPORT SCSI/Link".
 
 ### BlueSCSI v2 over Wi-Fi
 
@@ -48,10 +48,24 @@ With the BlueSCSI, the "Ethernet Built-In" icon does not always appear when the 
 
 ## Installation
 
-Mamba is distributed on an 800 KB floppy, `Mamba.dsk`, produced by the build ([build](contributing/build.md)). It contains the "Mamba" file, which holds the extension and its Chooser entry ([CH-06](notes/ch-06-single-file.md)), and a "Lisez-moi" document that repeats this installation.
+Mamba is distributed in two ways, both produced by the build ([build](contributing/build.md)):
+
+- **the 800 KB floppy `Mamba.dsk`**, which contains the "Mamba" file, holding the extension and its Chooser entry ([CH-06](notes/ch-06-single-file.md)), and a "Lisez-moi" document that repeats this installation;
+- **the full installer**, the "Mamba Installer" disk for a BlueSCSI. It also holds Apple's two Network Software Installers, as they are, each in its folder: "NSI 1.4.5 for System 6" and "NSI 1.5.1 for System 7".
+
+### From the floppy
 
 1. Under System 6, drag Mamba into the System Folder. Under System 7, drag it onto the System Folder icon: the Finder offers to put it in the Extensions folder, click "OK".
 2. Restart.
+
+### With the full installer
+
+1. **Under System 6, without AppleTalk 58**: on the "Mamba Installer" disk, open the "NSI 1.4.5 for System 6" folder, launch Installer, click "OK", choose the disk with "Switch Disk", click "Install", then restart. Mamba's installer asks for it when it does not find AppleTalk 58.
+2. Launch Installer at the root of the "Mamba Installer" disk. Easy Install installs the "Mamba for BlueSCSI Wi-Fi" bundle: Mamba, MacTCP, EtherTalk Phase 2, the Ethernet shell, the DaynaPORT driver and the Wi-Fi desk accessory. Custom Install offers "Mamba for other Ethernet cards" (Mamba, MacTCP and EtherTalk), or each item alone. An item is installed only where it is missing or older; with Open Transport, MacTCP, EtherTalk and the shell are not installed.
+3. Restart, then set MacTCP up ([Setting MacTCP](#setting-mactcp)).
+4. **Under System 7.0 to 7.5.2, without Open Transport**, the Installer in the "NSI 1.5.1 for System 7" folder updates AppleTalk to 58.1.5: it is recommended, not required, before or after Mamba. Every System 7 already holds a suitable AppleTalk ([NT-07](notes/nt-07-appletalk-and-mactcp-versions.md)).
+
+The full installer was only tried in emulation ([NT-06](notes/nt-06-installing-the-network-stack.md)).
 
 The extension shows nothing at startup: no volume appears before connecting. The diagnostic profile, `MambaTrace.bin`, additionally mounts a "Mamba" RAM volume; it is intended for testing.
 

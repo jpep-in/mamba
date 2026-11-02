@@ -23,7 +23,7 @@ The volume is read-only for now; on a real Plus, MacTCP still lacks room at its 
 
 ## User guide
 
-Mamba comes on a floppy disk, `Mamba.dsk`, holding the "Mamba" file: the extension and its Chooser entry. It needs MacTCP, or Open Transport under System 7.5, already working with an Ethernet card. Once installed, connecting happens in the Chooser: choose "Mamba", a server, then a share, which appears on the desktop like a disk.
+Mamba comes on a floppy disk, `Mamba.dsk`, holding the "Mamba" file: the extension and its Chooser entry. It needs MacTCP, or Open Transport under System 7.5, already working with an Ethernet card. For a BlueSCSI over Wi-Fi, a full installer also installs MacTCP, EtherTalk, the DaynaPORT driver and the Wi-Fi desk accessory, with Apple's Network Software Installers on the same disk ([guide](docs/en/user-guide.md#with-the-full-installer)). Once installed, connecting happens in the Chooser: choose "Mamba", a server, then a share, which appears on the desktop like a disk.
 
 ![The System 6 Chooser with the Mamba entry and a saved server; the "temoin" share is mounted on the desktop](docs/images/chooser-servers.png)
 

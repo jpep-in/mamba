@@ -162,6 +162,7 @@ In order of priority, as of 19 October 2026:
 - [ ] Optimisations only once the dominant costs are known.
 - [ ] Asynchronous calls of the SMB volume: return at once and finish through the deferred completion ([Asynchronous calls](how-it-works/asynchronous-calls.md)), libsmb2 progressing from MacTCP's completion routines. Today the hook serves the request to its end: the application gets no processor during a read, against 11 % with AppleShare on the emulated SE/30 ([BN-04](notes/bn-04-appleshare-comparison.md)). Does not prevent use; reopens decision [SM-01](notes/sm-01-smb-client-placement.md). First measure the share of waiting in the `tcp_stream.c` loop.
 - [ ] Separate System 7 profile, differences documented without raising the System 6 minimum.
+- [x] Full installer: Mamba, MacTCP, EtherTalk, Ethernet shell, DaynaPORT driver and Wi-Fi DA, with Apple's Network Software Installers on the same disk; tried in emulation on a Plus with 6.0.8 and an SE/30 with 7.0.1, network bench included (2 November 2026, [NT-06](notes/nt-06-installing-the-network-stack.md)).
 - [ ] Install, uninstall, recovery after failure; restart with AppleShare.
 - [ ] Validated on hardware, long runs.
 
