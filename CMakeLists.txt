@@ -190,3 +190,27 @@ add_custom_command(
     DEPENDS Mamba_RDEV ${CMAKE_CURRENT_BINARY_DIR}/Mamba.bin src/disk/Lisez-moi.txt
             scripts/make-disk.py ${CMAKE_CURRENT_BINARY_DIR}/version.txt)
 add_custom_target(MambaDisk ALL DEPENDS Mamba.dsk)
+
+# Full installer (docs/en/contributing/build.md): the kit installer/kit.yaml
+# written by InstallerScript and MakeInstaller (retro68_makeinstaller) into
+# MambaInstaller.hda, a 4 MB partitioned disk. Built only when
+# MAKEINSTALLER_TOOLS gives the tools' build folder and installer-kit/, which
+# Git ignores, holds Apple's Installer; the other components and both
+# Network Software Installer floppies come from there too.
+set(MAMBA_KIT ${CMAKE_CURRENT_SOURCE_DIR}/installer-kit)
+if(EXISTS "${MAMBA_KIT}/Installer 4.0.3.bin")
+    set(APPLE_INSTALLER "${MAMBA_KIT}/Installer 4.0.3.bin" CACHE FILEPATH "Apple's Installer 4.0.3, in MacBinary")
+    set(MAKEINSTALLER_DRIVER_FROM "${MAMBA_KIT}/driver-template.hda" CACHE FILEPATH
+        "A partitioned disk image whose driver the .hda disks take")
+endif()
+list(APPEND CMAKE_MODULE_PATH "${MAKEINSTALLER_TOOLS}")
+include(add_installer OPTIONAL RESULT_VARIABLE MAMBA_ADD_INSTALLER)
+if(NOT MAMBA_ADD_INSTALLER)
+    message(STATUS "No full installer: MAKEINSTALLER_TOOLS does not give the build folder of retro68_makeinstaller")
+elseif(NOT EXISTS "${MAMBA_KIT}/Installer 4.0.3.bin")
+    message(STATUS "No full installer: installer-kit/ does not hold its components")
+else()
+    add_installer(MambaInstaller KIT installer/kit.yaml SCRIPT "Mamba Installer Script.bin" SIZE 4M DISKS hda
+                  SOURCES ${CMAKE_CURRENT_BINARY_DIR} ${MAMBA_KIT} ${CMAKE_CURRENT_SOURCE_DIR}/installer
+                  DEPENDS Mamba_RDEV)
+endif()

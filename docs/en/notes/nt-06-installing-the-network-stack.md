@@ -68,7 +68,7 @@ Updating AppleTalk takes Apple's `ROv#` changes. Mamba's installer therefore lea
 | DaynaPORT driver | `DRVR` 62 `.ENET0` 1.2.2, replacing any `.ENET0` | — |
 | Wi-Fi desk accessory | Wi-Fi DA 1.4: in the System under System 6, in Apple Menu Items under System 7 | — |
 
-Under System 6, without the AppleTalk 58 file in the System Folder, the installer shows "System 6 needs AppleTalk 58 first: open the Installer in the folder “NSI 1.4.5 for System 6” on this disk, install, then run this Installer again." and dims Install. Under System 7, nothing is required: each System 7 holds a Phase 2 AppleTalk ([NT-07](nt-07-appletalk-and-mactcp-versions.md)). The bundles' information text and the splash screen recommend NSI 1.5.1 from 7.0 to 7.5.2. Easy Install installs the "Mamba for BlueSCSI Wi-Fi" bundle. The kit is [installer/kit.yaml](../../../installer/kit.yaml), built by [make-installer.sh](../../../installer/make-installer.sh).
+Under System 6, without the AppleTalk 58 file in the System Folder, the installer shows "System 6 needs AppleTalk 58 first: open the Installer in the folder “NSI 1.4.5 for System 6” on this disk, install, then run this Installer again." and dims Install. Under System 7, nothing is required: each System 7 holds a Phase 2 AppleTalk ([NT-07](nt-07-appletalk-and-mactcp-versions.md)). The bundles' information text and the splash screen recommend NSI 1.5.1 from 7.0 to 7.5.2. Easy Install installs the "Mamba for BlueSCSI Wi-Fi" bundle. The kit is [installer/kit.yaml](../../../installer/kit.yaml), built by CMake ([build](../contributing/build.md#full-installer)).
 
 ## Trials of Mamba's installer
 
@@ -100,7 +100,7 @@ The 113 checks are those of the production profile, without the RAM volume.
 
 ## Network Software Installer from Mamba's disk
 
-**Layout.** The scripts of both NSIs name their sources with their floppy's name, "Network Software Installer:AppleTalk Files:…". Away from the floppy, the Installer looks for them in a folder of that name beside it (note 04 of retro68_makeinstaller). [add-nsi-folder.py](../../../installer/add-nsi-folder.py) therefore copies each floppy as follows:
+**Layout.** The scripts of both NSIs name their sources with their floppy's name, "Network Software Installer:AppleTalk Files:…". Away from the floppy, the Installer looks for them in a folder of that name beside it (note 02 of retro68_makeinstaller). The kit's `folders` key therefore copies each floppy as follows:
 
 ```
 NSI 1.4.5 for System 6:Installer, Network Software Script, Read Me…
@@ -110,6 +110,8 @@ NSI 1.5.1 for System 7:Network Software Installer:AppleTalk Files
 ```
 
 NSI 1.5.1's script bears the floppy's name: it is renamed "NSI 1.5.1 Script", which becomes its window's title. The Finder's Desktop files are left out. Read back with hfsutils, the 215 files of 1.4.5 and the 19 of 1.5.1 have the same forks, type, creator and creation date as on the floppies; only the `isOnDesk` flag, which hfsutils clears, differs. The disk grows to 4 MB.
+
+Since 4 November 2026, MakeInstaller makes this copy itself, from the kit (note 27 of retro68_makeinstaller), instead of a script with hfsutils. Compared file by file with the disk of these trials, the new disk holds the same 243 files at the same paths, with the same forks, type, creator and dates, and the same layout at the first level of each folder; only Mamba and its script, rebuilt from a later revision, differ. The files and folders deeper in each floppy now also keep their positions and windows, which hfsutils lost. The trials below were not run again on this disk.
 
 **Trials.** The "Mamba Installer" disk is attached at SCSI 2 and each Installer launched from its folder, in Easy Install, on the target at SCSI 1:
 
@@ -157,3 +159,4 @@ Exit code 0: 113 checks, 0 failures.
 | 2 November 2026 | Written. |
 | 2 November 2026 | Fresh 6.0.8 target made precise: the ROM's Phase 1 AppleTalk; reference to NT-07. |
 | 2 November 2026 | NSI in two folders of Mamba's disk; trials from these folders; whole sequence on the Plus and network bench. |
+| 4 November 2026 | Floppies copied by MakeInstaller from the kit, built by CMake; comparison with the disk of the trials. |

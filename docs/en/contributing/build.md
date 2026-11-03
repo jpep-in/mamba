@@ -63,11 +63,11 @@ The distribution floppy is produced by [make-disk.py](../../../scripts/make-disk
 
 ## Full installer
 
-The full installer is not a CMake target: it depends on tools and files that are not in the repository.
+The full installer is an optional CMake target, built by the `add_installer()` function of retro68_makeinstaller: it depends on tools and files that are not in the repository.
 
-- **Tools.** InstallerScript and MakeInstaller, built in the build folder of [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller); the `MAKEINSTALLER_TOOLS` variable gives their location.
+- **Tools.** InstallerScript and MakeInstaller, built in the build folder of [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller); the `MAKEINSTALLER_TOOLS` variable gives their location at configuration.
 - **Components.** The `installer-kit/` folder, ignored by Git, holds the Apple, Dayna and Wi-Fi DA files that the image ships: the US Installer 4.0.3, MacTCP, EtherTalk Phase 2, the Network Resources of NSI 1.4.5 and of Dayna, Wi-Fi DA and its license, the floppies of both Network Software Installers, and a partitioned image whose SCSI driver is reused. The table below lists them.
-- **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) describes the packages, the bundles and the splash screen. [make-splash.sh](../../../installer/make-splash.sh) redraws, with ImageMagick, both splash screens from the icon in `assets/icon`: `Splash.pict` in black and white, and `Splash-colour.pict` in the colours of the system palette, which the Installer shows instead on a screen of 16 colours or more.
+- **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) describes the packages, the bundles, the splash screen and the layout of the disk. [make-splash.sh](../../../installer/make-splash.sh) redraws, with ImageMagick, both splash screens from the icon in `assets/icon`: `Splash.pict` in black and white, and `Splash-colour.pict` in the colours of the system palette, which the Installer shows instead on a screen of 16 colours or more.
 
 The following table gives the expected content of `installer-kit/`. The files are MacBinary unless noted, all in their English version (US or international).
 
@@ -89,11 +89,11 @@ The following table gives the expected content of `installer-kit/`. The files ar
 Apple's site also offers [MacTCP_2.0.6_Update.sea.bin](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Other_N-C/MacTCP_2.0.6_Update.sea.bin), which updates MacTCP 2.0.4 to 2.0.6 but does not contain MacTCP itself.
 
 ```bash
+cmake --preset retro68-local -DMAKEINSTALLER_TOOLS=<build folder of retro68_makeinstaller>
 cmake --build build/retro68
-MAKEINSTALLER_TOOLS=<build folder of retro68_makeinstaller> installer/make-installer.sh
 ```
 
-The script writes into `build/installer/` the Installer script and the 4 MB `Mamba Installer.hda` disk. [add-nsi-folder.py](../../../installer/add-nsi-folder.py) then copies each Network Software Installer floppy into its folder there, with Retro68's hfsutils: the Installer, the script and the Read Me files at the first level, the floppy's folders in a subfolder named after the floppy, "Network Software Installer", where the Installer looks for its sources. NSI 1.5.1's script, which has that same name, is renamed "NSI 1.5.1 Script". What the installer installs, and its trials, are in [NT-06](../notes/nt-06-installing-the-network-stack.md).
+The `MambaInstaller_INSTALLER` target writes into `build/retro68/` the Installer script, then the 4 MB `MambaInstaller.hda` disk, whose volume is named "Mamba Installer". It exists only when `MAKEINSTALLER_TOOLS` gives the tools and `installer-kit/` holds Apple's Installer; otherwise, the configuration says so and builds the rest. The disk is written again when `Mamba.bin`, the kit or one of the files it names changes. The kit's `folders` key copies each Network Software Installer floppy into its folder: the Installer, the script and the Read Me files at the first level, the floppy's folders in a subfolder named after the floppy, "Network Software Installer", where the Installer looks for its sources. NSI 1.5.1's script, which has that same name, is renamed "NSI 1.5.1 Script" by the `rename` key. What the installer installs, and its trials, are in [NT-06](../notes/nt-06-installing-the-network-stack.md).
 
 ## libsmb2
 

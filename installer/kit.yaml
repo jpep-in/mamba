@@ -1,9 +1,11 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jpep-in/retro68_makeinstaller/main/schema/v1/macinstaller.schema.json
 # Mamba's full installer, a kit for InstallerScript and MakeInstaller
-# (retro68_makeinstaller). Mamba.bin comes from the build; every other
-# source comes from installer-kit/, which Git ignores (installer-kit/README.txt).
-# AppleTalk and the Network control panel are left to Apple's Network Software
-# Installer, shipped on the same disk in the folders "NSI 1.4.5 for System 6"
-# and "NSI 1.5.1 for System 7" (make-installer.sh).
+# (retro68_makeinstaller), built by CMake (add_installer). Mamba.bin comes
+# from the build; every other source comes from installer-kit/, which Git
+# ignores (docs/en/contributing/build.md lists its files). AppleTalk and the
+# Network control panel are left to Apple's Network Software Installer,
+# shipped on the same disk in the folders "NSI 1.4.5 for System 6" and
+# "NSI 1.5.1 for System 7".
 name: Mamba Installer
 splash:
   black-and-white: Splash.pict
@@ -114,10 +116,17 @@ bundles:
     packages: [Mamba, MacTCP 2.0.6, EtherTalk Phase 2]
 
 disk:
-  folder: Installer Files
+  packages-folder: Installer Files
   documents:
     - { name: Read Me, source: Read Me.txt }
-  folders: [NSI 1.4.5 for System 6, NSI 1.5.1 for System 7] # filled by add-nsi-folder.py
+  folders:
+    - name: NSI 1.4.5 for System 6
+      source: Network Software Installer 1.4.5.img
+    # The floppy's script bears its volume's name, which the folder of its
+    # sources takes.
+    - name: NSI 1.5.1 for System 7
+      source: Network Software Installer 1.5.1.img
+      rename: { Network Software Installer: NSI 1.5.1 Script }
   icons:
     - [Installer, Mamba Installer Script, Read Me]
     - [NSI 1.4.5 for System 6, NSI 1.5.1 for System 7, Installer Files]

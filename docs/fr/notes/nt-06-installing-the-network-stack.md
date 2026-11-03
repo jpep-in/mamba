@@ -68,7 +68,7 @@ Mettre AppleTalk à jour demande les retouches de `ROv#` d'Apple. L'installeur d
 | DaynaPORT driver | `DRVR` 62 `.ENET0` 1.2.2, en remplacement de tout `.ENET0` | — |
 | Wi-Fi desk accessory | Wi-Fi DA 1.4 : dans le System sous System 6, dans Apple Menu Items sous System 7 | — |
 
-Sous System 6, sans le fichier AppleTalk 58 dans le System Folder, l'installeur affiche « System 6 needs AppleTalk 58 first: open the Installer in the folder "NSI 1.4.5 for System 6" on this disk, install, then run this Installer again. » et grise Install. Sous System 7, rien n'est exigé : chaque System 7 contient un AppleTalk de phase 2 ([NT-07](nt-07-appletalk-and-mactcp-versions.md)). Le texte d'information des ensembles et l'écran d'accueil conseillent NSI 1.5.1 de 7.0 à 7.5.2. L'installation standard installe l'ensemble « Mamba for BlueSCSI Wi-Fi ». Le kit est [installer/kit.yaml](../../../installer/kit.yaml), construit par [make-installer.sh](../../../installer/make-installer.sh).
+Sous System 6, sans le fichier AppleTalk 58 dans le System Folder, l'installeur affiche « System 6 needs AppleTalk 58 first: open the Installer in the folder "NSI 1.4.5 for System 6" on this disk, install, then run this Installer again. » et grise Install. Sous System 7, rien n'est exigé : chaque System 7 contient un AppleTalk de phase 2 ([NT-07](nt-07-appletalk-and-mactcp-versions.md)). Le texte d'information des ensembles et l'écran d'accueil conseillent NSI 1.5.1 de 7.0 à 7.5.2. L'installation standard installe l'ensemble « Mamba for BlueSCSI Wi-Fi ». Le kit est [installer/kit.yaml](../../../installer/kit.yaml), construit par CMake ([construction](../contributing/build.md#installeur-complet)).
 
 ## Essais de l'installeur de Mamba
 
@@ -100,7 +100,7 @@ MAMBA_INIT="," MAMBA_MACHINE=SE30 MAMBA_NETWORK_IMAGE=build/snow/reseau/kit-701-
 
 ## Network Software Installer depuis le disque de Mamba
 
-**Disposition.** Les scripts des deux NSI désignent leurs sources par le nom de leur disquette, « Network Software Installer:AppleTalk Files:… ». Hors de la disquette, l'Installer les cherche dans un dossier de ce nom placé à côté de lui (note 04 de retro68_makeinstaller). [add-nsi-folder.py](../../../installer/add-nsi-folder.py) recopie donc chaque disquette ainsi :
+**Disposition.** Les scripts des deux NSI désignent leurs sources par le nom de leur disquette, « Network Software Installer:AppleTalk Files:… ». Hors de la disquette, l'Installer les cherche dans un dossier de ce nom placé à côté de lui (note 02 de retro68_makeinstaller). La clé `folders` du kit recopie donc chaque disquette ainsi :
 
 ```
 NSI 1.4.5 for System 6:Installer, Network Software Script, Read Me…
@@ -110,6 +110,8 @@ NSI 1.5.1 for System 7:Network Software Installer:AppleTalk Files
 ```
 
 Le script de NSI 1.5.1 porte le nom de la disquette : il est renommé « NSI 1.5.1 Script », qui devient le titre de sa fenêtre. Les fichiers Desktop du Finder sont laissés de côté. Relus par hfsutils, les 215 fichiers de la 1.4.5 et les 19 de la 1.5.1 ont les mêmes forks, type, créateur et date de création que sur les disquettes ; seul le drapeau `isOnDesk`, que hfsutils efface, diffère. Le disque passe à 4 Mo.
+
+Depuis le 4 novembre 2026, MakeInstaller fait lui-même cette copie, d'après le kit (note 27 de retro68_makeinstaller), à la place d'un script et des hfsutils. Comparé fichier par fichier au disque de ces essais, le nouveau disque contient les mêmes 243 fichiers aux mêmes chemins, avec les mêmes forks, type, créateur et dates, et la même disposition au premier niveau de chaque dossier ; seuls Mamba et son script, reconstruits depuis une révision plus récente, diffèrent. Les fichiers et dossiers plus profonds de chaque disquette gardent en outre leurs positions et leurs fenêtres, que les hfsutils perdaient. Les essais ci-dessous n'ont pas été refaits sur ce disque.
 
 **Essais.** Le disque « Mamba Installer » est attaché en SCSI 2 et chaque Installer lancé depuis son dossier, en installation standard, sur la cible en SCSI 1 :
 
@@ -157,3 +159,4 @@ Code de sortie 0 : 113 contrôles, 0 échec.
 | 2 novembre 2026 | Rédaction. |
 | 2 novembre 2026 | Cible 6.0.8 neuve précisée : AppleTalk de phase 1 de la ROM ; renvoi à NT-07. |
 | 2 novembre 2026 | NSI dans deux dossiers du disque de Mamba ; essais depuis ces dossiers ; enchaînement complet sur le Plus et banc réseau. |
+| 4 novembre 2026 | Disquettes recopiées par MakeInstaller d'après le kit, construit par CMake ; comparaison avec le disque des essais. |

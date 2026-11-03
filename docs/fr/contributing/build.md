@@ -63,11 +63,11 @@ La disquette de distribution est produite par [make-disk.py](../../../scripts/ma
 
 ## Installeur complet
 
-L'installeur complet n'est pas une cible CMake : il dépend d'outils et de fichiers qui ne sont pas dans le dépôt.
+L'installeur complet est une cible facultative de CMake, construite par la fonction `add_installer()` de retro68_makeinstaller : il dépend d'outils et de fichiers qui ne sont pas dans le dépôt.
 
-- **Outils.** InstallerScript et MakeInstaller, construits dans le dossier de construction de [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller) ; leur emplacement se donne par la variable `MAKEINSTALLER_TOOLS`.
+- **Outils.** InstallerScript et MakeInstaller, construits dans le dossier de construction de [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller) ; leur emplacement se donne par la variable `MAKEINSTALLER_TOOLS`, à la configuration.
 - **Composants.** Le dossier `installer-kit/`, ignoré par Git, contient les fichiers d'Apple, de Dayna et de Wi-Fi DA que l'image livre : l'Installer 4.0.3 américain, MacTCP, EtherTalk Phase 2, les Network Resources de NSI 1.4.5 et de Dayna, Wi-Fi DA et sa licence, les disquettes des deux Network Software Installer, et une image partitionnée dont le driver SCSI est repris. Le tableau ci-dessous en donne la liste.
-- **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) décrit les paquets, les ensembles et l'écran d'accueil. [make-splash.sh](../../../installer/make-splash.sh) redessine, avec ImageMagick, les deux écrans d'accueil à partir de l'icône de `assets/icon` : `Splash.pict` en noir et blanc, et `Splash-colour.pict` dans les couleurs de la palette système, que l'Installer montre à la place sur un écran de 16 couleurs ou plus.
+- **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) décrit les paquets, les ensembles, l'écran d'accueil et la disposition du disque. [make-splash.sh](../../../installer/make-splash.sh) redessine, avec ImageMagick, les deux écrans d'accueil à partir de l'icône de `assets/icon` : `Splash.pict` en noir et blanc, et `Splash-colour.pict` dans les couleurs de la palette système, que l'Installer montre à la place sur un écran de 16 couleurs ou plus.
 
 Le tableau suivant donne le contenu attendu de `installer-kit/`. Les fichiers sont en MacBinary sauf mention contraire, tous en version anglaise (États-Unis ou internationale).
 
@@ -89,11 +89,11 @@ Le tableau suivant donne le contenu attendu de `installer-kit/`. Les fichiers so
 Le site d'Apple propose aussi [MacTCP_2.0.6_Update.sea.bin](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Other_N-C/MacTCP_2.0.6_Update.sea.bin), qui met à jour MacTCP 2.0.4 en 2.0.6 mais ne contient pas MacTCP lui-même.
 
 ```bash
+cmake --preset retro68-local -DMAKEINSTALLER_TOOLS=<dossier de construction de retro68_makeinstaller>
 cmake --build build/retro68
-MAKEINSTALLER_TOOLS=<dossier de construction de retro68_makeinstaller> installer/make-installer.sh
 ```
 
-Le script écrit dans `build/installer/` le script de l'Installer et le disque `Mamba Installer.hda`, de 4 Mo. [add-nsi-folder.py](../../../installer/add-nsi-folder.py) y recopie ensuite chaque disquette de Network Software Installer dans son dossier, avec les hfsutils de Retro68 : l'Installer, le script et les Read Me au premier niveau, les dossiers de la disquette dans un sous-dossier qui porte le nom de la disquette, « Network Software Installer », où l'Installer cherche ses sources. Le script de NSI 1.5.1, qui porte ce même nom, est renommé « NSI 1.5.1 Script ». Ce qu'installe l'installeur, et ses essais, sont dans [NT-06](../notes/nt-06-installing-the-network-stack.md).
+La cible `MambaInstaller_INSTALLER` écrit dans `build/retro68/` le script de l'Installer, puis le disque `MambaInstaller.hda`, de 4 Mo, dont le volume s'appelle « Mamba Installer ». Elle n'existe que si `MAKEINSTALLER_TOOLS` désigne les outils et si `installer-kit/` contient l'Installer d'Apple ; sinon, la configuration le signale et construit le reste. Le disque est réécrit quand change `Mamba.bin`, le kit ou l'un des fichiers qu'il désigne. La clé `folders` du kit recopie chaque disquette de Network Software Installer dans son dossier : l'Installer, le script et les Read Me au premier niveau, les dossiers de la disquette dans un sous-dossier qui porte le nom de la disquette, « Network Software Installer », où l'Installer cherche ses sources. Le script de NSI 1.5.1, qui porte ce même nom, est renommé « NSI 1.5.1 Script » par la clé `rename`. Ce qu'installe l'installeur, et ses essais, sont dans [NT-06](../notes/nt-06-installing-the-network-stack.md).
 
 ## libsmb2
 
