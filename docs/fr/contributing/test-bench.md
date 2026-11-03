@@ -113,7 +113,7 @@ scripts/network-bench.sh
 [scripts/netatalk/run.sh](../../../scripts/netatalk/run.sh) sert les mêmes fichiers en AFP sur AppleTalk (Netatalk) et en SMB2 (Samba), depuis la machine Podman. AppleShare ne parlant qu'AppleTalk sous System 6, le banc relie la carte DaynaPORT au serveur par une interface tap :
 
 - **en émulation**, `run.sh start-emulated` puis [snow-bench.sh](../../../scripts/netatalk/snow-bench.sh) : Snow tourne dans la machine Podman, construit avec `--features tap`, et sa carte rejoint Netatalk et Samba sur l'interface `snow0` ; MambaTest, en mode banc, chronomètre les mêmes lectures sur les deux volumes ;
-- **sur matériel**, `run.sh start`, `bridge` et `relay` : un pont, [ethertalk-bridge.py](../../../scripts/ethertalk-bridge.py), relie le Wi-Fi de l'hôte à une interface tap de la machine ; il demande le mot de passe d'administrateur (BPF). Cet essai est interrompu, la Freebox ne transmettant pas AppleTalk.
+- **sur matériel**, `run.sh start`, `bridge` et `relay` : un pont, [ethertalk-bridge.py](../../../scripts/ethertalk-bridge.py), relie le Wi-Fi de l'hôte à une interface tap de la machine ; il demande le mot de passe d'administrateur (BPF). Cet essai est interrompu, la box Internet ne transmettant pas AppleTalk.
 
 Montage, commandes, résultats et limites : [BN-04](../notes/bn-04-appleshare-comparison.md).
 

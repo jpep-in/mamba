@@ -2,7 +2,7 @@
 
 [English](../../en/notes/ch-04-server-discovery.md)
 
-Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder ; partage de fichiers de macOS sur le Mac du banc (`john-mbpro.local`), Samba 4.19 témoin avec `nmbd`. Révision de base `fb0c1bc` plus ce changement. Statut : exécuté en émulation ; balayage réel du sous-réseau non essayé.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder ; partage de fichiers de macOS sur le Mac du banc (`macbook-01.local`), Samba 4.19 témoin avec `nmbd`. Révision de base `fb0c1bc` plus ce changement. Statut : exécuté en émulation ; balayage réel du sous-réseau non essayé.
 
 ## Objet
 
@@ -11,9 +11,9 @@ Quand l'utilisateur choisit l'entrée Mamba du Chooser, les serveurs SMB du rés
 ## Fonctionnement pour l'utilisateur
 
 1. Le curseur montre une montre pendant la recherche, environ deux secondes.
-2. La liste affiche les serveurs enregistrés, puis les serveurs trouvés qui ne le sont pas, sous leur nom : « MacBook Pro de Jonathan », « TEMOIN »…
+2. La liste affiche les serveurs enregistrés, puis les serveurs trouvés qui ne le sont pas, sous leur nom : « MacBook Pro du bureau 1 », « TEMOIN »…
 3. « Connect » sur un serveur trouvé ouvre le dialogue avec son adresse, le curseur dans le champ de l'utilisateur. Après une connexion réussie, le serveur passe dans les serveurs enregistrés.
-4. Dans le dialogue, un nom comme `john-mbpro.local` est accepté : il est remplacé par l'adresse trouvée par la recherche.
+4. Dans le dialogue, un nom comme `macbook-01.local` est accepté : il est remplacé par l'adresse trouvée par la recherche.
 
 ## Conception
 
@@ -50,11 +50,11 @@ MAMBA_DISCOVERY="ADRESSE 5353 mdns,ADRESSE 1137 nbns" MAMBA_CHOOSER=1 MAMBA_SECO
 | Essai | Plus | SE/30 |
 | --- | --- | --- |
 | Tests sur l'hôte : questions, réponses réelles du Mac, d'Avahi et de `nmbd`, toutes les troncatures, boucle de compression, fusion, nom `.local` | réussis | — |
-| MambaTest, mDNS : « MacBook Pro de Jonathan », `john-mbpro.local`, `192.168.1.175`, port 445 | trois passages sur trois, environ 138 ticks | réussi, 122 ticks |
+| MambaTest, mDNS : « MacBook Pro du bureau 1 », `macbook-01.local`, `192.168.1.175`, port 445 | trois passages sur trois, environ 138 ticks | réussi, 122 ticks |
 | MambaTest, NetBIOS : « TEMOIN » | trois passages sur trois, environ 140 ticks | réussi, 131 ticks |
-| Chooser : « MacBook Pro de Jonathan » apparaît sous les serveurs enregistrés | constaté | — |
+| Chooser : « MacBook Pro du bureau 1 » apparaît sous les serveurs enregistrés | constaté | — |
 | Chooser : serveur trouvé, « Connect », dialogue avec l'adresse, « Shares… », « Mac Classic » monté | constaté | — |
-| Chooser : `john-mbpro.local` tapé, partage « Mac Classic », volume monté | — | constaté |
+| Chooser : `macbook-01.local` tapé, partage « Mac Classic », volume monté | — | constaté |
 | Banc réseau, diagnostic | 125 contrôles sur 125 | 125 contrôles sur 125 |
 | Banc réseau, production | 68 contrôles sur 68 | 68 contrôles sur 68 |
 | Matrice des systèmes, volume en mémoire | 57 contrôles sur 57 dans les six cases | |
@@ -81,3 +81,4 @@ La recherche alloue ses tampons dans le heap de l'application qui appelle le dri
 | 19 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
 | 19 octobre 2026 | Le balayage unicast du sous-réseau est remplacé par une recherche par broadcast : voir [CH-05](ch-05-broadcast-discovery-and-dialog.md). |
+| 3 novembre 2026 | Noms de machine, de compte et de box Internet anonymisés. |

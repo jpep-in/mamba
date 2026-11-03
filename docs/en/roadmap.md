@@ -35,7 +35,7 @@ In order of priority, as of 19 October 2026:
 
 1. **Hardware**: the distribution floppy installs, and a real SE/30 mounted a volume from the Chooser; on a real Plus, MacTCP lacks room at its first opening ([CH-05](notes/ch-05-broadcast-discovery-and-dialog.md)). After the fix, the search by broadcast is fast on the real SE/30, and a 38 MB copy succeeded. Fetch receives about four times faster than Mamba on the same SE/30. Remaining: find where Mamba loses that time, measure the Plus's system heap, then validate M1, M3 and M5.
 2. **Chooser**: duration of the sweep on a real subnet; connection through the Chooser under 7.0.1, 7.5.3 and 6.0.7 ([CH-04](notes/ch-04-server-discovery.md)). The network bench already passes on the SE/30 under 7.0.1 with MacTCP and under 7.5.3 with Open Transport ([NT-03](notes/nt-03-system-7-network.md)).
-3. **Coexistence with AppleShare**: mount an AFP volume (Netatalk server) while the Mamba volume is served. In emulation, an AppleShare volume and the Mamba volume are mounted together and read by the same calls ([BN-04](notes/bn-04-appleshare-comparison.md)); on hardware, the Freebox does not carry AppleTalk. Lightening the SMB2 listing entries, heavier than AFP's, remains.
+3. **Coexistence with AppleShare**: mount an AFP volume (Netatalk server) while the Mamba volume is served. In emulation, an AppleShare volume and the Mamba volume are mounted together and read by the same calls ([BN-04](notes/bn-04-appleshare-comparison.md)); on hardware, the Internet router does not carry AppleTalk. Lightening the SMB2 listing entries, heavier than AFP's, remains.
 4. **NAS**: try one if one is available, to close M5.
 
 ## Pending decisions

@@ -28,7 +28,7 @@ An mDNS question (PTR `_smb._tcp.local`, unicast-response bit) sent to the subne
 
 | Question | Answers, in unicast to the question's port |
 | --- | --- |
-| mDNS, broadcast | host Mac (`192.168.1.175`), Freebox (`192.168.1.254`), moode (`192.168.1.158`): the three SMB servers that `dns-sd -B _smb._tcp` shows |
+| mDNS, broadcast | host Mac (`192.168.1.175`), box Internet (`192.168.1.254`), moode (`192.168.1.158`): the three SMB servers that `dns-sd -B _smb._tcp` shows |
 | NetBIOS *node status*, broadcast, with or without the B bit | moode (Samba with `nmbd`): its full name table, 193 bytes |
 
 The subnet search therefore asks two questions, to the broadcast address given by MacTCP (`address | ~mask`), in two rounds: four sends instead of 1,012, and no ARP request. The bench's explicit targets are still asked in unicast.
@@ -70,9 +70,9 @@ Revision `0e1bd53`, real SE/30, reported by the user:
 | --- | --- |
 | BlueSCSI Wi-Fi set through `bluescsi.ini` rather than through the Wi-Fi DA | steadier connection |
 | Server search by broadcast | fast, list filled |
-| Copy of a 38 MB file from the Mamba volume to the local disk | completed in 31 minutes, that is about 21 KB/s; throughput seen by the Freebox between 130 and 220 kbit/s, headers included |
+| Copy of a 38 MB file from the Mamba volume to the local disk | completed in 31 minutes, that is about 21 KB/s; throughput seen by the Internet router between 130 and 220 kbit/s, headers included |
 | Fetch, FTP in active mode, from a temporary server on the host Mac | connection and login accepted; every data connection the server opens to the SE/30 is refused (`425`), even after a 1.5-second wait. Fetch 2.1.2 offers no passive mode |
-| Fetch 3, FTP in passive mode, 10 MB random file | 116.7 seconds, that is about 88 KB/s, according to the server as to Fetch; about 800 kbit/s seen by the Freebox, headers included |
+| Fetch 3, FTP in passive mode, 10 MB random file | 116.7 seconds, that is about 88 KB/s, according to the server as to Fetch; about 800 kbit/s seen by the Internet router, headers included |
 
 For comparison, the BlueSCSI documentation gives about 60 KB/s with Fetch on a PowerBook 180 (68030 at 33 MHz) linked through the same BlueSCSI, and 80 KB/s with a real DaynaPORT. On the same SE/30 and the same BlueSCSI, Fetch therefore receives about four times faster than Mamba, and faster than the documentation's PowerBook 180. Fetch also writes to the local disk: the gap comes from Mamba, not from the disk. Where Mamba loses that time is not measured. Incoming connections to the SE/30 fail, while the connections it opens succeed; the cause, probably the BlueSCSI over Wi-Fi, is not established. Mamba only opens outgoing connections.
 
@@ -93,3 +93,4 @@ For comparison, the BlueSCSI documentation gives about 60 KB/s with Fetch on a P
 | 20 October 2026 | Copy duration; Fetch tried in active FTP, incoming connections refused. |
 | 20 October 2026 | Fetch 3 in passive mode: 88 KB/s, the hardware's ceiling. |
 | 20 October 2026 | Mounting a single share directly is abandoned: the list carries the choice of [SM-13](sm-13-unchecked-replies.md). |
+| 3 November 2026 | Machine, account and Internet router names anonymised. |

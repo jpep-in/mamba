@@ -13,7 +13,7 @@ Sur le partage « Mac Classic » du Mac de l'utilisateur, la plupart des dossier
 | Dossier du partage | Droits Unix | Depuis la SE/30 |
 | --- | --- | --- |
 | `LOGS`, `src`, `Dossier vide` | `755` | contenu affiché |
-| `Applications`, `Jeux`, `Systèmes`, `macpack`… | `700`, propriétaire `john` | fenêtre vide |
+| `Applications`, `Jeux`, `Systèmes`, `macpack`… | `700`, propriété de l'utilisateur du Mac | fenêtre vide |
 
 Le dossier partagé porte une entrée d'ACL pour le compte `mamba` (« list, search, readattr, readextattr, readsecurity »), sans héritage. Le compte voit donc le nom des sous-dossiers, mais macOS refuse de les ouvrir : le CREATE du dossier reçoit `STATUS_ACCESS_DENIED`. Il en va de même pour les fichiers en `600`, que le compte ne peut pas lire.
 
@@ -71,3 +71,4 @@ Pour que le compte ouvre tout le partage de macOS, il faut lui donner la lecture
 | 20 octobre 2026 | Rédaction. |
 | 21 octobre 2026 | Système de la SE/30 réelle corrigé : System 6.0.7 en français, et non 6.0.8. |
 | 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |
+| 3 novembre 2026 | Noms de machine, de compte et de box Internet anonymisés. |

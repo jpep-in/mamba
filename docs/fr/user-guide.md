@@ -90,7 +90,7 @@ La connexion se fait dans le Chooser, par l'entrée Mamba.
 2. Choisir un serveur dans la liste et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… ».
 
    ![Le Chooser avec l'entrée Mamba et un serveur enregistré ; le volume « temoin » est monté sur le bureau](../images/chooser-servers.png)
-3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`john-mbpro.local`), suivi au besoin de `:port` (445 par défaut). Indiquer l'utilisateur et le mot de passe, puis cliquer sur « Connect ». Mamba présente la liste des partages du serveur : choisir le partage et cliquer sur « Connect ».
+3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`macbook-01.local`), suivi au besoin de `:port` (445 par défaut). Indiquer l'utilisateur et le mot de passe, puis cliquer sur « Connect ». Mamba présente la liste des partages du serveur : choisir le partage et cliquer sur « Connect ».
 
    ![Dialogue de connexion : serveur, utilisateur et mot de passe ; icône de Mamba en haut à gauche, version en bas à droite](../images/connection-registered.png)
 

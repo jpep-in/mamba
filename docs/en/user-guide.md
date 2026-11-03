@@ -90,7 +90,7 @@ The connection is made in the Chooser, through the Mamba entry.
 2. Choose a server in the list and click "Connect". For a server missing from the list, click "New…".
 
    ![The Chooser with the Mamba entry and a saved server; the "temoin" volume is mounted on the desktop](../images/chooser-servers.png)
-3. In the dialog, the address of a server found is already filled in. Otherwise, give its IPv4 address or its `.local` name (`john-mbpro.local`), followed by `:port` if needed (445 by default). Give the user and the password, then click "Connect". Mamba presents the list of the server's shares: choose the share and click "Connect".
+3. In the dialog, the address of a server found is already filled in. Otherwise, give its IPv4 address or its `.local` name (`macbook-01.local`), followed by `:port` if needed (445 by default). Give the user and the password, then click "Connect". Mamba presents the list of the server's shares: choose the share and click "Connect".
 
    ![Connection dialog: server, user and password; Mamba icon at the top left, version at the bottom right](../images/connection-registered.png)
 

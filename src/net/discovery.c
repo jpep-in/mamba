@@ -165,7 +165,7 @@ int discovery_subnet_targets(DiscoveryTarget *targets, int max)
     if (address == 0)
         return ipBadCnfgErr;
     /* One question of each kind to the subnet's broadcast address: the
-     * responders answer to our port (observed: macOS, a Freebox and
+     * responders answer to our port (observed: macOS, an Internet router and
      * Samba's nmbd, docs/en/notes/ch-05-broadcast-discovery-and-dialog.md).
      * A question to each address costs an ARP request per absent host:
      * minutes on a real /24. */

@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/ch-04-server-discovery.md)
 
-Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, real Finder; macOS file sharing on the bench's Mac (`john-mbpro.local`), witness Samba 4.19 with `nmbd`. Base revision `fb0c1bc` plus this change. Status: run in emulation; real subnet sweep not tried.
+Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, real Finder; macOS file sharing on the bench's Mac (`macbook-01.local`), witness Samba 4.19 with `nmbd`. Base revision `fb0c1bc` plus this change. Status: run in emulation; real subnet sweep not tried.
 
 ## Purpose
 
@@ -11,9 +11,9 @@ When the user chooses the Mamba entry of the Chooser, the network's SMB servers 
 ## How it works for the user
 
 1. The cursor shows a watch during the search, about two seconds.
-2. The list shows the saved servers, then the servers found that are not saved, under their name: "MacBook Pro de Jonathan", "TEMOIN"…
+2. The list shows the saved servers, then the servers found that are not saved, under their name: "MacBook Pro du bureau 1", "TEMOIN"…
 3. "Connect" on a server found opens the dialog with its address, the cursor in the user field. After a successful connection, the server joins the saved servers.
-4. In the dialog, a name such as `john-mbpro.local` is accepted: it is replaced by the address found by the search.
+4. In the dialog, a name such as `macbook-01.local` is accepted: it is replaced by the address found by the search.
 
 ## Design
 
@@ -50,11 +50,11 @@ MAMBA_DISCOVERY="ADDRESS 5353 mdns,ADDRESS 1137 nbns" MAMBA_CHOOSER=1 MAMBA_SECO
 | Test | Plus | SE/30 |
 | --- | --- | --- |
 | Host tests: questions, real answers from the Mac, Avahi and `nmbd`, every truncation, compression loop, merge, `.local` name | pass | — |
-| MambaTest, mDNS: "MacBook Pro de Jonathan", `john-mbpro.local`, `192.168.1.175`, port 445 | three passes out of three, about 138 ticks | pass, 122 ticks |
+| MambaTest, mDNS: "MacBook Pro du bureau 1", `macbook-01.local`, `192.168.1.175`, port 445 | three passes out of three, about 138 ticks | pass, 122 ticks |
 | MambaTest, NetBIOS: "TEMOIN" | three passes out of three, about 140 ticks | pass, 131 ticks |
-| Chooser: "MacBook Pro de Jonathan" appears below the saved servers | observed | — |
+| Chooser: "MacBook Pro du bureau 1" appears below the saved servers | observed | — |
 | Chooser: server found, "Connect", dialog with the address, "Shares…", "Mac Classic" mounted | observed | — |
-| Chooser: `john-mbpro.local` typed, share "Mac Classic", volume mounted | — | observed |
+| Chooser: `macbook-01.local` typed, share "Mac Classic", volume mounted | — | observed |
 | Network bench, diagnostic | 125 checks out of 125 | 125 checks out of 125 |
 | Network bench, production | 68 checks out of 68 | 68 checks out of 68 |
 | System matrix, RAM volume | 57 checks out of 57 in all six cells | |
@@ -81,3 +81,4 @@ The search allocates its buffers in the heap of the application that calls the d
 | 19 October 2026 | Written. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
 | 19 October 2026 | The unicast subnet sweep is replaced by a search by broadcast: see [CH-05](ch-05-broadcast-discovery-and-dialog.md). |
+| 3 November 2026 | Machine, account and Internet router names anonymised. |

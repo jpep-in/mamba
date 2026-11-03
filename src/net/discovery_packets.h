@@ -28,7 +28,7 @@ typedef struct DiscoveredServer {
     uint8_t found_by;       /* kFoundByMdns, kFoundByNetbios */
     uint8_t reserved;
     char name[64];          /* mDNS instance (UTF-8) or NetBIOS name */
-    char host[64];          /* mDNS host name ("john-mbpro.local"), empty for NetBIOS */
+    char host[64];          /* mDNS host name ("macbook-01.local"), empty for NetBIOS */
 } DiscoveredServer;
 
 /* Questions; return their length, 0 if capacity is too small. */
@@ -45,7 +45,7 @@ int discovery_parse_nbns(const uint8_t *msg, size_t len, uint32_t from, Discover
  * protocols may describe the same machine. Returns the new count. */
 int discovery_merge(DiscoveredServer *list, int count, int max, const DiscoveredServer *server);
 
-/* Address of a host name ("john-mbpro.local", case-insensitive, final dot
+/* Address of a host name ("macbook-01.local", case-insensitive, final dot
  * optional) among the servers found; 0 if absent. */
 uint32_t discovery_lookup(const DiscoveredServer *list, int count, const char *host);
 

@@ -2,7 +2,7 @@
 
 [English](../../en/notes/ch-03-shares-and-discovery.md)
 
-Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder ; Samba 4.19 témoin, avec `nmbd` et Avahi pour le banc de découverte ; partage de fichiers de macOS sur le Mac du banc (`john-mbpro.local`). Révision de base `36ac019` plus ce changement. Statut : liste des partages exécutée en émulation ; découverte étudiée sur le banc de l'hôte, pas encore programmée dans Mamba.
+Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, vrai Finder ; Samba 4.19 témoin, avec `nmbd` et Avahi pour le banc de découverte ; partage de fichiers de macOS sur le Mac du banc (`macbook-01.local`). Révision de base `36ac019` plus ce changement. Statut : liste des partages exécutée en émulation ; découverte étudiée sur le banc de l'hôte, pas encore programmée dans Mamba.
 
 ## Objet
 
@@ -13,7 +13,7 @@ Depuis le Chooser, l'utilisateur peut désormais choisir le partage dans la list
 | Besoin | Ce que l'utilisateur tape | Mécanisme | État |
 | --- | --- | --- | --- |
 | Partages d'un serveur | l'adresse du serveur ; Mamba propose ses partages | srvsvc sur `IPC$` | fait |
-| Nom du serveur | un nom (`john-mbpro.local`, `nas.maison`) au lieu de l'adresse | mDNS ou DNS | étudié |
+| Nom du serveur | un nom (`macbook-01.local`, `nas.maison`) au lieu de l'adresse | mDNS ou DNS | étudié |
 | Découverte des serveurs | rien : le Chooser affiche les serveurs du réseau | mDNS (`_smb._tcp`) et NetBIOS | étudié |
 
 ## Liste des partages
@@ -36,13 +36,13 @@ MambaTest vérifie la liste, la connexion dans la même session et la fermeture 
 
 ## Comment un Mac trouve les serveurs
 
-Le Finder de macOS trouve les serveurs SMB par Bonjour : mDNS, service `_smb._tcp`. Sur le réseau du banc, `dns-sd -B _smb._tcp` montre le Mac lui-même, « moode » et « Freebox Server ».
+Le Finder de macOS trouve les serveurs SMB par Bonjour : mDNS, service `_smb._tcp`. Sur le réseau du banc, `dns-sd -B _smb._tcp` montre le Mac lui-même, « moode » et le serveur de la box Internet.
 
 mDNS questionne normalement par multicast, que MacTCP n'offre pas. Mais un répondeur mDNS répond aussi à une question envoyée **en unicast** sur son port 5353, depuis un port ordinaire, si elle vient de son sous-réseau (RFC 6762, sections 5.5 et 6.7). Le banc le vérifie :
 
 | Question unicast | Répondeur | Réponse |
 | --- | --- | --- |
-| PTR `_smb._tcp.local`, vers `192.168.1.175:5353` | mDNSResponder du Mac | 270 octets : instance « MacBook Pro de Jonathan », SRV port 445 sur `john-mbpro.local`, A `192.168.1.175` |
+| PTR `_smb._tcp.local`, vers `192.168.1.175:5353` | mDNSResponder du Mac | 270 octets : instance « MacBook Pro du bureau 1 », SRV port 445 sur `macbook-01.local`, A `192.168.1.175` |
 | PTR `_smb._tcp.local`, depuis un conteneur voisin | Avahi du Samba témoin | instance « Samba temoin », SRV port 445 sur `temoin.local`, A `10.88.0.26` |
 | La même, depuis l'hôte par la redirection de port de Podman | Avahi du Samba témoin | aucune : la question n'arrive pas du sous-réseau du conteneur |
 
@@ -62,7 +62,7 @@ Le Mac du banc, lui, ne répond à aucune question NBNS.
 ## Conséquences pour Mamba
 
 - **Découverte.** Mamba peut questionner chaque adresse de son sous-réseau, au plus 254, en UDP unicast : sur le port 5353 pour les Mac, les Linux avec Avahi et les NAS qui annoncent Bonjour ; sur le port 137 pour Windows et Samba avec `nmbd`. Ni multicast ni broadcast ne sont nécessaires : MacTCP suffit, avec une couche UDP (UDPCreate, UDPWrite, UDPRead) à écrire.
-- **Noms `.local`.** Les réponses de cette recherche donnent aussi les noms : `john-mbpro.local` peut être résolu sans serveur de noms.
+- **Noms `.local`.** Les réponses de cette recherche donnent aussi les noms : `macbook-01.local` peut être résolu sans serveur de noms.
 - **Limite.** Un répondeur ne répond qu'aux questions de son sous-réseau. Un Mac relié par une passerelle MacIP doit recevoir une adresse de ce sous-réseau, ce qui est le cas habituel.
 - **Banc en émulation.** Le NAT de Snow envoie les questions du Macintosh émulé depuis l'hôte : le Mac du banc et les appareils du réseau local les voient venir de leur sous-réseau et répondront. Le Samba du conteneur ne répondra pas en mDNS, à cause de la redirection de Podman, mais répondra en NBNS sur le port 1137 de l'hôte.
 
@@ -76,7 +76,7 @@ Le Mac du banc, lui, ne répond à aucune question NBNS.
 
 ## Méthode
 
-Recherche Bonjour sur l'hôte : `dns-sd -B _smb._tcp local.` et `dns-sd -G v4 john-mbpro.local`. Questions unicast écrites pour ce banc en Python (hors dépôt) : PTR `_smb._tcp.local` puis SRV vers le port 5353 d'une adresse ; *node status* et question de nom NBNS vers le port 137.
+Recherche Bonjour sur l'hôte : `dns-sd -B _smb._tcp local.` et `dns-sd -G v4 macbook-01.local`. Questions unicast écrites pour ce banc en Python (hors dépôt) : PTR `_smb._tcp.local` puis SRV vers le port 5353 d'une adresse ; *node status* et question de nom NBNS vers le port 137.
 
 Le Samba témoin lance désormais `nmbd` (nom `TEMOIN`) et Avahi, qui annonce `_smb._tcp` par un fichier de service ([smb.service](../../../scripts/samba/smb.service)). `run.sh samba-start` publie leurs ports UDP sur l'hôte :
 
@@ -102,3 +102,4 @@ Port 137 du conteneur sur `127.0.0.1:1137`, port 5353 sur `127.0.0.1:15353`.
 | 19 octobre 2026 | La découverte et les noms `.local` sont réalisés : voir [CH-04](ch-04-server-discovery.md). |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
 | 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |
+| 3 novembre 2026 | Noms de machine, de compte et de box Internet anonymisés. |

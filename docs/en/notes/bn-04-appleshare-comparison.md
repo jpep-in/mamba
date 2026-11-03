@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/bn-04-appleshare-comparison.md)
 
-Bench: Snow v1.5.0 in the `applehv` Podman machine (Fedora CoreOS 41, kernel `6.12.13-200.fc41.aarch64`), DaynaPORT card linked to a tap interface; Plus with 4 MB under English System 6.0.8, SE/30 with 8 MB under French System 6.0.7 (copy of the real SE/30's image); AppleTalk 58, EtherTalk Phase 2 2.5, SCSI/Link 1.2.2, MacTCP 2.0.6; Netatalk 4.6.1 (`a4c17ab`) and Samba 4.19.9 on one volume; production extension `Mamba.bin`, base revision `d64564e` plus this change. Status: measured in emulation, three runs per machine; the hardware attempt is interrupted, the Freebox not carrying AppleTalk.
+Bench: Snow v1.5.0 in the `applehv` Podman machine (Fedora CoreOS 41, kernel `6.12.13-200.fc41.aarch64`), DaynaPORT card linked to a tap interface; Plus with 4 MB under English System 6.0.8, SE/30 with 8 MB under French System 6.0.7 (copy of the real SE/30's image); AppleTalk 58, EtherTalk Phase 2 2.5, SCSI/Link 1.2.2, MacTCP 2.0.6; Netatalk 4.6.1 (`a4c17ab`) and Samba 4.19.9 on one volume; production extension `Mamba.bin`, base revision `d64564e` plus this change. Status: measured in emulation, three runs per machine; the hardware attempt is interrupted, the Internet router not carrying AppleTalk.
 
 ## Purpose
 
@@ -147,7 +147,7 @@ A first setup targeted the real SE/30, linked over Wi-Fi by its BlueSCSI. It is 
 
 - **Server.** Same containers, `mamba-afp` on a tap interface `atalk0` that takes the Ethernet address of the host's Wi-Fi card. [ethertalk-bridge.py](../../../scripts/ethertalk-bridge.py) reads and writes AppleTalk frames on `en0` through BPF, with `sudo`, and exchanges them with [tap-bridge.py](../../../scripts/netatalk/tap-bridge.py) through `podman exec -i`. The bridge subscribes `en0` to `09:00:07:FF:FF:FF` while it runs. Samba is reached through [tcp-relay.py](../../../scripts/tcp-relay.py) on port 2446 of the host. Commands: `scripts/netatalk/run.sh start`, `bridge`, `relay`.
 - **SE/30.** The DaynaPORT Installer installs AppleTalk 58, Network and EtherTalk Phase 2; "EtherTalk Alternative" is the icon of the `.ENET0` driver. The choice first failed as under Snow, then held after several restarts.
-- **Observed.** With `Debug=1` (`System=Mac` preset, the `MacPlus` preset forbidding the detailed log), the BlueSCSI shows that the SE/30 hands it about one 56-byte NBP lookup per second (2,173 WRITE commands), passed to Wi-Fi without error. None reaches the host, which does receive the SE/30's IP and broadcasts, even when subscribed to the AppleTalk multicast. The Freebox offers no multicast or isolation setting: it is the most likely cause, without direct proof.
+- **Observed.** With `Debug=1` (`System=Mac` preset, the `MacPlus` preset forbidding the detailed log), the BlueSCSI shows that the SE/30 hands it about one 56-byte NBP lookup per second (2,173 WRITE commands), passed to Wi-Fi without error. None reaches the host, which does receive the SE/30's IP and broadcasts, even when subscribed to the AppleTalk multicast. The Internet router offers no multicast or isolation setting: it is the most likely cause, without direct proof.
 
 ## Revisions
 
@@ -156,3 +156,4 @@ A first setup targeted the real SE/30, linked over Wi-Fi by its BlueSCSI. It is 
 | 21 October 2026 | Written: comparison server, EtherTalk bridge, measurement protocol. |
 | 21 October 2026 | Hardware attempt interrupted (AppleTalk multicast lost between the BlueSCSI and the host); emulated bench under Snow with a tap interface, SE/30 PRAM, measurements on Plus and SE/30, capture of the requests; processor left to the application, class 38 listing tried and set aside. |
 | 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |
+| 3 November 2026 | Machine, account and Internet router names anonymised. |

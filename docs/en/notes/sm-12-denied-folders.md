@@ -13,7 +13,7 @@ On the "Mac Classic" share of the user's Mac, most folders opened empty from the
 | Folder of the share | Unix rights | From the SE/30 |
 | --- | --- | --- |
 | `LOGS`, `src`, `Dossier vide` | `755` | contents shown |
-| `Applications`, `Jeux`, `Systèmes`, `macpack`… | `700`, owner `john` | empty window |
+| `Applications`, `Jeux`, `Systèmes`, `macpack`… | `700`, owned by the Mac's user | empty window |
 
 The shared folder carries an ACL entry for the `mamba` account ("list, search, readattr, readextattr, readsecurity"), without inheritance. The account therefore sees the subfolders' names, but macOS refuses to open them: the folder's CREATE gets `STATUS_ACCESS_DENIED`. The same goes for files in `600`, which the account cannot read.
 
@@ -71,3 +71,4 @@ For the account to open the whole macOS share, it must be given read access to t
 | 20 October 2026 | Written. |
 | 21 October 2026 | System of the real SE/30 corrected: French System 6.0.7, not 6.0.8. |
 | 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |
+| 3 November 2026 | Machine, account and Internet router names anonymised. |
