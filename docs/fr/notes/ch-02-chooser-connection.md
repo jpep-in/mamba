@@ -41,7 +41,7 @@ Le banc réseau installe l'entrée et l'extension sans MambaTest (`MAMBA_CHOOSER
 MAMBA_CHOOSER=1 MAMBA_SECONDS=130 scripts/network-bench.sh --drag 20,9,40,123,26000 --click 98,250,38000 --click 385,178,44000 --keys "48000,ADRESSE:1446{tab}temoin{tab}mamba{tab}MOT_DE_PASSE" --keys "58000,{return}" --screenshot-at 125000
 ```
 
-`ADRESSE` est l'adresse de l'hôte vue par Snow, `MOT_DE_PASSE` celui de `build/libsmb2/samba/test.env`, lu par le shell sans être affiché. Pour la SE/30, `MAMBA_MACHINE=SE30` ; pour le partage de macOS, `MAMBA_NO_SAMBA=1`, l'adresse sans port, le partage `Mac Classic` et le compte de `build/macos-share/test.env`.
+`ADRESSE` est l'adresse de l'hôte vue par Snow, `MOT_DE_PASSE` celui de `build/samba/test.env`, lu par le shell sans être affiché. Pour la SE/30, `MAMBA_MACHINE=SE30` ; pour le partage de macOS, `MAMBA_NO_SAMBA=1`, l'adresse sans port, le partage `Mac Classic` et le compte de `build/macos-share/test.env`.
 
 ## Résultats
 
@@ -92,3 +92,4 @@ Rapportés à la machine sans Mamba (3 477 506 octets libres, [MM-02](mm-02-memo
 | --- | --- |
 | 19 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

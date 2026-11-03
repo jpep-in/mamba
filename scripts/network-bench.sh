@@ -45,7 +45,7 @@ smb=""
 if [ "${MAMBA_NO_SAMBA:-0}" != 1 ]; then
     podman info >/dev/null 2>&1 || podman machine start >/dev/null
     podman ps --format '{{.Names}}' | grep -qx mamba-samba-temoin ||
-        "${REPO_ROOT}/experiments/libsmb2/run.sh" samba-start >/dev/null
+        "${REPO_ROOT}/scripts/samba.sh" start >/dev/null
     # Relay limited to the test run: it makes Samba reachable from the local network.
     python3 -I "${REPO_ROOT}/scripts/tcp-relay.py" "$HOST" "$RELAY" 127.0.0.1 1445 > "$RUN/relay.log" 2>&1 &
     pids+=($!)
@@ -65,10 +65,10 @@ if [ "${MAMBA_MACHINE:-Plus}" = SE30 ]; then
     opts+=(--model SE30 --video-rom "${REPO_ROOT}/build/snow/systemes/se30-video.rom")
 fi
 status=0
-# Samba test account (build/libsmb2/samba/test.env, never committed): user,
+# Samba test account (build/samba/test.env, never committed): user,
 # then password, on the throwaway disk copy.
 if [ -n "$smb" ]; then
-    . "${MAMBA_SMB_ACCOUNT:-${REPO_ROOT}/build/libsmb2/samba/test.env}"
+    . "${MAMBA_SMB_ACCOUNT:-${REPO_ROOT}/build/samba/test.env}"
     printf '%s\n%s\n' "$MAMBA_SMB_USER" "$MAMBA_SMB_PASSWORD" > "$RUN/account.txt"
     chmod 600 "$RUN/account.txt"
     export MAMBA_ACCOUNT="$RUN/account.txt"

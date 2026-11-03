@@ -58,8 +58,8 @@ int main(void)
 {
     long loops;
 
-    /* 48 KB stack: libsmb2 has frames above 2 KB (experiments/libsmb2
-     * probe), an application has 8 KB by default. */
+    /* 48 KB stack: libsmb2 has frames above 2 KB (probe of
+     * note ST-02), an application has 8 KB by default. */
     SetApplLimit(*(Ptr *)kApplLimit - kExtraStack);
     MaxApplZone();
     /* The Toolbox, for GetNextEvent: under System 7 the driver's accRun

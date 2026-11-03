@@ -78,10 +78,10 @@ The bench's Mac, for its part, answers no NBNS question.
 
 Bonjour search on the host: `dns-sd -B _smb._tcp local.` and `dns-sd -G v4 john-mbpro.local`. Unicast questions written for this bench in Python (outside the repository): PTR `_smb._tcp.local` then SRV to port 5353 of an address; NBNS *node status* and name question to port 137.
 
-The witness Samba now starts `nmbd` (name `TEMOIN`) and Avahi, which announces `_smb._tcp` through a service file ([smb.service](../../../experiments/libsmb2/samba/smb.service)). `run.sh samba-start` publishes their UDP ports on the host:
+The witness Samba now starts `nmbd` (name `TEMOIN`) and Avahi, which announces `_smb._tcp` through a service file ([smb.service](../../../scripts/samba/smb.service)). `run.sh samba-start` publishes their UDP ports on the host:
 
 ```bash
-experiments/libsmb2/run.sh samba-start
+scripts/samba.sh start
 ```
 
 The container's port 137 on `127.0.0.1:1137`, port 5353 on `127.0.0.1:15353`.
@@ -101,3 +101,4 @@ The container's port 137 on `127.0.0.1:1137`, port 5353 on `127.0.0.1:15353`.
 | 19 October 2026 | Rewritten around the three needs; discovery bench: unicast mDNS on the Mac and Avahi, NBNS with `nmbd`, review of the mdns library. |
 | 19 October 2026 | Discovery and `.local` names are implemented: see [CH-04](ch-04-server-discovery.md). |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
+| 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |

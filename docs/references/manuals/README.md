@@ -1,10 +1,6 @@
 # Manuels de référence pour Mamba
 
-Sélection du **16 octobre 2026**, parmi les 15 PDF du dossier source :
-
-```text
-/Users/john/Documents/Mac 68K/programming books
-```
+Sélection du **16 octobre 2026**, parmi les 15 PDF d'un dossier local de manuels de programmation du Macintosh 68K.
 
 **5 PDF copiés, 267,4 Mio au total.** Les fichiers gardent leurs noms d'origine et sont identiques aux sources, vérification SHA-256 effectuée après copie. Les empreintes sont conservées dans [SHA256SUMS](SHA256SUMS). Les PDF sont exclus du suivi Git par le `.gitignore` de ce dossier ; cet index et les empreintes peuvent être versionnés.
 

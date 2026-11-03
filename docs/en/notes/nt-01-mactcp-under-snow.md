@@ -40,7 +40,7 @@ The toolchain does not provide `MacTCP.h`. [src/net/mactcp_defs.h](../../../src/
 [MambaTest](../../../src/test_app) reads `"address echo_port [smb_port]"` from the "Mamba Host" file in the System Folder, placed there by `MAMBA_HOST` in [scripts/snow-bench.sh](../../../scripts/snow-bench.sh). MacTCP treats `127.0.0.1` as its own loopback: the emulated Mac therefore targets the host's real address, which Snow's NAT opens on the host side.
 
 - **TCP echo** ([scripts/tcp-echo.py](../../../scripts/tcp-echo.py)): connection to `192.168.1.175:7777`, 23 bytes sent and returned identical, close and release without error.
-- **SMB2 NEGOTIATE** to the witness Samba (`experiments/libsmb2/run.sh samba-start`, published on `127.0.0.1:1445`).
+- **SMB2 NEGOTIATE** to the witness Samba (`scripts/samba.sh start`, published on `127.0.0.1:1445`).
   - Samba is reached through [scripts/tcp-relay.py](../../../scripts/tcp-relay.py), which listens on the host's address and is active only for the duration of the test.
   - Request written by hand (MS-SMB2 2.2.3), dialects 2.0.2 and 2.1: 108 bytes sent.
   - 206-byte reply: `FE 'SMB'`, status 0, **dialect 2.1**, signing possible but not required.
@@ -94,3 +94,4 @@ Image `system608-reseau.hda`: the installed image (`etape2.hda`, original System
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as NT-01; links and file names updated. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
+| 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |

@@ -66,8 +66,27 @@ The distribution floppy is produced by [make-disk.py](../../../scripts/make-disk
 The full installer is not a CMake target: it depends on tools and files that are not in the repository.
 
 - **Tools.** InstallerScript and MakeInstaller, built in the build folder of [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller); the `MAKEINSTALLER_TOOLS` variable gives their location.
-- **Components.** The `installer-kit/` folder, ignored by Git, holds the Apple, Dayna and Wi-Fi DA files that the image ships: the US Installer 4.0.3, MacTCP, EtherTalk Phase 2, the Network Resources of NSI 1.4.5 and of Dayna, Wi-Fi DA and its license, the floppies of both Network Software Installers, and a partitioned image whose SCSI driver is reused. Its `README.txt` gives the origin and version of each file.
+- **Components.** The `installer-kit/` folder, ignored by Git, holds the Apple, Dayna and Wi-Fi DA files that the image ships: the US Installer 4.0.3, MacTCP, EtherTalk Phase 2, the Network Resources of NSI 1.4.5 and of Dayna, Wi-Fi DA and its license, the floppies of both Network Software Installers, and a partitioned image whose SCSI driver is reused. The table below lists them.
 - **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) describes the packages, the bundles and the splash screen. [make-splash.sh](../../../installer/make-splash.sh) redraws, with ImageMagick, both splash screens from the icon in `assets/icon`: `Splash.pict` in black and white, and `Splash-colour.pict` in the colours of the system palette, which the Installer shows instead on a screen of 16 colours or more.
+
+The following table gives the expected content of `installer-kit/`. The files are MacBinary unless noted, all in their English version (US or international).
+
+| File | Content | Version | Origin |
+| --- | --- | --- | --- |
+| `Installer 4.0.3.bin` | Apple's Installer, US English | 4.0.3 | Installer 4.0.3 SDK |
+| `AppleTalk.bin` | AppleTalk | 58.1.4 | Network Software Installer 1.4.5 floppy |
+| `Network Resources NSI.bin` | AppleTalk's System resources (`INIT` 18, `atlk`, `ltlk`, `iopc`…) | 1.4.5 | same floppy |
+| `EtherTalk Phase 2.bin` | EtherTalk Phase 2 (`adev`) | 2.5.6 | same floppy |
+| `Network.bin` | Network control panel | 3.0.2 | same floppy |
+| `Network Resources SCSI-Link.bin` | DaynaPORT driver, `DRVR` 62 `.ENET0` | 1.2.2 | DaynaPORT Installer 7.5.3 |
+| `MacTCP.bin` | MacTCP control panel | 2.0.6 | MacTCP 2.0.6 floppy |
+| `driver-template.hda` | partitioned System 6.0.8 image, of which only the SCSI driver is used (`--driver-from`) | 6.0.8 | the user's startup image |
+| `Wi-Fi DA.bin` | BlueSCSI Wi-Fi desk accessory: the "Wi-Fi" suitcase, `DRVR` 12 and its owned resources -16000 to -15996 | 1.4 | `wifi_da-1.4.sit`, [amendhub.com/jcs/wifi_da](https://amendhub.com/jcs/wifi_da) |
+| `Wi-Fi DA LICENSE.txt` | Wi-Fi DA's ISC license, shipped with it | 1.4 | same archive |
+| `Network Software Installer 1.4.5.img` | Apple's NSI floppy, raw 1.4 MB HFS (AppleTalk 58.1.4, System 6 and 7) | ZM-1.4.5 | [NSI_ZM-1.4.5.sea.bin](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Network_Software_Installer/NSI_ZM-1.4.5.sea.bin), Disk Copy 4.2 image less its 84-byte header |
+| `Network Software Installer 1.5.1.img` | Apple's NSI floppy, raw 1.4 MB HFS (AppleTalk 58.1.5, System 7 only) | ZM-1.5.1 | [ZM-NSI_1.5.1.sea.bin](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Network_Software_Installer/ZM-NSI_1.5.1.sea.bin), same treatment |
+
+Apple's site also offers [MacTCP_2.0.6_Update.sea.bin](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Other_N-C/MacTCP_2.0.6_Update.sea.bin), which updates MacTCP 2.0.4 to 2.0.6 but does not contain MacTCP itself.
 
 ```bash
 cmake --build build/retro68

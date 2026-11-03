@@ -39,7 +39,7 @@ MambaTest gagne un mode de boucle : si le fichier « Mamba Loop » du System Fol
 
 ```bash
 MAMBA_LOOP=30 MAMBA_SECONDS=1500 scripts/network-bench.sh --pcap build/snow/loop.pcap
-python3 -I scripts/pcap-smb-check.py build/snow/loop.pcap build/libsmb2/samba/test.env
+python3 -I scripts/pcap-smb-check.py build/snow/loop.pcap build/samba/test.env
 ```
 
 [pcap-smb-check.py](../../../scripts/pcap-smb-check.py) liste les ouvertures TCP du Macintosh et signale un port local repris après la fermeture de sa connexion précédente. Pour chaque message NTLMSSP AUTHENTICATE, il recalcule sur l'hôte la réponse NTLMv2 (MS-NLMP 3.3.2) à partir du challenge du serveur, du blob envoyé et du mot de passe du fichier de compte, et la compare à celle du Macintosh. Le mot de passe et les hachages ne sont pas affichés.
@@ -82,3 +82,4 @@ La matrice des systèmes (volume en mémoire) n'a pas été relancée : le chang
 | 19 octobre 2026 | Refus d'authentification rendu en `afpUserNotAuth`, distinct d'une ouverture TCP refusée. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
 | 20 octobre 2026 | Port local choisi aussi pour les connexions directes de MambaTest (`tcp_connect`). |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

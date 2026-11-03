@@ -4,7 +4,7 @@
  *
  * Bench mode ("Mamba Bench" in the System Folder): mounts the SMB share of
  * "Mamba Host", then times the same File Manager calls on every mounted
- * volume holding the comparison files of experiments/netatalk (the SMB
+ * volume holding the comparison files of scripts/netatalk (the SMB
  * volume and an AppleShare volume mounted beforehand from the Chooser):
  * the listing of Dossier-200 and full reads of Banc-1Mo and Banc-8Mo. A
  * last read of Banc-1Mo by asynchronous PBRead counts the turns of a busy
@@ -33,7 +33,7 @@ enum { kLargeRead = 65536L, kSmallRead = 4096L, kMaxVolumes = 32, kCalibrationTi
 #define kSmallFile "Banc-1Mo"
 #define kLargeFile "Banc-8Mo"
 #define kFolder "Dossier-200"
-/* cksum of the files written by experiments/netatalk/entrypoint.sh. */
+/* cksum of the files written by scripts/netatalk/entrypoint.sh. */
 #define kSmallCksum 2100622641UL
 #define kLargeCksum 1130008226UL
 

@@ -70,5 +70,5 @@ Le degré de certitude d'un résultat est toujours précisé par l'un des termes
 | --- | --- |
 | [Manuels de référence](../references/manuals/README.md) | Index des manuels Apple employés, pages utiles et limites de version |
 | [snow-runner](../../tools/snow-runner/README.md) | Options de l'exécutant sans fenêtre de Snow |
-| [Mesures de libsmb2](../../experiments/libsmb2/README.md) | Sonde de compilation et sessions sur l'hôte |
-| [Brief initial](../../Mamba_Codex_Brief.md) | Demande d'origine, conservée telle quelle |
+| [Mesures de libsmb2](https://github.com/jpep-in/mamba/blob/4673f40/experiments/libsmb2/README.md) | Sonde de compilation et sessions sur l'hôte, retirée du dépôt (révision `4673f40`) |
+| [Brief initial](https://github.com/jpep-in/mamba/blob/4673f40/Mamba_Codex_Brief.md) | Demande d'origine, retirée du dépôt (révision `4673f40`) |

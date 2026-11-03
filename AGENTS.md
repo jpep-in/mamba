@@ -1,6 +1,6 @@
 # Mamba — consignes pour les agents
 
-@/Users/john/.codex/RTK.md
+@~/.codex/RTK.md
 
 Mamba est un client SMB2/3 natif pour le Macintosh classique : une extension System 6, en C avec Retro68 et CMake, qui monte un partage comme un véritable volume du Finder. Cibles : Macintosh Plus (68000, 8 MHz) et SE/30 sous System 6.0.8 ; 6.0.7 et 7.0.1 servent de contrôle.
 
@@ -21,7 +21,7 @@ Intégrité des données et du système, puis compatibilité System 6, puis réa
 - Ne jamais modifier une image disque ouverte par un émulateur. ROM et images système restent hors Git.
 - Aucun mot de passe, secret de session ou hachage d'authentification dans le dépôt ou un journal.
 - Aucune ligne reprise des sources ROM ou des en-têtes d'Apple. Demander avant de cloner une source d'étude dans `reference/`.
-- Préserver les changements de l'utilisateur, le brief et la licence ; inspecter l'état Git avant de modifier.
+- Préserver les changements de l'utilisateur et la licence ; inspecter l'état Git avant de modifier.
 
 ## Langues
 

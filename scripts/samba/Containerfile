@@ -1,7 +1,7 @@
 # Copyright (C) 2026  Jonathan Pepin
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Serveur Samba témoin pour la mesure hôte de libsmb2. Écoute sur le port 445
-# du conteneur ; run.sh le publie sur 127.0.0.1 seulement.
+# Witness Samba server of the test bench. It listens on port 445 of the
+# container; scripts/samba.sh publishes it on 127.0.0.1 only.
 FROM docker.io/library/alpine:3.20
 
 RUN apk add --no-cache samba attr avahi
@@ -11,8 +11,8 @@ COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY avahi-daemon.conf /etc/avahi/avahi-daemon.conf
 COPY smb.service /etc/avahi/services/smb.service
 
-# Fichiers témoins déterministes : le cksum attendu se recalcule sur l'hôte avec
-# la même commande (voir README.md).
+# Deterministic witness files: the expected cksum is computed again on the
+# host with the same command.
 RUN mkdir -p /srv/temoin/Dossier-200 /srv/temoin/Dossier-400 \
  && yes "Mamba temoin 0123456789abcdef" | head -c 65536 > /srv/temoin/temoin-64k.txt \
  && printf 'Fichier temoin Mamba.\r' > /srv/temoin/Lisez-moi.txt \
@@ -37,5 +37,5 @@ RUN mkdir -p /srv/temoin/Dossier-200 /srv/temoin/Dossier-400 \
 
 EXPOSE 445
 
-# Le mot de passe de test vient de l'environnement fourni par run.sh.
+# The test password comes from the environment that scripts/samba.sh passes.
 CMD ["/bin/sh", "/usr/local/bin/entrypoint.sh"]

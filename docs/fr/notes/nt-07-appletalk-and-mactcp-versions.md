@@ -20,7 +20,7 @@ Une recherche documentaire de l'utilisateur a servi de point de départ. Chaque 
 | NSI 1.5.1 | Read Me de Network Software Installer 1.5.1 | — |
 | MacTCP 1988 | Fiche produit *MacTCP* d'Apple, M6045 ([copie](https://retro.kab00m.ru/Abandonware%20Archives/fsck.technology/documentation/Apple/Product%20Data%20%28Information%20Exchange%29%20-%201990/connectivity/mactcp-8808.pdf)) | août 1988 |
 | mactcp.net | Page des correctifs de Glenn Anderson ([mactcp.net](https://www.mactcp.net/mactcp.html)) | révisée en 2023 |
-| Apple, téléchargements | Dossier [Network_Software_Installer](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Network_Software_Installer/) du site de téléchargement d'Apple, toujours en ligne : fiches texte de NSI 1.4.4, ZM-1.4.5, ZM-1.5 et ZM-1.5.1 | fichiers du 22 février 2002 |
+| Apple, téléchargements | Dossier Network_Software_Installer du site de téléchargement d'Apple, toujours en ligne mais sans liste : fiches texte de [NSI 1.4.4](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Network_Software_Installer/NSI_1.4.4.txt), [ZM-1.4.5](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Network_Software_Installer/NSI_ZM-1.4.5.txt), [ZM-1.5](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Network_Software_Installer/NSI_ZM-1.5.txt) et [ZM-1.5.1](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Network_Software_Installer/ZM-NSI_1.5.1.txt) | fichiers du 22 février 2002 |
 | 68kMLA | Fil [Looking for Apple Network Software Installers prior to 1.4.4](https://68kmla.org/bb/threads/looking-for-apple-network-software-installers-prior-to-1-4-4.24250/) du forum 68k Macintosh Liberation Army | novembre et décembre 2011 |
 
 ## AppleTalk : phase 1 et phase 2
@@ -167,3 +167,4 @@ KB 10151 attribue AppleTalk 58.1.1 à System 7 Pro et à System 7.1.2. [NT-05](n
 | 2 novembre 2026 | Versions de Network Software Installer, d'après le forum 68kMLA. |
 | 2 novembre 2026 | Fiches d'Apple de NSI 1.4.4 à ZM-1.5.1 ; copies disponibles. |
 | 2 novembre 2026 | Images 1.4.5 et 1.5.1 employées par Mamba comparées aux archives d'Apple. |
+| 3 novembre 2026 | Liens directs vers les fiches texte d'Apple : le dossier ne se liste pas. |

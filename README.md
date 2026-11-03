@@ -23,7 +23,7 @@ The volume is read-only for now; on a real Plus, MacTCP still lacks room at its 
 
 ## User guide
 
-Mamba comes on a floppy disk, `Mamba.dsk`, holding the "Mamba" file: the extension and its Chooser entry. It needs MacTCP, or Open Transport under System 7.5, already working with an Ethernet card. For a BlueSCSI over Wi-Fi, a full installer also installs MacTCP, EtherTalk, the DaynaPORT driver and the Wi-Fi desk accessory, with Apple's Network Software Installers on the same disk ([guide](docs/en/user-guide.md#with-the-full-installer)). Once installed, connecting happens in the Chooser: choose "Mamba", a server, then a share, which appears on the desktop like a disk.
+Mamba comes on a floppy disk, `Mamba.dsk` holding the "Mamba" file: the extension and its Chooser entry. It needs MacTCP, or Open Transport under System 7.5, already working with an Ethernet card. For a BlueSCSI over Wi-Fi, a full installer also installs MacTCP, EtherTalk, the DaynaPORT driver and the Wi-Fi desk accessory, with Apple's Network Software Installers on the same disk ([guide](docs/en/user-guide.md#with-the-full-installer)). Once installed, connecting happens in the Chooser: choose "Mamba", a server, then a share, which appears on the desktop like a disk. The floppy and the full installer are published on the [Releases](https://github.com/jpep-in/mamba/releases) page.
 
 ![The System 6 Chooser with the Mamba entry and a saved server; the "temoin" share is mounted on the desktop](docs/images/chooser-servers.png)
 
@@ -54,7 +54,8 @@ The "Mamba" file is an `RDEV` file: it carries the INIT, loaded at startup, and 
 | `src/net/`, `src/memory/` | MacTCP transport and sockets for libsmb2; the libsmb2 block |
 | `src/test_app/` | MambaTest, the diagnostic application of the test bench |
 | `external/libsmb2`, `patches/` | libsmb2 as a pinned submodule, and its patches |
-| `scripts/`, `tools/snow-runner/` | Test bench under the Snow emulator |
+| `scripts/`, `tools/snow-runner/` | Test bench under the Snow emulator; witness Samba (`scripts/samba/`) and AppleShare comparison server (`scripts/netatalk/`) |
+| `installer/` | Description of the full installer, its splash screens, Read Me and build scripts |
 | `tests/host/` | Pure tests on the host |
 | [assets/](assets/README.md) | Adopted volume and extension icons, pixel sources, builder and exports |
 | `docs/` | Documentation, [English](docs/en/README.md) and [French](docs/fr/README.md) |

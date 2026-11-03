@@ -40,7 +40,7 @@ La toolchain ne fournit pas `MacTCP.h`. [src/net/mactcp_defs.h](../../../src/net
 [MambaTest](../../../src/test_app) lit `« adresse port_écho [port_smb] »` dans le fichier « Mamba Host » du System Folder, déposé par `MAMBA_HOST` dans [scripts/snow-bench.sh](../../../scripts/snow-bench.sh). MacTCP traite `127.0.0.1` comme son propre bouclage : le Mac émulé vise donc l'adresse réelle de l'hôte, que le NAT de Snow ouvre côté hôte.
 
 - **Écho TCP** ([scripts/tcp-echo.py](../../../scripts/tcp-echo.py)) : connexion à `192.168.1.175:7777`, 23 octets envoyés et rendus à l'identique, fermeture et libération sans erreur.
-- **SMB2 NEGOTIATE** vers le Samba témoin (`experiments/libsmb2/run.sh samba-start`, publié sur `127.0.0.1:1445`).
+- **SMB2 NEGOTIATE** vers le Samba témoin (`scripts/samba.sh start`, publié sur `127.0.0.1:1445`).
   - Le Samba est joint à travers [scripts/tcp-relay.py](../../../scripts/tcp-relay.py), qui écoute sur l'adresse de l'hôte et n'est actif que le temps de l'essai.
   - Requête écrite à la main (MS-SMB2 2.2.3), dialectes 2.0.2 et 2.1 : 108 octets envoyés.
   - Réponse de 206 octets : `FE 'SMB'`, statut 0, **dialecte 2.1**, signature possible mais non exigée.
@@ -94,3 +94,4 @@ Image `system608-reseau.hda` : l'image installée (`etape2.hda`, fichier System 
 | 17 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code NT-01 ; liens et noms de fichiers mis à jour. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

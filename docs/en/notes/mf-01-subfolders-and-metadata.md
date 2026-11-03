@@ -19,7 +19,7 @@ Same day, same bench; 80 checks out of 80, on the Plus and on the SE/30.
   - Of the `fdFlags`, only invisible, bundle and name locked are kept: `fInited` and the position come from another Finder.
   - The witness `Avec-ressources`, without an extension, comes out as `TEXT`/`ttxt`. Its 333-byte resource fork is read by `OpenRF`, and **the `'STR '` 128 resource is read by the Resource Manager** (`OpenRFPerm`, `Get1Resource`).
   - In the real Finder, it has TeachText's document icon.
-  - The witness Samba receives `fruit:resource = stream` and this file ([entrypoint.sh](../../../experiments/libsmb2/samba/entrypoint.sh)).
+  - The witness Samba receives `fruit:resource = stream` and this file ([entrypoint.sh](../../../scripts/samba/entrypoint.sh)).
 - **Pitfall observed**: in a compound request, libsmb2 does not necessarily read a READ's data into the buffer provided; `rep->data` always designates it.
 - **Batches**:
   - the Finder opening a folder queries every file;
@@ -44,3 +44,4 @@ Same day, same bench; 80 checks out of 80, on the Plus and on the SE/30.
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as MF-01; links and file names updated. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
+| 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |

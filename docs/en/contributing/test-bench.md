@@ -89,7 +89,7 @@ scripts/network-bench.sh
 [network-bench.sh](../../../scripts/network-bench.sh) prepares the network environment, runs MambaTest on the network image, then stops everything it started:
 
 - the test servers of [test-servers.py](../../../scripts/test-servers.py), one behaviour per port: echo, fragmented echo, silent server, closing, refusal, bulk sending;
-- the witness Samba, in a Podman container (`experiments/libsmb2/run.sh samba-start`), published on `127.0.0.1:1445`, with a test account created in `build/libsmb2/samba/test.env`, never committed. It carries three shares: `temoin` (`vfs_fruit` and AAPL), `temoin-flux` (named streams without AAPL) and `temoin-ad` (without named streams, AppleDouble files). For the discovery bench, it also runs `nmbd` (NBNS, UDP port 137 published on `127.0.0.1:1137`) and Avahi (mDNS, port 5353 published on `127.0.0.1:15353`) ([CH-03](../notes/ch-03-shares-and-discovery.md));
+- the witness Samba, in a Podman container (`scripts/samba.sh start`), published on `127.0.0.1:1445`, with a test account created in `build/samba/test.env`, never committed. It carries three shares: `temoin` (`vfs_fruit` and AAPL), `temoin-flux` (named streams without AAPL) and `temoin-ad` (without named streams, AppleDouble files). For the discovery bench, it also runs `nmbd` (NBNS, UDP port 137 published on `127.0.0.1:1137`) and Avahi (mDNS, port 5353 published on `127.0.0.1:15353`) ([CH-03](../notes/ch-03-shares-and-discovery.md));
 - the relay [tcp-relay.py](../../../scripts/tcp-relay.py), which makes this Samba reachable from the emulated Macintosh. Its control port simulates a network loss: "c" cuts the connections, "m" mutes them.
 
 | Variable | Effect |
@@ -100,7 +100,7 @@ scripts/network-bench.sh
 | `MAMBA_HOST_IP` | Host address as seen by Snow's NAT, if automatic detection fails |
 | `MAMBA_NO_SAMBA` | `1`: without Samba |
 | `MAMBA_SMB_PORT` | With `MAMBA_NO_SAMBA=1`: port of another SMB server of the host, `445` for macOS file sharing |
-| `MAMBA_SMB_ACCOUNT` | File defining `MAMBA_SMB_USER` and `MAMBA_SMB_PASSWORD`, never committed; `build/libsmb2/samba/test.env` by default |
+| `MAMBA_SMB_ACCOUNT` | File defining `MAMBA_SMB_USER` and `MAMBA_SMB_PASSWORD`, never committed; `build/samba/test.env` by default |
 | `MAMBA_SHARE` | Share mounted in connect mode, left in the "Mamba Share" file of the System Folder; `temoin` by default |
 | `MAMBA_DATETIME` | Clock of the emulated Macintosh, fixed by default |
 | `MAMBA_CHOOSER` | `1`: real Finder, extension and Chooser entry, without MambaTest; the connection is typed in the Chooser by the bench's clicks and keys ([CH-02](../notes/ch-02-chooser-connection.md)) |
@@ -110,9 +110,9 @@ scripts/network-bench.sh
 
 ## Comparison with AppleShare
 
-[experiments/netatalk/run.sh](../../../experiments/netatalk/run.sh) serves the same files over AFP on AppleTalk (Netatalk) and over SMB2 (Samba), from the Podman machine. AppleShare only speaks AppleTalk under System 6, so the bench joins the DaynaPORT card to the server through a tap interface:
+[scripts/netatalk/run.sh](../../../scripts/netatalk/run.sh) serves the same files over AFP on AppleTalk (Netatalk) and over SMB2 (Samba), from the Podman machine. AppleShare only speaks AppleTalk under System 6, so the bench joins the DaynaPORT card to the server through a tap interface:
 
-- **in emulation**, `run.sh start-emulated` then [snow-bench.sh](../../../experiments/netatalk/snow-bench.sh): Snow runs in the Podman machine, built with `--features tap`, and its card reaches Netatalk and Samba on the `snow0` interface; MambaTest, in bench mode, times the same reads on both volumes;
+- **in emulation**, `run.sh start-emulated` then [snow-bench.sh](../../../scripts/netatalk/snow-bench.sh): Snow runs in the Podman machine, built with `--features tap`, and its card reaches Netatalk and Samba on the `snow0` interface; MambaTest, in bench mode, times the same reads on both volumes;
 - **on hardware**, `run.sh start`, `bridge` and `relay`: a bridge, [ethertalk-bridge.py](../../../scripts/ethertalk-bridge.py), joins the Wi-Fi of the host to a tap interface of the machine; it asks for the administrator password (BPF). This attempt is interrupted, the Freebox not carrying AppleTalk.
 
 Setup, commands, results and limits: [BN-04](../notes/bn-04-appleshare-comparison.md).
@@ -121,7 +121,7 @@ Setup, commands, results and limits: [BN-04](../notes/bn-04-appleshare-compariso
 
 ## Tests in the real Finder
 
-With `--finder` or `MAMBA_FINDER=1`, snow-runner drives the interface at instants of emulated time: `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SEQUENCE`, and takes screenshots with `--screenshot-at MS`. TeachText 1.2 and MacPaint 1.5 serve as third-party applications; they are extracted into `build/snow/applications/` from the user's MacPack image and installed at the root of the startup disk by `MAMBA_APPLICATIONS`. When `build/snow/applications/TeachText-1.2.bin` exists, `samba-start` also copies TeachText onto the `temoin` share ([share-application.py](../../../experiments/libsmb2/samba/share-application.py)). The commands of the Finder tests and the icon coordinates are in the note [FN-04](../notes/fn-04-document-types-and-applications.md); they depend on the contents of the startup disk and of the share root. The tests on macOS file sharing and their test account are described in the note [SM-09](../notes/sm-09-macos-file-sharing.md).
+With `--finder` or `MAMBA_FINDER=1`, snow-runner drives the interface at instants of emulated time: `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SEQUENCE`, and takes screenshots with `--screenshot-at MS`. TeachText 1.2 and MacPaint 1.5 serve as third-party applications; they are extracted into `build/snow/applications/` from the user's MacPack image and installed at the root of the startup disk by `MAMBA_APPLICATIONS`. When `build/snow/applications/TeachText-1.2.bin` exists, `samba-start` also copies TeachText onto the `temoin` share ([share-application.py](../../../scripts/samba/share-application.py)). The commands of the Finder tests and the icon coordinates are in the note [FN-04](../notes/fn-04-document-types-and-applications.md); they depend on the contents of the startup disk and of the share root. The tests on macOS file sharing and their test account are described in the note [SM-09](../notes/sm-09-macos-file-sharing.md).
 
 ## Reading the trace log and memory
 

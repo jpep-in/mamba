@@ -21,7 +21,7 @@ L'extension réserve au démarrage une part de la mémoire, prise sur celle des 
 
 ## Installation
 
-Mamba se distribue de deux façons, produites par la construction ([construction](contributing/build.md)) :
+Mamba se distribue de deux façons, produites par la construction ([construction](contributing/build.md)) et publiées sur la page [Releases](https://github.com/jpep-in/mamba/releases) du dépôt :
 
 - **l'installeur complet**, le disque « Mamba Installer » pour un BlueSCSI : la façon la plus simple, qui pose aussi ce qu'il faut au réseau. Il contient les deux Network Software Installer d'Apple, tels quels, chacun dans son dossier : « NSI 1.4.5 for System 6 » et « NSI 1.5.1 for System 7 » ;
 - **la disquette de 800 Ko `Mamba.dsk`**, qui contient le seul fichier « Mamba », réunissant l'extension et son entrée dans le Chooser ([CH-06](notes/ch-06-single-file.md)), et un document « Lisez-moi » qui reprend cette installation. Elle convient à un Macintosh dont le réseau fonctionne déjà.

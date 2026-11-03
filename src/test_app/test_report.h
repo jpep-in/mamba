@@ -25,7 +25,7 @@ void c2p(unsigned char *dst, const char *src);
  * driver needs its nonrelocatable blocks in one piece). */
 void report_system_heap(const char *when);
 
-/* POSIX cksum(1) CRC, as in experiments/libsmb2. */
+/* POSIX cksum(1) CRC. */
 unsigned long cksum_update(unsigned long crc, const unsigned char *p, long n);
 unsigned long cksum_final(unsigned long crc, unsigned long length);
 

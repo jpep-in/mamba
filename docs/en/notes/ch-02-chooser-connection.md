@@ -41,7 +41,7 @@ The network bench installs the entry and the extension without MambaTest (`MAMBA
 MAMBA_CHOOSER=1 MAMBA_SECONDS=130 scripts/network-bench.sh --drag 20,9,40,123,26000 --click 98,250,38000 --click 385,178,44000 --keys "48000,ADDRESS:1446{tab}temoin{tab}mamba{tab}PASSWORD" --keys "58000,{return}" --screenshot-at 125000
 ```
 
-`ADDRESS` is the host address as seen by Snow, `PASSWORD` the one in `build/libsmb2/samba/test.env`, read by the shell without being shown. For the SE/30, `MAMBA_MACHINE=SE30`; for the macOS share, `MAMBA_NO_SAMBA=1`, the address without a port, the `Mac Classic` share and the account in `build/macos-share/test.env`.
+`ADDRESS` is the host address as seen by Snow, `PASSWORD` the one in `build/samba/test.env`, read by the shell without being shown. For the SE/30, `MAMBA_MACHINE=SE30`; for the macOS share, `MAMBA_NO_SAMBA=1`, the address without a port, the `Mac Classic` share and the account in `build/macos-share/test.env`.
 
 ## Results
 
@@ -92,3 +92,4 @@ Compared with the machine without Mamba (3,477,506 bytes free, [MM-02](mm-02-mem
 | --- | --- |
 | 19 October 2026 | Written. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
+| 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |

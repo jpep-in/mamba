@@ -10,7 +10,7 @@
 # volumes, then shuts the Macintosh down.
 # docs/en/notes/bn-04-appleshare-comparison.md.
 #
-# Usage: experiments/netatalk/snow-bench.sh [snow-runner options...]
+# Usage: scripts/netatalk/snow-bench.sh [snow-runner options...]
 # Variables: MAMBA_MACHINE (SE30 by default, or Plus), MAMBA_SECONDS (600),
 # MAMBA_IMAGE (partitioned system image, the network image of NT-01 by
 # default), MAMBA_HOST_IP (server address for MacTCP, 10.0.0.1 by default).
@@ -26,7 +26,7 @@ NET="${REPO_ROOT}/build/snow/reseau"
 OUT="${REPO_ROOT}/build/netatalk/emulated"
 RUNNER="${REPO_ROOT}/build/snow-runner-linux/release/snow-runner"
 ROMS="$HOME/Documents/MacEmulator/ROMs/Old_World_Mac_Roms"
-ACCOUNT="${REPO_ROOT}/build/libsmb2/samba/test.env"
+ACCOUNT="${REPO_ROOT}/build/samba/test.env"
 
 [ -x "$RUNNER" ] || { echo "Linux snow-runner missing: see BN-04" >&2; exit 1; }
 podman ps --format '{{.Names}}' | grep -qx mamba-afp || { echo "Run run.sh start-emulated first." >&2; exit 1; }

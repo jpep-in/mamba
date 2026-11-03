@@ -5,7 +5,7 @@
 # Installer floppies go into folders of that disk, "NSI 1.4.5 for System 6"
 # and "NSI 1.5.1 for System 7", each Installer running from its folder.
 # Mamba.bin comes from the build (build/retro68), every other source from
-# installer-kit/, which Git ignores (installer-kit/README.txt).
+# installer-kit/, which Git ignores; docs/en/contributing/build.md lists its files.
 #
 # Usage: MAKEINSTALLER_TOOLS=<build folder of retro68_makeinstaller> installer/make-installer.sh
 # Variables: BUILD (build/retro68 by default), OUT (build/installer by default),

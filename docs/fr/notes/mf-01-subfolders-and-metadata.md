@@ -19,7 +19,7 @@ Même jour, même banc ; 80 contrôles sur 80, sur Plus et sur SE/30.
   - Des `fdFlags`, seuls l'invisibilité, le bundle et le nom verrouillé sont gardés : `fInited` et la position viennent d'un autre Finder.
   - Le témoin `Avec-ressources`, sans extension, ressort en `TEXT`/`ttxt`. Sa resource fork de 333 octets est lue par `OpenRF`, et **la ressource `'STR '` 128 est lue par le Resource Manager** (`OpenRFPerm`, `Get1Resource`).
   - Dans le vrai Finder, il a l'icône de document TeachText.
-  - Le Samba témoin reçoit `fruit:resource = stream` et ce fichier ([entrypoint.sh](../../../experiments/libsmb2/samba/entrypoint.sh)).
+  - Le Samba témoin reçoit `fruit:resource = stream` et ce fichier ([entrypoint.sh](../../../scripts/samba/entrypoint.sh)).
 - **Piège constaté** : dans une requête composée, libsmb2 ne lit pas forcément les données d'un READ dans le buffer fourni ; `rep->data` les désigne toujours.
 - **Lots** :
   - le Finder qui ouvre un dossier interroge chaque fichier ;
@@ -44,3 +44,4 @@ Même jour, même banc ; 80 contrôles sur 80, sur Plus et sur SE/30.
 | 17 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code MF-01 ; liens et noms de fichiers mis à jour. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

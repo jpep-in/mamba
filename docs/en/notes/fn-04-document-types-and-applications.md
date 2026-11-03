@@ -26,15 +26,15 @@ TeachText 1.2 does not declare the `PICT` type. A first attempt with a `PICT`/`t
 
 The `temoin` share receives two more files:
 
-- **`Dessin`**, a MacPaint document written by [entrypoint.sh](../../../experiments/libsmb2/samba/entrypoint.sh): a 512-byte header of zeros, then 720 rows of 72 bytes each compressed separately by PackBits, white except for a 64-point black rectangle on rows 100 to 199 (2,352 bytes). Its Finder Info `PNTG`/`MPNT` is in the `AFP_AfpInfo` stream.
-- **`TeachText 1.2`**, copied when the witness Samba starts by [share-application.py](../../../experiments/libsmb2/samba/share-application.py) when `build/snow/applications/TeachText-1.2.bin` exists: empty data fork, Finder Info `APPL`/`ttxt` in `AFP_AfpInfo` (`fInited` bit cleared), 19,052-byte resource fork in `AFP_Resource`. The application is part of neither the repository nor the container image.
+- **`Dessin`**, a MacPaint document written by [entrypoint.sh](../../../scripts/samba/entrypoint.sh): a 512-byte header of zeros, then 720 rows of 72 bytes each compressed separately by PackBits, white except for a 64-point black rectangle on rows 100 to 199 (2,352 bytes). Its Finder Info `PNTG`/`MPNT` is in the `AFP_AfpInfo` stream.
+- **`TeachText 1.2`**, copied when the witness Samba starts by [share-application.py](../../../scripts/samba/share-application.py) when `build/snow/applications/TeachText-1.2.bin` exists: empty data fork, Finder Info `APPL`/`ttxt` in `AFP_AfpInfo` (`fInited` bit cleared), 19,052-byte resource fork in `AFP_Resource`. The application is part of neither the repository nor the container image.
 
 The share root then holds ten visible items, in this listing order: `Archive.sit`, `Avec-ressources`, `Dossier-200`, `Dossier-400`, `Lisez-moi.txt`, `Noms`, `PHOTO.JPG`, `temoin-64k.txt`, `Dessin`, `TeachText 1.2`.
 
 ## Method
 
 ```bash
-experiments/libsmb2/run.sh samba-start
+scripts/samba.sh start
 ```
 
 **Run A**, TeachText and MacPaint on the startup disk. The Finder opens `Avec-ressources` (`TEXT`/`ttxt` from the server), then `Dessin`. After ⌘Q in TeachText, the volume window is reopened:
@@ -109,3 +109,4 @@ The connection refusal of the first pass on the Plus came from Snow's NAT, which
 | 19 October 2026 | Origin of the connection refusal on the Plus, from SM-10. |
 | 19 October 2026 | `HSetVol` served: pointer to FS-08, which repeats run B. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
+| 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |

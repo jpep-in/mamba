@@ -11,5 +11,9 @@ __pycache__/
 # supplied by the user and never kept in Git
 /installer-kit/
 
-# Workstation-specific paths
+# Local trials, never published
+/experiments/
+
+# Workstation-specific paths and editors
 CMakeUserPresets.json
+.idea/

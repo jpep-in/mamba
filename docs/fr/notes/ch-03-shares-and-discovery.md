@@ -78,10 +78,10 @@ Le Mac du banc, lui, ne répond à aucune question NBNS.
 
 Recherche Bonjour sur l'hôte : `dns-sd -B _smb._tcp local.` et `dns-sd -G v4 john-mbpro.local`. Questions unicast écrites pour ce banc en Python (hors dépôt) : PTR `_smb._tcp.local` puis SRV vers le port 5353 d'une adresse ; *node status* et question de nom NBNS vers le port 137.
 
-Le Samba témoin lance désormais `nmbd` (nom `TEMOIN`) et Avahi, qui annonce `_smb._tcp` par un fichier de service ([smb.service](../../../experiments/libsmb2/samba/smb.service)). `run.sh samba-start` publie leurs ports UDP sur l'hôte :
+Le Samba témoin lance désormais `nmbd` (nom `TEMOIN`) et Avahi, qui annonce `_smb._tcp` par un fichier de service ([smb.service](../../../scripts/samba/smb.service)). `run.sh samba-start` publie leurs ports UDP sur l'hôte :
 
 ```bash
-experiments/libsmb2/run.sh samba-start
+scripts/samba.sh start
 ```
 
 Port 137 du conteneur sur `127.0.0.1:1137`, port 5353 sur `127.0.0.1:15353`.
@@ -101,3 +101,4 @@ Port 137 du conteneur sur `127.0.0.1:1137`, port 5353 sur `127.0.0.1:15353`.
 | 19 octobre 2026 | Réécriture autour des trois besoins ; banc de découverte : mDNS unicast sur le Mac et Avahi, NBNS avec `nmbd`, examen de la bibliothèque mdns. |
 | 19 octobre 2026 | La découverte et les noms `.local` sont réalisés : voir [CH-04](ch-04-server-discovery.md). |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

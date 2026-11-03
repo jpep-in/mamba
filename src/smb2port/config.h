@@ -2,8 +2,8 @@
  * Copyright (C) 2026  Jonathan Pepin
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * libsmb2 config.h for Retro68 (newlib, 68000), taken from the probe in
- * experiments/libsmb2/m68k: only headers present in the SDK are declared.
+ * libsmb2 config.h for Retro68 (newlib, 68000), taken from the probe of
+ * note ST-02: only headers present in the SDK are declared.
  * Network types and functions: socket_shim.h, force-included.
  */
 #include <stdint.h> /* aes.h uses uint8_t without including <stdint.h> (revision 4cce769) */

@@ -66,8 +66,27 @@ La disquette de distribution est produite par [make-disk.py](../../../scripts/ma
 L'installeur complet n'est pas une cible CMake : il dépend d'outils et de fichiers qui ne sont pas dans le dépôt.
 
 - **Outils.** InstallerScript et MakeInstaller, construits dans le dossier de construction de [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller) ; leur emplacement se donne par la variable `MAKEINSTALLER_TOOLS`.
-- **Composants.** Le dossier `installer-kit/`, ignoré par Git, contient les fichiers d'Apple, de Dayna et de Wi-Fi DA que l'image livre : l'Installer 4.0.3 américain, MacTCP, EtherTalk Phase 2, les Network Resources de NSI 1.4.5 et de Dayna, Wi-Fi DA et sa licence, les disquettes des deux Network Software Installer, et une image partitionnée dont le driver SCSI est repris. Son `README.txt` donne l'origine et la version de chaque fichier.
+- **Composants.** Le dossier `installer-kit/`, ignoré par Git, contient les fichiers d'Apple, de Dayna et de Wi-Fi DA que l'image livre : l'Installer 4.0.3 américain, MacTCP, EtherTalk Phase 2, les Network Resources de NSI 1.4.5 et de Dayna, Wi-Fi DA et sa licence, les disquettes des deux Network Software Installer, et une image partitionnée dont le driver SCSI est repris. Le tableau ci-dessous en donne la liste.
 - **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) décrit les paquets, les ensembles et l'écran d'accueil. [make-splash.sh](../../../installer/make-splash.sh) redessine, avec ImageMagick, les deux écrans d'accueil à partir de l'icône de `assets/icon` : `Splash.pict` en noir et blanc, et `Splash-colour.pict` dans les couleurs de la palette système, que l'Installer montre à la place sur un écran de 16 couleurs ou plus.
+
+Le tableau suivant donne le contenu attendu de `installer-kit/`. Les fichiers sont en MacBinary sauf mention contraire, tous en version anglaise (États-Unis ou internationale).
+
+| Fichier | Contenu | Version | Provenance |
+| --- | --- | --- | --- |
+| `Installer 4.0.3.bin` | Installer d'Apple, anglais (États-Unis) | 4.0.3 | SDK Installer 4.0.3 |
+| `AppleTalk.bin` | AppleTalk | 58.1.4 | disquette Network Software Installer 1.4.5 |
+| `Network Resources NSI.bin` | ressources System d'AppleTalk (`INIT` 18, `atlk`, `ltlk`, `iopc`…) | 1.4.5 | même disquette |
+| `EtherTalk Phase 2.bin` | EtherTalk Phase 2 (`adev`) | 2.5.6 | même disquette |
+| `Network.bin` | tableau de bord Network | 3.0.2 | même disquette |
+| `Network Resources SCSI-Link.bin` | driver DaynaPORT, `DRVR` 62 `.ENET0` | 1.2.2 | DaynaPORT Installer 7.5.3 |
+| `MacTCP.bin` | tableau de bord MacTCP | 2.0.6 | disquette MacTCP 2.0.6 |
+| `driver-template.hda` | image System 6.0.8 partitionnée, dont seul le driver SCSI sert (`--driver-from`) | 6.0.8 | image de démarrage de l'utilisateur |
+| `Wi-Fi DA.bin` | desk accessory Wi-Fi de BlueSCSI : valise « Wi-Fi », `DRVR` 12 et ses ressources possédées -16000 à -15996 | 1.4 | `wifi_da-1.4.sit`, [amendhub.com/jcs/wifi_da](https://amendhub.com/jcs/wifi_da) |
+| `Wi-Fi DA LICENSE.txt` | licence ISC de Wi-Fi DA, livrée avec lui | 1.4 | même archive |
+| `Network Software Installer 1.4.5.img` | disquette NSI d'Apple, HFS brut de 1,4 Mo (AppleTalk 58.1.4, System 6 et 7) | ZM-1.4.5 | [NSI_ZM-1.4.5.sea.bin](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Network_Software_Installer/NSI_ZM-1.4.5.sea.bin), image Disk Copy 4.2 sans son en-tête de 84 octets |
+| `Network Software Installer 1.5.1.img` | disquette NSI d'Apple, HFS brut de 1,4 Mo (AppleTalk 58.1.5, System 7 seulement) | ZM-1.5.1 | [ZM-NSI_1.5.1.sea.bin](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Network_Software_Installer/ZM-NSI_1.5.1.sea.bin), même traitement |
+
+Le site d'Apple propose aussi [MacTCP_2.0.6_Update.sea.bin](https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Other_N-C/MacTCP_2.0.6_Update.sea.bin), qui met à jour MacTCP 2.0.4 en 2.0.6 mais ne contient pas MacTCP lui-même.
 
 ```bash
 cmake --build build/retro68

@@ -22,7 +22,7 @@ An AppleDouble file begins with a header: the signature `$00051607`, a version, 
 
 ## Method
 
-Two shares are added to the witness Samba ([smb.conf](../../../experiments/libsmb2/samba/smb.conf)), each with `Lisez-moi.txt`, `Avec-ressources` and `Archive.sit`:
+Two shares are added to the witness Samba ([smb.conf](../../../scripts/samba/smb.conf)), each with `Lisez-moi.txt`, `Avec-ressources` and `Archive.sit`:
 
 | Share | Configuration | Metadata of `Avec-ressources` |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Two shares are added to the witness Samba ([smb.conf](../../../experiments/libsm
 On each, MambaTest mounts the share, counts the root items, reads the Finder Info and the resource fork of `Avec-ressources` through the File Manager then the Resource Manager (`'STR '` 128), checks the type of `Archive.sit` from its extension and the absence of `readdirattr`, then unmounts.
 
 ```bash
-experiments/libsmb2/run.sh samba-start
+scripts/samba.sh start
 ```
 
 ```bash
@@ -81,3 +81,4 @@ Compared with the machine without Mamba (3,477,506 bytes free, [MM-02](mm-02-mem
 | 18 October 2026 | Written. |
 | 19 October 2026 | The costs measured here grew with the room kept for MacTCP: see [CH-02](ch-02-chooser-connection.md). |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
+| 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |

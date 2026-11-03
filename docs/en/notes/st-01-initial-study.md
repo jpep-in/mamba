@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/st-01-initial-study.md)
 
-Documentary study and inventory of the workstation, before the first code. Requirement reference: [initial brief](../../../Mamba_Codex_Brief.md). Status: found in the sources, proposed.
+Documentary study and inventory of the workstation, before the first code. Requirement reference: [initial brief](https://github.com/jpep-in/mamba/blob/4673f40/Mamba_Codex_Brief.md). Status: found in the sources, proposed.
 
 ## Goal and state on 16 October 2026
 
@@ -40,8 +40,8 @@ The Shufflepuck README also contains old installation instructions and a Boost p
 | `rtk --version` | RTK 0.46.0 |
 | `rtk proxy cmake --version` | CMake 4.3.3 |
 | `rtk proxy ninja --version` | Ninja 1.13.1 |
-| `rtk proxy /Users/john/git-repositories/Retro68-build/toolchain/bin/m68k-apple-macos-gcc --version` | GCC 12.2.0, command successful |
-| Inspection of the toolchain file used by Shufflepuck | Present in `/Users/john/git-repositories/Retro68-build/toolchain/m68k-apple-macos/cmake/retro68.toolchain.cmake` |
+| `rtk proxy ../Retro68-build/toolchain/bin/m68k-apple-macos-gcc --version` | GCC 12.2.0, command successful |
+| Inspection of the toolchain file used by Shufflepuck | Present in `../Retro68-build/toolchain/m68k-apple-macos/cmake/retro68.toolchain.cmake` |
 | Check of `toolchain/bin/Rez` and `toolchain/bin/LaunchAPPL` | Files present and executable; launch not tested |
 | GCC preprocessor, command below | `short` 2 bytes; `int`, `long`, `size_t`, pointer 4 bytes; big-endian; macro `__mc68000__` |
 | Search for `ToExtFS`, `FSFCBLen`, `vcbFSID` in `multiversal/CIncludes/Multiverse.h` | Definitions present; this validates neither the conventions nor mounting under System 6 |
@@ -50,7 +50,7 @@ The Shufflepuck README also contains old installation instructions and a Boost p
 The ABI survey was made by a Python script running exactly this command, then filtering the size, endianness and CPU macros:
 
 ```sh
-rtk proxy /Users/john/git-repositories/Retro68-build/toolchain/bin/m68k-apple-macos-gcc -dM -E -x c /dev/null
+rtk proxy ../Retro68-build/toolchain/bin/m68k-apple-macos-gcc -dM -E -x c /dev/null
 ```
 
 These are the compiler's default options, without headers or additional target options. Repeat the check with the final configuration and verify the Toolbox conventions. The local Retro68 checkout is at `83b9c8d2c5`; this alone does not prove the exact provenance of the installed binary. Record this provenance during M0.
@@ -194,3 +194,4 @@ The decisive proof, **a native Mamba volume mounted and read under System 6**, h
 | 16 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as ST-01; links and file names updated. |
 | 21 October 2026 | Links to the PDFs outside Git and to the neighbouring repository replaced by their file names: they were broken in any fresh checkout and in worktrees. |
+| 3 November 2026 | Initial brief removed from the repository, cited at revision `4673f40`; workstation paths replaced by paths relative to the repository. |

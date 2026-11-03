@@ -12,7 +12,7 @@ The Mamba volume must be served over SMB: each File Manager request (`GetCatInfo
 2. **A synchronous request blocks the application in the File Manager.** The caller of a `PBReadSync` loops on `ioResult` without calling `SystemTask`. A driver that only receives time through `accRun` (`dNeedTime`) therefore does not run during this wait.
 3. **The hook runs inside `CmdDone`**, with the File Manager busy; reentering the File Manager there is forbidden. MacTCP completion routines and VBL tasks run at interrupt level, where the Memory Manager is forbidden.
 
-libsmb2 allocates a lot: from 225 to 643 allocations per session, with peaks of 34 to 81 KB on the host ([probe](../../../experiments/libsmb2/README.md)). Its code paths also call `time()`, and stdio for `NTLM_USER_FILE`.
+libsmb2 allocates a lot: from 225 to 643 allocations per session, with peaks of 34 to 81 KB on the host ([probe](https://github.com/jpep-in/mamba/blob/4673f40/experiments/libsmb2/README.md)). Its code paths also call `time()`, and stdio for `NTLM_USER_FILE`.
 
 ## Options
 
@@ -65,3 +65,4 @@ If a synchronous request holds the File Manager too long (a wait of several seco
 | --- | --- |
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as SM-01; links and file names updated. |
+| 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |

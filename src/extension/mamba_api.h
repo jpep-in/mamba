@@ -187,7 +187,7 @@ typedef struct MambaTraceLog {
 } MambaTraceLog;
 
 /* Witness file served at the root of the RAM volume: same pattern as the
- * witness of the Samba in experiments/libsmb2, deterministic content. */
+ * witness of the Samba in scripts/samba, deterministic content. */
 #define kMambaWitnessName "Lisez-moi"
 #define kMambaWitnessSize 2000L
 #define kMambaWitnessDate 3874996800UL /* 2026-10-16 12:00, seconds since 1904 */

@@ -12,7 +12,7 @@ Le volume Mamba doit être servi par SMB : chaque requête du File Manager (`Get
 2. **Une requête synchrone bloque l'application dans le File Manager.** L'appelant d'un `PBReadSync` boucle sur `ioResult` sans appeler `SystemTask`. Un driver qui ne reçoit du temps que par `accRun` (`dNeedTime`) ne tourne donc pas pendant cette attente.
 3. **Le hook s'exécute dans `CmdDone`**, avec le File Manager occupé ; une réentrée dans le File Manager y est interdite. Les routines de fin de MacTCP et les VBL tasks s'exécutent au niveau d'interruption, où le Memory Manager est interdit.
 
-libsmb2 alloue beaucoup : de 225 à 643 allocations par session, avec des pics de 34 à 81 Ko sur l'hôte ([sonde](../../../experiments/libsmb2/README.md)). Ses chemins de code font aussi appel à `time()`, et à stdio pour `NTLM_USER_FILE`.
+libsmb2 alloue beaucoup : de 225 à 643 allocations par session, avec des pics de 34 à 81 Ko sur l'hôte ([sonde](https://github.com/jpep-in/mamba/blob/4673f40/experiments/libsmb2/README.md)). Ses chemins de code font aussi appel à `time()`, et à stdio pour `NTLM_USER_FILE`.
 
 ## Options
 
@@ -65,3 +65,4 @@ Si une requête synchrone tient le File Manager trop longtemps (attente de plusi
 | --- | --- |
 | 17 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code SM-01 ; liens et noms de fichiers mis à jour. |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

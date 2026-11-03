@@ -26,15 +26,15 @@ TeachText 1.2 ne déclare pas le type `PICT`. Un premier essai avec un document 
 
 Le partage `temoin` reçoit deux fichiers de plus :
 
-- **`Dessin`**, document MacPaint écrit par [entrypoint.sh](../../../experiments/libsmb2/samba/entrypoint.sh) : en-tête de 512 octets nuls, puis 720 lignes de 72 octets compressées une à une par PackBits, blanches sauf un rectangle noir de 64 points sur les lignes 100 à 199 (2 352 octets). Son Finder Info `PNTG`/`MPNT` est dans le flux `AFP_AfpInfo`.
-- **`TeachText 1.2`**, copié au démarrage du Samba témoin par [share-application.py](../../../experiments/libsmb2/samba/share-application.py) lorsque `build/snow/applications/TeachText-1.2.bin` existe : data fork vide, Finder Info `APPL`/`ttxt` dans `AFP_AfpInfo` (bit `fInited` effacé), resource fork de 19 052 octets dans `AFP_Resource`. L'application ne fait partie ni du dépôt ni de l'image du conteneur.
+- **`Dessin`**, document MacPaint écrit par [entrypoint.sh](../../../scripts/samba/entrypoint.sh) : en-tête de 512 octets nuls, puis 720 lignes de 72 octets compressées une à une par PackBits, blanches sauf un rectangle noir de 64 points sur les lignes 100 à 199 (2 352 octets). Son Finder Info `PNTG`/`MPNT` est dans le flux `AFP_AfpInfo`.
+- **`TeachText 1.2`**, copié au démarrage du Samba témoin par [share-application.py](../../../scripts/samba/share-application.py) lorsque `build/snow/applications/TeachText-1.2.bin` existe : data fork vide, Finder Info `APPL`/`ttxt` dans `AFP_AfpInfo` (bit `fInited` effacé), resource fork de 19 052 octets dans `AFP_Resource`. L'application ne fait partie ni du dépôt ni de l'image du conteneur.
 
 La racine du partage compte alors dix éléments visibles, dans cet ordre de listage : `Archive.sit`, `Avec-ressources`, `Dossier-200`, `Dossier-400`, `Lisez-moi.txt`, `Noms`, `PHOTO.JPG`, `temoin-64k.txt`, `Dessin`, `TeachText 1.2`.
 
 ## Méthode
 
 ```bash
-experiments/libsmb2/run.sh samba-start
+scripts/samba.sh start
 ```
 
 **Essai A**, TeachText et MacPaint sur le disque de démarrage. Le Finder ouvre `Avec-ressources` (`TEXT`/`ttxt` venu du serveur), puis `Dessin`. Après ⌘Q dans TeachText, la fenêtre du volume est rouverte :
@@ -109,3 +109,4 @@ Le refus de connexion du premier passage sur le Plus venait du NAT de Snow, qui 
 | 19 octobre 2026 | Origine du refus de connexion sur le Plus, d'après SM-10. |
 | 19 octobre 2026 | `HSetVol` servi : renvoi vers FS-08, qui refait l'essai B. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

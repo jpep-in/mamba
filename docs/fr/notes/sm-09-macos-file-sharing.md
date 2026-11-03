@@ -25,7 +25,7 @@ Préparation, une fois, par l'utilisateur : compte `mamba` comme ci-dessus, puis
 sudo dscl . -passwd /Users/mamba "$(sed -n 's/^MAMBA_SMB_PASSWORD=//p' build/macos-share/test.env)"
 ```
 
-Sonde libsmb2 sur l'hôte, qui rapporte désormais l'erreur transmise par le callback plutôt que celle de la lecture qui la suit :
+Sonde libsmb2 sur l'hôte ([ST-02](st-02-libsmb2-probe.md), à reconstruire depuis la révision `4673f40`), qui rapporte désormais l'erreur transmise par le callback plutôt que celle de la lecture qui la suit :
 
 ```bash
 MAMBA_SMB_PASSWORD="$(. build/macos-share/test.env && printf '%s' "$MAMBA_SMB_PASSWORD")" build/libsmb2/session-probe -v 2.10 -m "smb://mamba@127.0.0.1/Mac Classic/3000.pict"
@@ -79,3 +79,4 @@ Le refus de connexion intermittent sur le Plus est apparu deux fois dans la jour
 | 18 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Refus de connexion intermittent expliqué par SM-10. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
+| 3 novembre 2026 | La sonde libsmb2, retirée du dépôt, est citée par ST-02. |

@@ -72,5 +72,5 @@ These documents are in French.
 | --- | --- |
 | [Reference manuals](../references/manuals/README.md) | Index of the Apple manuals used, useful pages and version limits |
 | [snow-runner](../../tools/snow-runner/README.md) | Options of Snow's windowless runner |
-| [libsmb2 measurements](../../experiments/libsmb2/README.md) | Compilation probe and host sessions |
-| [Initial brief](../../Mamba_Codex_Brief.md) | Original request, kept as is |
+| [libsmb2 measurements](https://github.com/jpep-in/mamba/blob/4673f40/experiments/libsmb2/README.md) | Compilation probe and host sessions, removed from the repository (revision `4673f40`) |
+| [Initial brief](https://github.com/jpep-in/mamba/blob/4673f40/Mamba_Codex_Brief.md) | Original request, removed from the repository (revision `4673f40`) |

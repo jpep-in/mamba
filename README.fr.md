@@ -23,7 +23,7 @@ Le volume est pour l'instant en lecture seule ; sur un vrai Plus, MacTCP manque 
 
 ## Guide d'utilisation
 
-Mamba se distribue sur une disquette, `Mamba.dsk`, qui contient le fichier « Mamba » : l'extension et son entrée dans le Chooser. Il demande MacTCP, ou Open Transport sous System 7.5, déjà en état de marche avec une carte Ethernet. Pour un BlueSCSI en Wi-Fi, un installeur complet pose aussi MacTCP, EtherTalk, le driver DaynaPORT et le desk accessory Wi-Fi, avec les Network Software Installer d'Apple sur le même disque ([guide](docs/fr/user-guide.md#avec-linstalleur-complet)). Après installation, la connexion se fait dans le Chooser : choisir « Mamba », un serveur, puis un partage, qui apparaît sur le bureau comme un disque.
+Mamba se distribue sur une disquette, `Mamba.dsk` qui contient le fichier « Mamba » : l'extension et son entrée dans le Chooser. Il demande MacTCP, ou Open Transport sous System 7.5, déjà en état de marche avec une carte Ethernet. Pour un BlueSCSI en Wi-Fi, un installeur complet pose aussi MacTCP, EtherTalk, le driver DaynaPORT et le desk accessory Wi-Fi, avec les Network Software Installer d'Apple sur le même disque ([guide](docs/fr/user-guide.md#avec-linstalleur-complet)). Après installation, la connexion se fait dans le Chooser : choisir « Mamba », un serveur, puis un partage, qui apparaît sur le bureau comme un disque. La disquette et l'installeur complet sont publiés sur la page [Releases](https://github.com/jpep-in/mamba/releases).
 
 ![Le Chooser de System 6 avec l'entrée Mamba et un serveur enregistré ; le partage « temoin » est monté sur le bureau](docs/images/chooser-servers.png)
 
@@ -54,7 +54,8 @@ Le fichier « Mamba » est un fichier `RDEV` : il porte l'INIT, chargé au déma
 | `src/net/`, `src/memory/` | Transport MacTCP et sockets pour libsmb2 ; le bloc de libsmb2 |
 | `src/test_app/` | MambaTest, l'application de diagnostic du banc |
 | `external/libsmb2`, `patches/` | libsmb2 en sous-module épinglé, et ses patches |
-| `scripts/`, `tools/snow-runner/` | Banc d'essai sous l'émulateur Snow |
+| `scripts/`, `tools/snow-runner/` | Banc d'essai sous l'émulateur Snow ; Samba témoin (`scripts/samba/`) et serveur de comparaison AppleShare (`scripts/netatalk/`) |
+| `installer/` | Description de l'installeur complet, ses écrans d'accueil, son Read Me et ses scripts de construction |
 | `tests/host/` | Tests purs sur l'hôte |
 | [assets/](assets/README.fr.md) | Icônes adoptées du volume et de l’extension, sources de pixels, script et exports |
 | `docs/` | Documentation, en [français](docs/fr/README.md) et en [anglais](docs/en/README.md) |

@@ -6,7 +6,7 @@ Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, DaynaPORT SCSI/
 
 ## Intégration
 
-- **Sous-module** `external/libsmb2`, épinglé sur `4cce7691d2281dc9ecf0e5fa4d8d2f4860031df2`, la révision de la sonde (`experiments/libsmb2`). `lib/` et `include/` sont sous LGPL 2.1 (fichier `COPYING` du projet), compatible avec la GPL-3.0-or-later de Mamba.
+- **Sous-module** `external/libsmb2`, épinglé sur `4cce7691d2281dc9ecf0e5fa4d8d2f4860031df2`, la révision de la sonde ([ST-02](st-02-libsmb2-probe.md)). `lib/` et `include/` sont sous LGPL 2.1 (fichier `COPYING` du projet), compatible avec la GPL-3.0-or-later de Mamba.
 - **Construction** ([CMakeLists.txt](../../../CMakeLists.txt)) :
   - bibliothèque statique `smb2mac`, faite des 53 `lib/*.c` compilés tels quels ;
   - `-Os`, sections séparées et `--gc-sections` à l'édition de liens ;
@@ -80,3 +80,4 @@ La capture montre aussi que MacTCP annonce un MSS de 536 octets.
 | 17 octobre 2026 | Rédaction. |
 | 18 octobre 2026 | Classement par sujet sous le code NT-02 ; liens et noms de fichiers mis à jour. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

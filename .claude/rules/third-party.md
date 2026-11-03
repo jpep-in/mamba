@@ -3,7 +3,6 @@ paths:
   - "external/**"
   - "patches/**"
   - "reference/**"
-  - "experiments/**"
   - "CMakeLists.txt"
 ---
 

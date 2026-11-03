@@ -35,7 +35,7 @@ With -5000 on the folder itself, the Finder shows "The folder/disk "Prive" could
 - [smb_catalog.c](../../../src/extension/smb_volume/smb_catalog.c): a path that crosses such a folder returns -5000.
 - The folder stays in its parent's list, which does not list it.
 
-The witness Samba now contains a `Prive` folder, in `700` and owned by root, which the test account cannot list ([Containerfile](../../../experiments/libsmb2/samba/Containerfile)).
+The witness Samba now contains a `Prive` folder, in `700` and owned by root, which the test account cannot list ([Containerfile](../../../scripts/samba/Containerfile)).
 
 ## Tests
 
@@ -70,3 +70,4 @@ For the account to open the whole macOS share, it must be given read access to t
 | --- | --- |
 | 20 October 2026 | Written. |
 | 21 October 2026 | System of the real SE/30 corrected: French System 6.0.7, not 6.0.8. |
+| 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |

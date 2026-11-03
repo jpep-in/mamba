@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * Shares of the witness Samba that keep Macintosh metadata in other ways
- * than vfs_fruit with AAPL (experiments/libsmb2/samba/smb.conf):
+ * than vfs_fruit with AAPL (scripts/samba/smb.conf):
  * - "temoin-flux": AFP_AfpInfo and AFP_Resource streams, no AAPL, so the
  *   metadata is read in batches;
  * - "temoin-ad": no named streams; "._Avec-ressources" is an AppleDouble

@@ -35,7 +35,7 @@ Avec -5000 sur le dossier lui-même, le Finder affiche « The folder/disk "Prive
 - [smb_catalog.c](../../../src/extension/smb_volume/smb_catalog.c) : un chemin qui traverse un tel dossier rend -5000.
 - Le dossier reste dans la liste de son parent, qui ne le liste pas.
 
-Le Samba témoin contient désormais un dossier `Prive`, en `700` et propriété de root, que le compte de test ne peut pas lister ([Containerfile](../../../experiments/libsmb2/samba/Containerfile)).
+Le Samba témoin contient désormais un dossier `Prive`, en `700` et propriété de root, que le compte de test ne peut pas lister ([Containerfile](../../../scripts/samba/Containerfile)).
 
 ## Essais
 
@@ -70,3 +70,4 @@ Pour que le compte ouvre tout le partage de macOS, il faut lui donner la lecture
 | --- | --- |
 | 20 octobre 2026 | Rédaction. |
 | 21 octobre 2026 | Système de la SE/30 réelle corrigé : System 6.0.7 en français, et non 6.0.8. |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

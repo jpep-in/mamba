@@ -16,11 +16,11 @@ Two radio buttons, "Guest" and "Registered User", follow the server in the conne
 
 An empty name in `MambaConnect` asks for a guest login: the NTLMSSP session leaves with user `guest` and an empty password ([smb_session.c](../../../src/extension/smb_volume/smb_session.c)).
 
-**Signing.** A guest session has no signing key: the client must not sign it, even when the server requires signing (MS-SMB2, 3.2.5.3.1). libsmb2 ignored the `IS_GUEST` and `IS_NULL` flags of the SESSION_SETUP reply. Observed on the host with the session of `experiments/libsmb2` in SMB 3.1.1: session accepted, then `STATUS_ACCESS_DENIED` at TREE_CONNECT, and in Samba's log "Bad SMB2 signature for message". In SMB 2.1, Mamba's dialect, the same session reads `Banc-1Mo` in full, cksum `2100622641 1048576`, Samba not requiring signing. Patch [0006](../../../patches/libsmb2/0006-guest-session-unsigned.patch) stops signing a session marked guest or anonymous, for the case of a server that requires signing.
+**Signing.** A guest session has no signing key: the client must not sign it, even when the server requires signing (MS-SMB2, 3.2.5.3.1). libsmb2 ignored the `IS_GUEST` and `IS_NULL` flags of the SESSION_SETUP reply. Observed on the host with the session of the probe of [ST-02](st-02-libsmb2-probe.md) in SMB 3.1.1: session accepted, then `STATUS_ACCESS_DENIED` at TREE_CONNECT, and in Samba's log "Bad SMB2 signature for message". In SMB 2.1, Mamba's dialect, the same session reads `Banc-1Mo` in full, cksum `2100622641 1048576`, Samba not requiring signing. Patch [0006](../../../patches/libsmb2/0006-guest-session-unsigned.patch) stops signing a session marked guest or anonymous, for the case of a server that requires signing.
 
 ## Run
 
-Command, the bench relay exposing the comparison Samba on port 2446 of the host (`experiments/netatalk/run.sh relay`):
+Command, the bench relay exposing the comparison Samba on port 2446 of the host (`scripts/netatalk/run.sh relay`):
 
 ```bash
 MAMBA_CHOOSER=1 MAMBA_SECONDS=180 scripts/network-bench.sh --drag 20,9,40,123,26000 --click 98,250,38000 --click 385,178,44000 --keys "52000,ADDRESS:2446" --click 142,113,56000 --keys "62000,{return}" --keys "104000,{return}" --screenshot-at 150000
@@ -36,7 +36,7 @@ The guest choice is built only with the CMake option `MAMBA_GUEST_LOGIN` (`-DMAM
 
 ## macOS file sharing
 
-On the real SE/30, the guest login to a Mac under macOS 15.7.4 gave nothing. Reproduced from the host with the session of `experiments/libsmb2`, in SMB 2.1, against the "Mac Classic" share open to guests (`sharing -l`: `guest access: 1`):
+On the real SE/30, the guest login to a Mac under macOS 15.7.4 gave nothing. Reproduced from the host with the session of the probe of [ST-02](st-02-libsmb2-probe.md), in SMB 2.1, against the "Mac Classic" share open to guests (`sharing -l`: `guest access: 1`):
 
 | Mac settings | Result |
 | --- | --- |
@@ -59,3 +59,4 @@ On the real SE/30, the guest login to a Mac under macOS 15.7.4 gave nothing. Rep
 | --- | --- |
 | 21 October 2026 | Written. |
 | 25 October 2026 | Build option `MAMBA_GUEST_LOGIN`, off by default; runs against macOS file sharing. |
+| 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |

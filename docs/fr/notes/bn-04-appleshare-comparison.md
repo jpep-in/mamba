@@ -49,7 +49,7 @@ Sur la SE/30, le bit de poids fort de `$E0` semble désigner le driver `.ENET0` 
 **Commandes.**
 
 ```bash
-experiments/netatalk/run.sh start-emulated
+scripts/netatalk/run.sh start-emulated
 ```
 
 Construction de snow-runner pour Linux, une fois, dans un conteneur Rust de la machine :
@@ -61,13 +61,13 @@ podman run --rm -v "$PWD":"$PWD" -w "$PWD/tools/snow-runner" -e CARGO_TARGET_DIR
 Plus, image réseau de NT-01 :
 
 ```bash
-MAMBA_MACHINE=Plus MAMBA_SECONDS=560 experiments/netatalk/snow-bench.sh --drag 20,9,40,123,26000 --click 100,88,38000 --click 280,88,60000 --click 330,178,63000 --click 142,129,70000 --click 390,258,72000 --click 336,258,84000 --click 70,47,92000 --double-click 472,52,98000 --double-click 112,105,115000
+MAMBA_MACHINE=Plus MAMBA_SECONDS=560 scripts/netatalk/snow-bench.sh --drag 20,9,40,123,26000 --click 100,88,38000 --click 280,88,60000 --click 330,178,63000 --click 142,129,70000 --click 390,258,72000 --click 336,258,84000 --click 70,47,92000 --double-click 472,52,98000 --double-click 112,105,115000
 ```
 
 SE/30, image de la SE/30 réelle copiée dans `build/netatalk/se30-607fr.hda`, hors Git :
 
 ```bash
-MAMBA_IMAGE=build/netatalk/se30-607fr.hda MAMBA_HOST_IP=192.168.1.175 MAMBA_SECONDS=560 experiments/netatalk/snow-bench.sh --drag 20,9,40,171,45000 --click 65,92,55000 --click 240,92,66000 --click 293,184,68000 --click 142,129,74000 --click 390,258,76000 --click 325,254,88000 --click 33,52,95000 --double-click 474,52,100000 --double-click 112,160,115000
+MAMBA_IMAGE=build/netatalk/se30-607fr.hda MAMBA_HOST_IP=192.168.1.175 MAMBA_SECONDS=560 scripts/netatalk/snow-bench.sh --drag 20,9,40,171,45000 --click 65,92,55000 --click 240,92,66000 --click 293,184,68000 --click 142,129,74000 --click 390,258,76000 --click 325,254,88000 --click 33,52,95000 --double-click 474,52,100000 --double-click 112,160,115000
 ```
 
 Les clics ouvrent le Chooser, choisissent AppleShare, le serveur, l'accès invité et le volume, ferment le Chooser, ouvrent le disque de démarrage puis MambaTest. Code de sortie 0 et 10 contrôles sur 10 pour chacun des six passages.
@@ -145,7 +145,7 @@ Seule la classe 37 a la place des Finder Info que Samba y range par AAPL ; sans 
 
 Un premier montage visait la SE/30 réelle, reliée en Wi-Fi par son BlueSCSI. Il est interrompu ; ce qui a été établi reste utile pour le reprendre.
 
-- **Serveur.** Mêmes conteneurs, `mamba-afp` sur une interface tap `atalk0` qui prend l'adresse Ethernet de la carte Wi-Fi de l'hôte. [ethertalk-bridge.py](../../../scripts/ethertalk-bridge.py) lit et écrit les trames AppleTalk sur `en0` par BPF, avec `sudo`, et les échange avec [tap-bridge.py](../../../experiments/netatalk/tap-bridge.py) par `podman exec -i`. Le pont abonne `en0` à `09:00:07:FF:FF:FF` pendant qu'il tourne. Samba est joint par [tcp-relay.py](../../../scripts/tcp-relay.py) sur le port 2446 de l'hôte. Commandes : `experiments/netatalk/run.sh start`, `bridge`, `relay`.
+- **Serveur.** Mêmes conteneurs, `mamba-afp` sur une interface tap `atalk0` qui prend l'adresse Ethernet de la carte Wi-Fi de l'hôte. [ethertalk-bridge.py](../../../scripts/ethertalk-bridge.py) lit et écrit les trames AppleTalk sur `en0` par BPF, avec `sudo`, et les échange avec [tap-bridge.py](../../../scripts/netatalk/tap-bridge.py) par `podman exec -i`. Le pont abonne `en0` à `09:00:07:FF:FF:FF` pendant qu'il tourne. Samba est joint par [tcp-relay.py](../../../scripts/tcp-relay.py) sur le port 2446 de l'hôte. Commandes : `scripts/netatalk/run.sh start`, `bridge`, `relay`.
 - **SE/30.** Le DaynaPORT Installer pose AppleTalk 58, Network et EtherTalk Phase 2 ; « EtherTalk Alternative » est l'icône du driver `.ENET0`. Le choix a d'abord échoué comme sous Snow, puis a tenu après plusieurs redémarrages.
 - **Constaté.** Avec `Debug=1` (préréglage `System=Mac`, le préréglage `MacPlus` interdisant le journal détaillé), le BlueSCSI montre que la SE/30 lui confie environ une recherche NBP de 56 octets par seconde (2 173 commandes WRITE), transmises au Wi-Fi sans erreur. Aucune n'arrive à l'hôte, qui reçoit pourtant l'IP et les broadcasts de la SE/30, même abonné au multicast AppleTalk. La Freebox ne propose aucun réglage de multicast ou d'isolation : elle est la cause la plus probable, sans preuve directe.
 
@@ -155,3 +155,4 @@ Un premier montage visait la SE/30 réelle, reliée en Wi-Fi par son BlueSCSI. I
 | --- | --- |
 | 21 octobre 2026 | Rédaction : serveur de comparaison, pont EtherTalk, protocole de mesure. |
 | 21 octobre 2026 | Essai sur matériel interrompu (multicast AppleTalk perdu entre le BlueSCSI et l'hôte) ; banc en émulation sous Snow avec interface tap, PRAM de la SE/30, mesures sur Plus et SE/30, capture des requêtes ; processeur laissé à l'application, liste en classe 38 essayée et écartée. |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

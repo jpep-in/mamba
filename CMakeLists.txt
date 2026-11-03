@@ -19,7 +19,7 @@ add_link_options(-m68000)
 
 # libsmb2 (submodule external/libsmb2, LGPL 2.1 for lib/ and include/),
 # built without modifying its sources: config.h and MacTCP sockets from
-# src/smb2port, newlib's integer printf family (experiments/libsmb2 probe).
+# src/smb2port, newlib's integer printf family (probe of note ST-02).
 file(GLOB SMB2_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/external/libsmb2/lib/*.c)
 # Patches from patches/libsmb2 are applied to copies in the build directory,
 # which stays untouched: a patched header is placed before the submodule

@@ -34,7 +34,7 @@ tests/host/run.sh
 The witness share receives a `Noms` folder of six files: `été.txt` in NFD, `a:b.txt`, a 49-byte name, `日本.txt`, `Casse.txt` and `casse.txt`. The witness Samba receives `catia:mappings = 0x3a:0xf022`. MambaTest resolves the lossless names by pathname, enumerates the folder, then opens and reads each file by its shortened name.
 
 ```bash
-experiments/libsmb2/run.sh samba-start
+scripts/samba.sh start
 ```
 
 ```bash
@@ -86,3 +86,4 @@ A transient connection failure to the TCP throughput test server appeared once o
 | --- | --- |
 | 18 October 2026 | Written. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
+| 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |

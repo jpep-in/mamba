@@ -25,7 +25,7 @@ Preparation, once, by the user: `mamba` account as above, then the file's passwo
 sudo dscl . -passwd /Users/mamba "$(sed -n 's/^MAMBA_SMB_PASSWORD=//p' build/macos-share/test.env)"
 ```
 
-libsmb2 probe on the host, which now reports the error passed to the callback rather than that of the read that follows it:
+libsmb2 probe on the host ([ST-02](st-02-libsmb2-probe.md), to be rebuilt from revision `4673f40`), which now reports the error passed to the callback rather than that of the read that follows it:
 
 ```bash
 MAMBA_SMB_PASSWORD="$(. build/macos-share/test.env && printf '%s' "$MAMBA_SMB_PASSWORD")" build/libsmb2/session-probe -v 2.10 -m "smb://mamba@127.0.0.1/Mac Classic/3000.pict"
@@ -79,3 +79,4 @@ The intermittent connection refusal on the Plus appeared twice during the day, b
 | 18 October 2026 | Written. |
 | 19 October 2026 | Intermittent connection refusal explained by SM-10. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
+| 3 November 2026 | The libsmb2 probe, removed from the repository, is cited through ST-02. |

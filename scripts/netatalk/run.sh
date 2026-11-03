@@ -25,7 +25,7 @@ SNOW_HOST=10.0.0.1
 # image already holds (192.168.1.80/24), for that image under Snow.
 SNOW_HOST_LAN=192.168.1.175
 # Witness Samba account, reused for both servers (never committed).
-ACCOUNT="${REPO_ROOT}/build/libsmb2/samba/test.env"
+ACCOUNT="${REPO_ROOT}/build/samba/test.env"
 
 usage() {
     cat <<EOF
@@ -72,7 +72,7 @@ host_mac() {
 
 prepare() {
     podman info >/dev/null 2>&1 || podman machine start >/dev/null
-    [ -f "$ACCOUNT" ] || { echo "Run experiments/libsmb2/run.sh samba-start once for the test account." >&2; exit 1; }
+    [ -f "$ACCOUNT" ] || { echo "Run scripts/samba.sh start once for the test account." >&2; exit 1; }
     load_module
     podman build -q -t "$IMAGE" "$HERE" >/dev/null
     podman volume exists "$VOLUME" || podman volume create "$VOLUME" >/dev/null

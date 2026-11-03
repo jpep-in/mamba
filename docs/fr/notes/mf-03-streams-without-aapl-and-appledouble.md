@@ -22,7 +22,7 @@ Un fichier AppleDouble commence par un en-tête : la signature `$00051607`, une 
 
 ## Méthode
 
-Deux partages s'ajoutent au Samba témoin ([smb.conf](../../../experiments/libsmb2/samba/smb.conf)), chacun avec `Lisez-moi.txt`, `Avec-ressources` et `Archive.sit` :
+Deux partages s'ajoutent au Samba témoin ([smb.conf](../../../scripts/samba/smb.conf)), chacun avec `Lisez-moi.txt`, `Avec-ressources` et `Archive.sit` :
 
 | Partage | Configuration | Métadonnées de `Avec-ressources` |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Deux partages s'ajoutent au Samba témoin ([smb.conf](../../../experiments/libsm
 Sur chacun, MambaTest monte le partage, compte les éléments de la racine, lit le Finder Info et la resource fork de `Avec-ressources` par le File Manager puis par le Resource Manager (`'STR '` 128), vérifie le type de `Archive.sit` d'après son extension et l'absence de `readdirattr`, puis démonte.
 
 ```bash
-experiments/libsmb2/run.sh samba-start
+scripts/samba.sh start
 ```
 
 ```bash
@@ -81,3 +81,4 @@ Rapportés à la machine sans Mamba (3 477 506 octets libres, [MM-02](mm-02-memo
 | 18 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Les coûts mesurés ici ont augmenté avec la place gardée pour MacTCP : voir [CH-02](ch-02-chooser-connection.md). |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

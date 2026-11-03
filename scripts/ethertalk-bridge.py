@@ -1,7 +1,7 @@
 # Copyright (C) 2026  Jonathan Pepin
 # SPDX-License-Identifier: GPL-3.0-or-later
 """EtherTalk bridge between a host interface (Wi-Fi en0) and the tap
-interface of the Netatalk container (experiments/netatalk). The Podman
+interface of the Netatalk container (scripts/netatalk). The Podman
 machine only has a NAT IP link: AppleTalk frames (802.2 SNAP, DDP and AARP)
 are read and written here through BPF, and carried to the container by
 "podman exec -i ... tap-bridge.py", each frame preceded by its length on two

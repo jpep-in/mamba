@@ -34,7 +34,7 @@ tests/host/run.sh
 Le partage témoin reçoit un dossier `Noms` de six fichiers : `été.txt` en NFD, `a:b.txt`, un nom de 49 octets, `日本.txt`, `Casse.txt` et `casse.txt`. Le Samba témoin reçoit `catia:mappings = 0x3a:0xf022`. MambaTest résout les noms sans perte par chemin, énumère le dossier, puis ouvre et lit chaque fichier par son nom raccourci.
 
 ```bash
-experiments/libsmb2/run.sh samba-start
+scripts/samba.sh start
 ```
 
 ```bash
@@ -86,3 +86,4 @@ Un échec passager de connexion au serveur d'essai de débit TCP est apparu une 
 | --- | --- |
 | 18 octobre 2026 | Rédaction. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
+| 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |

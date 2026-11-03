@@ -6,7 +6,7 @@ Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, DaynaPORT 
 
 ## Integration
 
-- **Submodule** `external/libsmb2`, pinned to `4cce7691d2281dc9ecf0e5fa4d8d2f4860031df2`, the probe's revision (`experiments/libsmb2`). `lib/` and `include/` are under LGPL 2.1 (the project's `COPYING` file), compatible with Mamba's GPL-3.0-or-later.
+- **Submodule** `external/libsmb2`, pinned to `4cce7691d2281dc9ecf0e5fa4d8d2f4860031df2`, the probe's revision ([ST-02](st-02-libsmb2-probe.md)). `lib/` and `include/` are under LGPL 2.1 (the project's `COPYING` file), compatible with Mamba's GPL-3.0-or-later.
 - **Build** ([CMakeLists.txt](../../../CMakeLists.txt)):
   - static library `smb2mac`, made of the 53 `lib/*.c` compiled as they are;
   - `-Os`, separate sections and `--gc-sections` at link time;
@@ -80,3 +80,4 @@ The capture also shows that MacTCP announces an MSS of 536 bytes.
 | 17 October 2026 | Written. |
 | 18 October 2026 | Filed by topic as NT-02; links and file names updated. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
+| 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |

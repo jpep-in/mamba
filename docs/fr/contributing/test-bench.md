@@ -89,7 +89,7 @@ scripts/network-bench.sh
 [network-bench.sh](../../../scripts/network-bench.sh) prépare l'environnement réseau, lance MambaTest sur l'image réseau, puis arrête tout ce qu'il a démarré :
 
 - les serveurs d'essai de [test-servers.py](../../../scripts/test-servers.py), un comportement par port : écho, écho fragmenté, serveur muet, fermeture, refus, envoi en masse ;
-- le Samba témoin, dans un conteneur Podman (`experiments/libsmb2/run.sh samba-start`), publié sur `127.0.0.1:1445`, avec un compte de test créé dans `build/libsmb2/samba/test.env`, jamais versionné. Il porte trois partages : `temoin` (`vfs_fruit` et AAPL), `temoin-flux` (flux nommés sans AAPL) et `temoin-ad` (sans flux nommés, fichiers AppleDouble). Pour le banc de découverte, il lance aussi `nmbd` (NBNS, port UDP 137 publié sur `127.0.0.1:1137`) et Avahi (mDNS, port 5353 publié sur `127.0.0.1:15353`) ([CH-03](../notes/ch-03-shares-and-discovery.md)) ;
+- le Samba témoin, dans un conteneur Podman (`scripts/samba.sh start`), publié sur `127.0.0.1:1445`, avec un compte de test créé dans `build/samba/test.env`, jamais versionné. Il porte trois partages : `temoin` (`vfs_fruit` et AAPL), `temoin-flux` (flux nommés sans AAPL) et `temoin-ad` (sans flux nommés, fichiers AppleDouble). Pour le banc de découverte, il lance aussi `nmbd` (NBNS, port UDP 137 publié sur `127.0.0.1:1137`) et Avahi (mDNS, port 5353 publié sur `127.0.0.1:15353`) ([CH-03](../notes/ch-03-shares-and-discovery.md)) ;
 - le relais [tcp-relay.py](../../../scripts/tcp-relay.py), qui rend ce Samba joignable depuis le Macintosh émulé. Son port de contrôle simule une perte réseau : « c » coupe les connexions, « m » les rend muettes.
 
 | Variable | Effet |
@@ -100,7 +100,7 @@ scripts/network-bench.sh
 | `MAMBA_HOST_IP` | Adresse de l'hôte vue par le NAT de Snow, si la détection automatique échoue |
 | `MAMBA_NO_SAMBA` | `1` : sans Samba |
 | `MAMBA_SMB_PORT` | Avec `MAMBA_NO_SAMBA=1` : port d'un autre serveur SMB de l'hôte, `445` pour le partage de fichiers de macOS |
-| `MAMBA_SMB_ACCOUNT` | Fichier définissant `MAMBA_SMB_USER` et `MAMBA_SMB_PASSWORD`, jamais versionné ; `build/libsmb2/samba/test.env` par défaut |
+| `MAMBA_SMB_ACCOUNT` | Fichier définissant `MAMBA_SMB_USER` et `MAMBA_SMB_PASSWORD`, jamais versionné ; `build/samba/test.env` par défaut |
 | `MAMBA_SHARE` | Partage monté en mode connexion, laissé dans le fichier « Mamba Share » du System Folder ; `temoin` par défaut |
 | `MAMBA_DATETIME` | Horloge du Macintosh émulé, fixe par défaut |
 | `MAMBA_CHOOSER` | `1` : vrai Finder, extension et entrée du Chooser, sans MambaTest ; la connexion est saisie dans le Chooser par les clics et frappes du banc ([CH-02](../notes/ch-02-chooser-connection.md)) |
@@ -110,9 +110,9 @@ scripts/network-bench.sh
 
 ## Comparaison avec AppleShare
 
-[experiments/netatalk/run.sh](../../../experiments/netatalk/run.sh) sert les mêmes fichiers en AFP sur AppleTalk (Netatalk) et en SMB2 (Samba), depuis la machine Podman. AppleShare ne parlant qu'AppleTalk sous System 6, le banc relie la carte DaynaPORT au serveur par une interface tap :
+[scripts/netatalk/run.sh](../../../scripts/netatalk/run.sh) sert les mêmes fichiers en AFP sur AppleTalk (Netatalk) et en SMB2 (Samba), depuis la machine Podman. AppleShare ne parlant qu'AppleTalk sous System 6, le banc relie la carte DaynaPORT au serveur par une interface tap :
 
-- **en émulation**, `run.sh start-emulated` puis [snow-bench.sh](../../../experiments/netatalk/snow-bench.sh) : Snow tourne dans la machine Podman, construit avec `--features tap`, et sa carte rejoint Netatalk et Samba sur l'interface `snow0` ; MambaTest, en mode banc, chronomètre les mêmes lectures sur les deux volumes ;
+- **en émulation**, `run.sh start-emulated` puis [snow-bench.sh](../../../scripts/netatalk/snow-bench.sh) : Snow tourne dans la machine Podman, construit avec `--features tap`, et sa carte rejoint Netatalk et Samba sur l'interface `snow0` ; MambaTest, en mode banc, chronomètre les mêmes lectures sur les deux volumes ;
 - **sur matériel**, `run.sh start`, `bridge` et `relay` : un pont, [ethertalk-bridge.py](../../../scripts/ethertalk-bridge.py), relie le Wi-Fi de l'hôte à une interface tap de la machine ; il demande le mot de passe d'administrateur (BPF). Cet essai est interrompu, la Freebox ne transmettant pas AppleTalk.
 
 Montage, commandes, résultats et limites : [BN-04](../notes/bn-04-appleshare-comparison.md).
@@ -121,7 +121,7 @@ Montage, commandes, résultats et limites : [BN-04](../notes/bn-04-appleshare-co
 
 ## Essais dans le vrai Finder
 
-Avec `--finder` ou `MAMBA_FINDER=1`, snow-runner pilote l'interface à des instants de temps émulé : `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SÉQUENCE`, et photographie l'écran avec `--screenshot-at MS`. TeachText 1.2 et MacPaint 1.5 servent d'applications tierces ; ils sont extraits dans `build/snow/applications/` depuis l'image MacPack de l'utilisateur et installés à la racine du disque de démarrage par `MAMBA_APPLICATIONS`. Lorsque `build/snow/applications/TeachText-1.2.bin` existe, `samba-start` copie aussi TeachText sur le partage `temoin` ([share-application.py](../../../experiments/libsmb2/samba/share-application.py)). Les commandes des essais dans le Finder et les coordonnées des icônes figurent dans la note [FN-04](../notes/fn-04-document-types-and-applications.md) ; elles dépendent du contenu du disque de démarrage et de la racine du partage. Les essais sur le partage de fichiers de macOS et leur compte de test sont décrits dans la note [SM-09](../notes/sm-09-macos-file-sharing.md).
+Avec `--finder` ou `MAMBA_FINDER=1`, snow-runner pilote l'interface à des instants de temps émulé : `--click X,Y,MS`, `--double-click X,Y,MS`, `--drag X1,Y1,X2,Y2,MS`, `--keys MS,SÉQUENCE`, et photographie l'écran avec `--screenshot-at MS`. TeachText 1.2 et MacPaint 1.5 servent d'applications tierces ; ils sont extraits dans `build/snow/applications/` depuis l'image MacPack de l'utilisateur et installés à la racine du disque de démarrage par `MAMBA_APPLICATIONS`. Lorsque `build/snow/applications/TeachText-1.2.bin` existe, `samba-start` copie aussi TeachText sur le partage `temoin` ([share-application.py](../../../scripts/samba/share-application.py)). Les commandes des essais dans le Finder et les coordonnées des icônes figurent dans la note [FN-04](../notes/fn-04-document-types-and-applications.md) ; elles dépendent du contenu du disque de démarrage et de la racine du partage. Les essais sur le partage de fichiers de macOS et leur compte de test sont décrits dans la note [SM-09](../notes/sm-09-macos-file-sharing.md).
 
 ## Lire le trace log et la mémoire
 
