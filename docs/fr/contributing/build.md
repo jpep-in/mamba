@@ -67,7 +67,7 @@ L'installeur complet n'est pas une cible CMake : il dépend d'outils et de fichi
 
 - **Outils.** InstallerScript et MakeInstaller, construits dans le dossier de construction de [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller) ; leur emplacement se donne par la variable `MAKEINSTALLER_TOOLS`.
 - **Composants.** Le dossier `installer-kit/`, ignoré par Git, contient les fichiers d'Apple, de Dayna et de Wi-Fi DA que l'image livre : l'Installer 4.0.3 américain, MacTCP, EtherTalk Phase 2, les Network Resources de NSI 1.4.5 et de Dayna, Wi-Fi DA et sa licence, les disquettes des deux Network Software Installer, et une image partitionnée dont le driver SCSI est repris. Son `README.txt` donne l'origine et la version de chaque fichier.
-- **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) décrit les paquets, les ensembles et l'écran d'accueil. [make-splash.sh](../../../installer/make-splash.sh) redessine `Splash.pict` à partir de l'icône de `assets/icon`, avec ImageMagick.
+- **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) décrit les paquets, les ensembles et l'écran d'accueil. [make-splash.sh](../../../installer/make-splash.sh) redessine, avec ImageMagick, les deux écrans d'accueil à partir de l'icône de `assets/icon` : `Splash.pict` en noir et blanc, et `Splash-colour.pict` dans les couleurs de la palette système, que l'Installer montre à la place sur un écran de 16 couleurs ou plus.
 
 ```bash
 cmake --build build/retro68

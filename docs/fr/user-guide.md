@@ -19,6 +19,42 @@ MacTCP, ou le tableau de bord TCP/IP d'Open Transport, doit être configuré : a
 
 L'extension réserve au démarrage une part de la mémoire, prise sur celle des applications ; la page [Mémoire](how-it-works/memory.md) en donne la mesure sur un Plus de 4 Mo.
 
+## Installation
+
+Mamba se distribue de deux façons, produites par la construction ([construction](contributing/build.md)) :
+
+- **l'installeur complet**, le disque « Mamba Installer » pour un BlueSCSI : la façon la plus simple, qui pose aussi ce qu'il faut au réseau. Il contient les deux Network Software Installer d'Apple, tels quels, chacun dans son dossier : « NSI 1.4.5 for System 6 » et « NSI 1.5.1 for System 7 » ;
+- **la disquette de 800 Ko `Mamba.dsk`**, qui contient le seul fichier « Mamba », réunissant l'extension et son entrée dans le Chooser ([CH-06](notes/ch-06-single-file.md)), et un document « Lisez-moi » qui reprend cette installation. Elle convient à un Macintosh dont le réseau fonctionne déjà.
+
+### Avec l'installeur complet
+
+1. Lancer Installer à la racine du disque « Mamba Installer », puis cliquer sur « Continue » sur l'écran d'accueil.
+
+   ![Écran d'accueil de l'installeur : les deux installations, puis ce qu'il faut sous System 6 et sous System 7](../images/installer-splash.png)
+
+2. L'installation standard propose l'ensemble « Mamba for BlueSCSI Wi-Fi » : Mamba, MacTCP, EtherTalk Phase 2, l'Ethernet Driver Shell, le driver DaynaPORT SCSI/Link et le desk accessory Wi-Fi DA. Choisir le disque par « Switch Disk », puis cliquer sur « Install ».
+
+   ![Installation standard sur un disque muni d'Open Transport : MacTCP, EtherTalk et le shell ne sont pas posés](../images/installer-easy-install.png)
+
+3. Redémarrer, puis régler MacTCP ([Réglage de MacTCP](#réglage-de-mactcp)).
+
+Un élément n'est installé que s'il manque ou s'il est plus ancien ; avec Open Transport, MacTCP, EtherTalk et le shell ne sont pas posés. L'installation personnalisée propose « Mamba for other Ethernet cards » (Mamba, MacTCP et EtherTalk), pour une carte Ethernet dont le driver est déjà installé, ou chaque élément seul.
+
+**Sous System 6, sans AppleTalk 58**, l'installeur affiche un message et grise « Install ». Ouvrir alors le dossier « NSI 1.4.5 for System 6 », lancer son Installer, cliquer sur « OK », choisir le disque par « Switch Disk », cliquer sur « Install » et redémarrer ; lancer ensuite à nouveau l'installeur de Mamba.
+
+**Sous System 7.0 à 7.5.2, sans Open Transport**, l'Installer du dossier « NSI 1.5.1 for System 7 » met AppleTalk à jour en 58.1.5 : c'est conseillé, pas requis, avant ou après Mamba. Tout System 7 contient déjà un AppleTalk qui convient ([NT-07](notes/nt-07-appletalk-and-mactcp-versions.md)).
+
+### Depuis la disquette
+
+1. Sous System 6, glisser Mamba dans le System Folder. Sous System 7, le glisser sur l'icône du System Folder : le Finder propose de le ranger dans le dossier Extensions, cliquer sur « OK ».
+2. Redémarrer.
+
+L'installeur complet n'a été essayé qu'en émulation ([NT-06](notes/nt-06-installing-the-network-stack.md)).
+
+L'extension ne montre rien au démarrage : aucun volume n'apparaît avant la connexion. Le profil de diagnostic, `MambaTrace.bin`, monte en plus un volume « Mamba » en mémoire ; il est destiné aux essais.
+
+Pour désinstaller Mamba, retirer le fichier Mamba du System Folder, ou du dossier Extensions sous System 7, et redémarrer. La version installée s'affiche dans « Get Info » du Finder, et dans le coin inférieur droit des dialogues de Mamba.
+
 ## Préparer le réseau
 
 Mamba n'emploie que MacTCP, ou Open Transport sous System 7.5.3, qui doit déjà fonctionner avec une interface Ethernet. Toute interface dont le driver est connu de MacTCP convient en principe : carte native (NuBus, PDS de la SE/30), carte Ethernet SCSI, ou carte SCSI émulée par un BlueSCSI. Seule la carte DaynaPORT SCSI a été essayée, émulée par Snow et, sur matériel, par un BlueSCSI v2 en Wi-Fi ; aucune carte native ne l'a été.
@@ -45,31 +81,6 @@ Un BlueSCSI v2 à Pico W présente une carte DaynaPORT SCSI reliée en Wi-Fi ([d
 MacTCP se place à la racine du System Folder sous System 6, dans Control Panels sous System 7. Dans son tableau de bord, sélectionner l'icône de l'interface Ethernet, qui doit apparaître en noir : « Ethernet Built-In » pour une carte DaynaPORT. Par « More… », choisir « Manually » et indiquer le masque et la passerelle ; taper ensuite l'adresse IP du Macintosh. Redémarrer : MacTCP ne prend ses réglages qu'au démarrage.
 
 Avec le BlueSCSI, l'icône « Ethernet Built-In » n'apparaît pas toujours à l'ouverture du tableau de bord ; le fermer et le rouvrir la fait revenir. Le choix enregistré reste valable.
-
-## Installation
-
-Mamba se distribue de deux façons, produites par la construction ([construction](contributing/build.md)) :
-
-- **la disquette de 800 Ko `Mamba.dsk`**, qui contient le fichier « Mamba », réunissant l'extension et son entrée dans le Chooser ([CH-06](notes/ch-06-single-file.md)), et un document « Lisez-moi » qui reprend cette installation ;
-- **l'installeur complet**, le disque « Mamba Installer » pour un BlueSCSI. Il contient aussi les deux Network Software Installer d'Apple, tels quels, chacun dans son dossier : « NSI 1.4.5 for System 6 » et « NSI 1.5.1 for System 7 ».
-
-### Depuis la disquette
-
-1. Sous System 6, glisser Mamba dans le System Folder. Sous System 7, le glisser sur l'icône du System Folder : le Finder propose de le ranger dans le dossier Extensions, cliquer sur « OK ».
-2. Redémarrer.
-
-### Avec l'installeur complet
-
-1. **Sous System 6, sans AppleTalk 58** : sur le disque « Mamba Installer », ouvrir le dossier « NSI 1.4.5 for System 6 », lancer Installer, cliquer sur « OK », choisir le disque par « Switch Disk », cliquer sur « Install », puis redémarrer. L'installeur de Mamba le demande s'il ne trouve pas AppleTalk 58.
-2. Lancer Installer à la racine du disque « Mamba Installer ». L'installation standard pose l'ensemble « Mamba for BlueSCSI Wi-Fi » : Mamba, MacTCP, EtherTalk Phase 2, le shell Ethernet, le driver DaynaPORT et le desk accessory Wi-Fi. L'installation personnalisée propose « Mamba for other Ethernet cards » (Mamba, MacTCP et EtherTalk), ou chaque élément seul. Un élément n'est installé que s'il manque ou s'il est plus ancien ; avec Open Transport, MacTCP, EtherTalk et le shell ne sont pas posés.
-3. Redémarrer, puis régler MacTCP ([Réglage de MacTCP](#réglage-de-mactcp)).
-4. **Sous System 7.0 à 7.5.2, sans Open Transport**, l'Installer du dossier « NSI 1.5.1 for System 7 » met AppleTalk à jour en 58.1.5 : c'est conseillé, pas requis, avant ou après Mamba. Tout System 7 contient déjà un AppleTalk qui convient ([NT-07](notes/nt-07-appletalk-and-mactcp-versions.md)).
-
-L'installeur complet n'a été essayé qu'en émulation ([NT-06](notes/nt-06-installing-the-network-stack.md)).
-
-L'extension ne montre rien au démarrage : aucun volume n'apparaît avant la connexion. Le profil de diagnostic, `MambaTrace.bin`, monte en plus un volume « Mamba » en mémoire ; il est destiné aux essais.
-
-Pour désinstaller Mamba, retirer le fichier Mamba du System Folder, ou du dossier Extensions sous System 7, et redémarrer. La version installée s'affiche dans « Get Info » du Finder, et dans le coin inférieur droit des dialogues de Mamba.
 
 ## Connexion à un partage
 

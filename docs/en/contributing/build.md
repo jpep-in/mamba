@@ -67,7 +67,7 @@ The full installer is not a CMake target: it depends on tools and files that are
 
 - **Tools.** InstallerScript and MakeInstaller, built in the build folder of [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller); the `MAKEINSTALLER_TOOLS` variable gives their location.
 - **Components.** The `installer-kit/` folder, ignored by Git, holds the Apple, Dayna and Wi-Fi DA files that the image ships: the US Installer 4.0.3, MacTCP, EtherTalk Phase 2, the Network Resources of NSI 1.4.5 and of Dayna, Wi-Fi DA and its license, the floppies of both Network Software Installers, and a partitioned image whose SCSI driver is reused. Its `README.txt` gives the origin and version of each file.
-- **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) describes the packages, the bundles and the splash screen. [make-splash.sh](../../../installer/make-splash.sh) redraws `Splash.pict` from the icon in `assets/icon`, with ImageMagick.
+- **Kit.** [installer/kit.yaml](../../../installer/kit.yaml) describes the packages, the bundles and the splash screen. [make-splash.sh](../../../installer/make-splash.sh) redraws, with ImageMagick, both splash screens from the icon in `assets/icon`: `Splash.pict` in black and white, and `Splash-colour.pict` in the colours of the system palette, which the Installer shows instead on a screen of 16 colours or more.
 
 ```bash
 cmake --build build/retro68

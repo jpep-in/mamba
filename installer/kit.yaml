@@ -7,58 +7,65 @@
 name: Mamba Installer
 splash:
   black-and-white: Splash.pict
+  color: Splash-colour.pict
 easy-install: Mamba for BlueSCSI Wi-Fi
 
 # MacTCP reaches Ethernet through EtherTalk, which needs AppleTalk 58 under System 6.
+# '^0' is the name of the selected disk, as in Apple's scripts.
 requires:
   - name: AppleTalk
     folder: system-folder
     version: "58.0"
     before-system: "7.0"
-    message: "System 6 needs AppleTalk 58 first: open the Installer in the folder \"NSI 1.4.5 for System 6\" on this disk, install, then run this Installer again."
+    message: "The selected disk named '^0' has System 6 without AppleTalk 58. Mamba cannot be installed on this disk until AppleTalk 58 is installed. Please open the Installer in the folder \"NSI 1.4.5 for System 6\", install AppleTalk, then open this Installer again."
 
+# Descriptions are the lines of Easy Install, after the bundle's
+# "Click Install to place", as in Apple's Network Software Installer. The
+# window shows six lines: the Ethernet Driver Shell has none of its own,
+# EtherTalk's covers it. Icons are each file's own, from its bundle; the
+# information windows show the version that each package installs.
 packages:
   - name: Mamba
-    description: Mamba, SMB file sharing in the Finder
+    description: "• Mamba"
     restart: true
     about:
       text: |
-        Mamba mounts SMB shares of a modern file server as volumes in the Finder.
-        Choose a server and a share in the Chooser, under Mamba.
-        Mamba needs MacTCP, or Open Transport on System 7.5.3 and later.
+        Mamba mounts a shared folder of an SMB server (macOS, Windows or Samba) as a volume in the Finder. To connect, open the Chooser and select Mamba. Mamba requires MacTCP, or Open Transport on System 7.5.3 or later.
+      icon: { source: Mamba.bin, id: 128 }
     files:
       - { name: Mamba, source: Mamba.bin, folder: extensions }
 
-  - name: MacTCP
-    description: MacTCP 2.0.6, TCP/IP for Mamba
+  - name: MacTCP 2.0.6
+    description: "• MacTCP version 2.0.6"
     restart: true
     unless-present:
-      - { name: Open Transport Library, folder: extensions }
+      - { name: Open Transport Library, folder: extensions, label: Open Transport }
     about:
       text: |
-        Apple's TCP/IP for System 6 and System 7. Not installed with Open Transport, which has its own.
-        Set the address of this Macintosh in the MacTCP control panel after restarting.
+        MacTCP 2.0.6 provides the TCP/IP networking that Mamba uses. It is not installed on a Macintosh that uses Open Transport. After restarting, set the IP address of this Macintosh in the MacTCP control panel.
+      icon: { source: MacTCP.bin, id: -4064 }
     files:
       - { name: MacTCP, source: MacTCP.bin, folder: control-panels }
 
   - name: EtherTalk Phase 2
-    description: EtherTalk Phase 2, the Ethernet link of AppleTalk and MacTCP
+    description: "• EtherTalk Phase 2 version 2.5.6"
     restart: true
     unless-present:
-      - { name: Open Transport Library, folder: extensions }
+      - { name: Open Transport Library, folder: extensions, label: Open Transport }
     about:
       text: |
-        Apple's EtherTalk 2.5.6. MacTCP reaches Ethernet through it. Select EtherTalk in the Network control panel after restarting.
+        EtherTalk Phase 2 version 2.5.6 connects AppleTalk and MacTCP to Ethernet. It is not installed on a Macintosh that uses Open Transport. After restarting, select EtherTalk in the Network control panel.
+      icon: { source: EtherTalk Phase 2.bin, id: -4032 }
     files:
       - { name: EtherTalk Phase 2, source: EtherTalk Phase 2.bin, folder: extensions }
 
-  - name: Ethernet Shell
-    description: Apple's Ethernet driver shell
+  - name: Ethernet Driver Shell
+    description: ""
     unless-present:
-      - { name: Open Transport Library, folder: extensions }
+      - { name: Open Transport Library, folder: extensions, label: Open Transport }
     about:
       text: |
-        Apple's Ethernet driver shell 127.2, the .ENET driver that network software opens; it finds the card and its own driver.
+        The Ethernet Driver Shell version 127.2 lets network software use the Ethernet card: it finds the card and opens its driver.
     resources:
       - type: DRVR
         id: 127
@@ -66,11 +73,11 @@ packages:
         source: Network Resources NSI.bin
         version: after-driver-name
 
-  - name: DaynaPORT driver
-    description: The DaynaPORT driver, for the BlueSCSI Wi-Fi
+  - name: DaynaPORT SCSI/Link
+    description: "• DaynaPORT SCSI/Link version 1.2.2"
     about:
       text: |
-        Dayna's SCSI/Link driver 1.2.2, .ENET0, which drives the DaynaPORT that a BlueSCSI Wi-Fi presents. It replaces any other .ENET0 driver.
+        The DaynaPORT SCSI/Link driver version 1.2.2 drives the DaynaPORT network interface of a BlueSCSI Wi-Fi. It replaces any other driver named .ENET0.
     resources:
       - type: DRVR
         id: 62
@@ -79,36 +86,38 @@ packages:
         version: after-driver-name
         by-name: true
 
-  - name: Wi-Fi desk accessory
-    description: The Wi-Fi desk accessory of the BlueSCSI
+  - name: Wi-Fi DA for BlueSCSI
+    description: "• Wi-Fi DA version 1.4"
     about:
       text: |
-        BlueSCSI Wi-Fi DA 1.4, by joshua stein: choose and join a Wi-Fi network from the Apple menu.
+        BlueSCSI Wi-Fi DA 1.4, by Joshua Stein, ISC license: choose and join a Wi-Fi network from the Apple menu.
         https://amendhub.com/jcs/wifi_da
-
-        Copyright (c) 2023-2025 joshua stein <jcs@jcs.org>
-
-        Permission to use, copy, modify, and distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
-
-        THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-
-        BlueSCSI is a trademark of Helgeson Technology Services, LLC and is used with permission.
+      icon: { source: Wi-Fi DA.bin, id: -16000 }
     files:
       - { name: Wi-Fi, source: Wi-Fi DA.bin, folder: apple-menu-items }
 
 bundles:
   - name: Mamba for BlueSCSI Wi-Fi
-    description: "Mamba for BlueSCSI Wi-Fi, with what it needs:"
+    description: Click Install to place
     about:
       text: |
-        Everything a BlueSCSI Wi-Fi needs for Mamba: Mamba, MacTCP, EtherTalk, the Ethernet driver shell, the DaynaPORT driver and the Wi-Fi desk accessory. Each item is installed only where it is missing or older.
+        Installs everything Mamba needs on a Macintosh connected through a BlueSCSI Wi-Fi. Software already on the disk is replaced only by a newer version.
 
-        On System 7.0 to 7.5.2, the Installer in the folder "NSI 1.5.1 for System 7" also updates AppleTalk to 58.1.5, with Apple's fixes; it is not required, and can run before or after this one.
-    packages: [Mamba, MacTCP, EtherTalk Phase 2, Ethernet Shell, DaynaPORT driver, Wi-Fi desk accessory]
+        On System 7.0 to 7.5.2, the Installer in the folder "NSI 1.5.1 for System 7" updates AppleTalk to version 58.1.5. It is recommended but not required, before or after this Installer.
+    packages: [Mamba, MacTCP 2.0.6, EtherTalk Phase 2, Ethernet Driver Shell, DaynaPORT SCSI/Link, Wi-Fi DA for BlueSCSI]
   - name: Mamba for other Ethernet cards
     about:
       text: |
-        Mamba, MacTCP and EtherTalk, for a Macintosh whose Ethernet card already has its driver.
+        Installs Mamba, MacTCP and EtherTalk Phase 2 on a Macintosh whose Ethernet card driver is already installed.
 
-        On System 7.0 to 7.5.2, the Installer in the folder "NSI 1.5.1 for System 7" also updates AppleTalk to 58.1.5, with Apple's fixes; it is not required, and can run before or after this one.
-    packages: [Mamba, MacTCP, EtherTalk Phase 2]
+        On System 7.0 to 7.5.2, the Installer in the folder "NSI 1.5.1 for System 7" updates AppleTalk to version 58.1.5. It is recommended but not required, before or after this Installer.
+    packages: [Mamba, MacTCP 2.0.6, EtherTalk Phase 2]
+
+disk:
+  folder: Installer Files
+  documents:
+    - { name: Read Me, source: Read Me.txt }
+  folders: [NSI 1.4.5 for System 6, NSI 1.5.1 for System 7] # filled by add-nsi-folder.py
+  icons:
+    - [Installer, Mamba Installer Script, Read Me]
+    - [NSI 1.4.5 for System 6, NSI 1.5.1 for System 7, Installer Files]

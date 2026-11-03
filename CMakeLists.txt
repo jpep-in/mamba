@@ -106,7 +106,7 @@ set(MAMBA_ICONS ${CMAKE_CURRENT_BINARY_DIR}/volume_icon.h ${CMAKE_CURRENT_BINARY
 add_custom_command(
     OUTPUT ${MAMBA_ICONS}
     COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/scripts/make-icons.py ${MAMBA_ICONS}
-    DEPENDS scripts/make-icons.py assets/icon/mamba-32.txt)
+    DEPENDS scripts/make-icons.py assets/icon/mamba-32.txt assets/icon/mamba-colour-32.txt)
 add_custom_target(MambaIcons DEPENDS ${MAMBA_ICONS})
 
 # Guest login in the Chooser (docs/en/notes/ch-07-guest-login.md): off by

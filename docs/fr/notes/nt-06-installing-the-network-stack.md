@@ -6,7 +6,7 @@ Banc : Snow v1.5.0 par `snow-runner`, révision `c1023ed` de Mamba. Machines :
 - Macintosh Plus de 4 Mo, System 6.0.8 en anglais ;
 - SE/30 de 8 Mo, System 7.0.1 en anglais.
 
-Outils de [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller), branche `develop`, avec les changements de sa note 27. Statut : exécuté en émulation ; rien n'a été essayé sur matériel. Date : 2 novembre 2026.
+Outils de [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller), branche `develop`, avec les changements de sa note 25. Statut : exécuté en émulation ; rien n'a été essayé sur matériel. Date : 2 novembre 2026.
 
 ## Objet
 
@@ -100,7 +100,7 @@ MAMBA_INIT="," MAMBA_MACHINE=SE30 MAMBA_NETWORK_IMAGE=build/snow/reseau/kit-701-
 
 ## Network Software Installer depuis le disque de Mamba
 
-**Disposition.** Les scripts des deux NSI désignent leurs sources par le nom de leur disquette, « Network Software Installer:AppleTalk Files:… ». Hors de la disquette, l'Installer les cherche dans un dossier de ce nom placé à côté de lui (note 05 de retro68_makeinstaller). [add-nsi-folder.py](../../../installer/add-nsi-folder.py) recopie donc chaque disquette ainsi :
+**Disposition.** Les scripts des deux NSI désignent leurs sources par le nom de leur disquette, « Network Software Installer:AppleTalk Files:… ». Hors de la disquette, l'Installer les cherche dans un dossier de ce nom placé à côté de lui (note 04 de retro68_makeinstaller). [add-nsi-folder.py](../../../installer/add-nsi-folder.py) recopie donc chaque disquette ainsi :
 
 ```
 NSI 1.4.5 for System 6:Installer, Network Software Script, Read Me…

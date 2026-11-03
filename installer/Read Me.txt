@@ -1,0 +1,53 @@
+Mamba Installer
+
+Mamba mounts a shared folder of an SMB server (Samba, macOS file sharing) as a volume in the Finder.
+
+
+INSTALLER CONTENT:
+==================
+
+• Easy Install installs Mamba for BlueSCSI Wi-Fi
+• Custom Install enables Mamba for other Ethernet cards, or any single item.
+
+> No newer component already on your Macintosh is replaced.
+
+
+NOTE:
+=====
+• On System 6, run NSI 1.4.5 Installer first: Mamba needs AppleTalk 58.
+• On System 7.0 to 7.5.2 and without OpenTransport, NSI 1.5.1 installation is recommended (before or after Mamba installation).
+
+
+ON THIS DISK:
+=============
+
+Mamba Installation:
+- Installer
+- Mamba Installer Script
+- Installer Files Folder
+
+Apple's Network Software Installer:
+- NSI 1.4.5 for System 6
+- NSI 1.5.1 for System 7
+
+
+
+CREDITS:
+=========
+
+- Mamba, by Jonathan Pepin, GPL-3.0-or-later. https://github.com/jpep-in/mamba
+
+- Mamba includes libsmb2, by Ronnie Sahlberg and its contributors, under LGPL-2.1. https://github.com/sahlberg/libsmb2
+
+- Mamba is built with Retro68, by Wolfgang Thaller. https://github.com/autc04/Retro68
+
+- Mamba Installer is made with retro68_makeinstaller, by Jonathan Pepin, GPL-3.0-or-later. https://github.com/jpep-in/retro68_makeinstaller
+
+- MacTCP, EtherTalk Phase 2, the Ethernet driver shell and Network Software Installer: Apple Computer, Inc.
+  Network Software Installer 1.4.5: https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Network_Software_Installer/NSI_ZM-1.4.5.sea.bin
+  Network Software Installer 1.5.1: https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Network_Software_Installer/ZM-NSI_1.5.1.sea.bin
+  MacTCP 2.0.4 to 2.0.6 patch: https://download.info.apple.com/Apple_Support_Area/Apple_Software_Updates/English-North_American/Macintosh/Networking-Communications/Other_N-C/MacTCP_2.0.6_Update.sea.bin
+
+- DaynaPORT SCSI/Link driver, from DaynaPORT Installer 7.5.3: Dayna Communications, Inc. BlueSCSI's guide: https://bluescsi.com/docs/WiFi-DaynaPORT
+
+- BlueSCSI Wi-Fi DA, by Joshua Stein, ISC license. https://amendhub.com/jcs/wifi_da

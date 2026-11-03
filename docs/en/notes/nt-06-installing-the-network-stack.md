@@ -6,7 +6,7 @@ Bench: Snow v1.5.0 through `snow-runner`, Mamba revision `c1023ed`. Machines:
 - Macintosh Plus with 4 MB, System 6.0.8 in English;
 - SE/30 with 8 MB, System 7.0.1 in English.
 
-Tools from [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller), branch `develop`, with the changes of its note 27. Status: run in emulation; nothing was tried on hardware. Date: 2 November 2026.
+Tools from [retro68_makeinstaller](https://github.com/jpep-in/retro68_makeinstaller), branch `develop`, with the changes of its note 25. Status: run in emulation; nothing was tried on hardware. Date: 2 November 2026.
 
 ## Purpose
 
@@ -100,7 +100,7 @@ The 113 checks are those of the production profile, without the RAM volume.
 
 ## Network Software Installer from Mamba's disk
 
-**Layout.** The scripts of both NSIs name their sources with their floppy's name, "Network Software Installer:AppleTalk Files:…". Away from the floppy, the Installer looks for them in a folder of that name beside it (note 05 of retro68_makeinstaller). [add-nsi-folder.py](../../../installer/add-nsi-folder.py) therefore copies each floppy as follows:
+**Layout.** The scripts of both NSIs name their sources with their floppy's name, "Network Software Installer:AppleTalk Files:…". Away from the floppy, the Installer looks for them in a folder of that name beside it (note 04 of retro68_makeinstaller). [add-nsi-folder.py](../../../installer/add-nsi-folder.py) therefore copies each floppy as follows:
 
 ```
 NSI 1.4.5 for System 6:Installer, Network Software Script, Read Me…
