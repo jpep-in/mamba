@@ -10,15 +10,15 @@ name: Mamba Installer
 splash:
   black-and-white: Splash.pict
   color: Splash-colour.pict
-easy-install: Mamba for BlueSCSI Wi-Fi
+easy-install-bundle: Mamba for BlueSCSI Wi-Fi
 
 # MacTCP reaches Ethernet through EtherTalk, which needs AppleTalk 58 under System 6.
 # '^0' is the name of the selected disk, as in Apple's scripts.
 requires:
   - name: AppleTalk
     folder: system-folder
-    version: "58.0"
-    before-system: "7.0"
+    min-version: "58.0"
+    when-system-before: "7.0"
     message: "The selected disk named '^0' has System 6 without AppleTalk 58. Mamba cannot be installed on this disk until AppleTalk 58 is installed. Please open the Installer in the folder \"NSI 1.4.5 for System 6\", install AppleTalk, then open this Installer again."
 
 # Descriptions are the lines of Easy Install, after the bundle's
@@ -28,7 +28,7 @@ requires:
 # information windows show the version that each package installs.
 packages:
   - name: Mamba
-    description: "• Mamba"
+    easy-install-text: "• Mamba"
     restart: true
     about:
       text: |
@@ -38,7 +38,7 @@ packages:
       - { name: Mamba, source: Mamba.bin, folder: extensions }
 
   - name: MacTCP 2.0.6
-    description: "• MacTCP version 2.0.6"
+    easy-install-text: "• MacTCP version 2.0.6"
     restart: true
     unless-present:
       - { name: Open Transport Library, folder: extensions, label: Open Transport }
@@ -50,7 +50,7 @@ packages:
       - { name: MacTCP, source: MacTCP.bin, folder: control-panels }
 
   - name: EtherTalk Phase 2
-    description: "• EtherTalk Phase 2 version 2.5.6"
+    easy-install-text: "• EtherTalk Phase 2 version 2.5.6"
     restart: true
     unless-present:
       - { name: Open Transport Library, folder: extensions, label: Open Transport }
@@ -62,7 +62,7 @@ packages:
       - { name: EtherTalk Phase 2, source: EtherTalk Phase 2.bin, folder: extensions }
 
   - name: Ethernet Driver Shell
-    description: ""
+    easy-install-text: ""
     unless-present:
       - { name: Open Transport Library, folder: extensions, label: Open Transport }
     about:
@@ -73,10 +73,10 @@ packages:
         id: 127
         name: .ENET
         source: Network Resources NSI.bin
-        version: after-driver-name
+        version-at: after-driver-name
 
   - name: DaynaPORT SCSI/Link
-    description: "• DaynaPORT SCSI/Link version 1.2.2"
+    easy-install-text: "• DaynaPORT SCSI/Link version 1.2.2"
     about:
       text: |
         The DaynaPORT SCSI/Link driver version 1.2.2 drives the DaynaPORT network interface of a BlueSCSI Wi-Fi. It replaces any other driver named .ENET0.
@@ -85,11 +85,11 @@ packages:
         id: 62
         name: .ENET0
         source: Network Resources SCSI-Link.bin
-        version: after-driver-name
-        by-name: true
+        version-at: after-driver-name
+        replace-by-name: true
 
   - name: Wi-Fi DA for BlueSCSI
-    description: "• Wi-Fi DA version 1.4"
+    easy-install-text: "• Wi-Fi DA version 1.4"
     about:
       text: |
         BlueSCSI Wi-Fi DA 1.4, by Joshua Stein, ISC license: choose and join a Wi-Fi network from the Apple menu.
@@ -100,7 +100,7 @@ packages:
 
 bundles:
   - name: Mamba for BlueSCSI Wi-Fi
-    description: Click Install to place
+    easy-install-text: Click Install to place
     about:
       text: |
         Installs everything Mamba needs on a Macintosh connected through a BlueSCSI Wi-Fi. Software already on the disk is replaced only by a newer version.
@@ -126,7 +126,8 @@ disk:
     # sources takes.
     - name: NSI 1.5.1 for System 7
       source: Network Software Installer 1.5.1.img
-      rename: { Network Software Installer: NSI 1.5.1 Script }
+      renamed-files:
+        - { from: Network Software Installer, name: NSI 1.5.1 Script }
   icons:
     - [Installer, Mamba Installer Script, Read Me]
     - [NSI 1.4.5 for System 6, NSI 1.5.1 for System 7, Installer Files]
