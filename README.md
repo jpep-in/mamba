@@ -6,20 +6,20 @@
 
 Mamba is a native SMB2/3 client for the classic Macintosh. This System 6 extension mounts an SMB file share as a Finder volume: the share appears on the desktop next to the startup disk, and applications open its documents through ordinary File Manager calls. The Macintosh talks to the server directly, over MacTCP, with no gateway or translation server.
 
-Targets: Macintosh Plus (68000, 8 MHz) and SE/30, under **System 6.0.8**; System 6.0.7 and 7.0.1 serve as controls, and System 7.5.3 is tried with Open Transport.
+Targets: Macintosh Plus (68000, 8 MHz) and Mac SE/30, under **System 6.0.8**; System 6.0.7 and 7.0.1 serve as controls, and System 7.5.3 is tried with Open Transport.
 
 ## Why Mamba
 
 Your classic Macintosh opens the shared folders of today's Mac, as one more disk on its desktop, with no gateway, no AppleTalk, through an ordinary internet box.
 
-- **A floppy in a few seconds.** Tested in real conditions on an SE/30 linked over Wi-Fi by a BlueSCSI emulating a DaynaPORT card: the content of a 1.4 MB floppy arrives in about 12 seconds, about 115 KB/s, while Fetch tops out at 88 KB/s over FTP on the same machine ([SM-13](docs/en/notes/sm-13-unchecked-replies.md)). That throughput is a trusted network's, with "Speed over safety" ticked.
-- **Macs of the 80s and 90s meet today's.** macOS 15 file sharing and Samba are tried, in emulation as on the real SE/30.
+- **A floppy in a few seconds.** Tested in real conditions on a Mac SE/30 linked over Wi-Fi by a BlueSCSI emulating a DaynaPORT card: the content of a 1.4 MB floppy arrives in about 12 seconds, about 115 KB/s, while Fetch tops out at 88 KB/s over FTP on the same machine ([SM-13](docs/en/notes/sm-13-unchecked-replies.md)). That throughput is a trusted network's, with "Speed over safety" ticked.
+- **Macs of the 80s and 90s meet today's.** macOS 15 file sharing and Samba are tried, in emulation as on the real Mac SE/30.
 - **Where AppleTalk no longer goes.** Today's internet boxes and Wi-Fi access points do not always carry AppleTalk: on the bench network, AppleShare never saw its server through the box ([BN-04](docs/en/notes/bn-04-appleshare-comparison.md)). Mamba only needs TCP/IP.
 - **Nothing to install on the server.** Mamba speaks SMB directly: no Netatalk, no Raspberry Pi gateway. A Mac's file sharing or a Samba server is enough.
 - **Like AppleShare.** The Chooser looks for servers, asks for the user and the password, and the share appears on the desktop. Types, creators and resource forks are preserved: period applications open their documents.
 - **One file, one floppy.** `Mamba.dsk` holds the "Mamba" file: drag it into the System Folder and restart.
 
-The volume is read-only for now; on a real Plus, MacTCP still lacks room at its first opening.
+The volume is read-only for now; on a Mac Plus, the throughput is limited far more by the processor.
 
 ## User guide
 
@@ -31,13 +31,13 @@ The [user guide](docs/en/user-guide.md) describes the requirements, network prep
 
 ## Status
 
-Mamba is under development. The volume is **read-only**. Most results come from emulation (Snow, Plus and SE/30); the first hardware tests were run on a real SE/30 with a BlueSCSI as a Wi-Fi DaynaPORT.
+Mamba is under development. The volume is **read-only**. Most results come from emulation (Snow, Mac Plus and Mac SE/30); the first hardware tests were run on a real Mac SE/30 with a BlueSCSI as a Wi-Fi DaynaPORT.
 
 - An SMB share, from Samba or macOS file sharing, mounts from the Chooser as a Finder volume. The Finder opens its folders, and applications read their documents from it.
 - The Chooser entry looks for the network's servers (Bonjour, NetBIOS), keeps the servers already used and presents the shares.
 - Finder Info (type, creator) and resource forks are read from the server, stored by `vfs_fruit`, in named streams or in AppleDouble files.
 - Network loss, unmounting and memory release are handled. The memory cost is described in the [Memory](docs/en/how-it-works/memory.md) page.
-- On a real SE/30, server search, connection, mount and the copy of a large file succeeded ([CH-05](docs/en/notes/ch-05-broadcast-discovery-and-dialog.md)). On a real Plus, MacTCP still lacks room at its first opening.
+- On a real Mac SE/30, server search, connection, mount and the copy of a large file succeeded ([CH-05](docs/en/notes/ch-05-broadcast-discovery-and-dialog.md)). Mamba also works on a real Mac Plus, where the throughput is limited far more by the processor.
 - Still to do, among others: writing, and a run against a NAS.
 
 Milestones and evidence: [roadmap](docs/en/roadmap.md).

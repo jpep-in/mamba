@@ -6,20 +6,20 @@
 
 Mamba est un client SMB2/3 natif pour le Macintosh classique. Cette extension System 6 monte un partage de fichiers SMB comme un volume du Finder : le partage apparaît sur le bureau à côté du disque de démarrage, et les applications ouvrent ses documents par les appels ordinaires du File Manager. Le Macintosh dialogue directement avec le serveur, par MacTCP, sans passerelle ni serveur de traduction.
 
-Cibles : Macintosh Plus (68000, 8 MHz) et SE/30, sous **System 6.0.8** ; System 6.0.7 et 7.0.1 servent de contrôle, et System 7.5.3 est essayé avec Open Transport.
+Cibles : Macintosh Plus (68000, 8 MHz) et Mac SE/30, sous **System 6.0.8** ; System 6.0.7 et 7.0.1 servent de contrôle, et System 7.5.3 est essayé avec Open Transport.
 
 ## Pourquoi Mamba
 
 Votre Macintosh classique ouvre les dossiers partagés d'un Mac d'aujourd'hui, comme un disque de plus sur son bureau, sans passerelle, sans AppleTalk, à travers une box internet ordinaire.
 
-- **Une disquette en quelques secondes.** Testé en conditions réelles sur une SE/30 reliée en Wi-Fi par un BlueSCSI émulant une carte DaynaPORT : le contenu d'une disquette de 1,4 Mo arrive en 12 secondes environ, soit environ 115 Ko/s, quand Fetch plafonne à 88 Ko/s en FTP sur la même machine ([SM-13](docs/fr/notes/sm-13-unchecked-replies.md)). Ce débit est celui d'un réseau de confiance, case « Speed over safety » cochée.
-- **Les Macs des années 80 et 90 retrouvent ceux d'aujourd'hui.** Le partage de fichiers de macOS 15 et Samba sont essayés, en émulation comme sur la SE/30 réelle.
+- **Une disquette en quelques secondes.** Testé en conditions réelles sur un Mac SE/30 relié en Wi-Fi par un BlueSCSI émulant une carte DaynaPORT : le contenu d'une disquette de 1,4 Mo arrive en 12 secondes environ, soit environ 115 Ko/s, quand Fetch plafonne à 88 Ko/s en FTP sur la même machine ([SM-13](docs/fr/notes/sm-13-unchecked-replies.md)). Ce débit est celui d'un réseau de confiance, case « Speed over safety » cochée.
+- **Les Macs des années 80 et 90 retrouvent ceux d'aujourd'hui.** Le partage de fichiers de macOS 15 et Samba sont essayés, en émulation comme sur le Mac SE/30 réel.
 - **Là où AppleTalk ne passe plus.** Les box et bornes Wi-Fi d'aujourd'hui ne transmettent pas toujours AppleTalk : sur le réseau du banc, AppleShare n'a jamais vu son serveur à travers la box ([BN-04](docs/fr/notes/bn-04-appleshare-comparison.md)). Mamba n'a besoin que de TCP/IP.
 - **Rien à installer côté serveur.** Mamba parle directement SMB : ni Netatalk, ni Raspberry Pi en passerelle. Le partage de fichiers d'un Mac ou un serveur Samba suffit.
 - **Comme AppleShare.** Le Chooser cherche les serveurs, demande l'utilisateur et le mot de passe, et le partage apparaît sur le bureau. Types, créateurs et resource forks sont préservés : les applications d'époque ouvrent leurs documents.
 - **Un seul fichier, une disquette.** `Mamba.dsk` contient le fichier « Mamba » : le glisser dans le System Folder et redémarrer.
 
-Le volume est pour l'instant en lecture seule ; sur un vrai Plus, MacTCP manque encore de place à sa première ouverture.
+Le volume est pour l'instant en lecture seule ; sur un Mac Plus, le débit est bien plus limité par le processeur.
 
 ## Guide d'utilisation
 
@@ -31,13 +31,13 @@ Le [guide d'utilisation](docs/fr/user-guide.md) décrit la configuration requise
 
 ## État
 
-Mamba est en développement. Le volume est **en lecture seule**. La plupart des résultats sont obtenus en émulation (Snow, Plus et SE/30) ; les premiers essais sur matériel l'ont été sur une SE/30 réelle avec un BlueSCSI en DaynaPORT Wi-Fi.
+Mamba est en développement. Le volume est **en lecture seule**. La plupart des résultats sont obtenus en émulation (Snow, Mac Plus et Mac SE/30) ; les premiers essais sur matériel l'ont été sur un Mac SE/30 réel avec un BlueSCSI en DaynaPORT Wi-Fi.
 
 - Un partage SMB, Samba ou partage de fichiers de macOS, se monte depuis le Chooser comme un volume du Finder. Le Finder en ouvre les dossiers, et les applications y lisent leurs documents.
 - L'entrée du Chooser cherche les serveurs du réseau (Bonjour, NetBIOS), garde les serveurs déjà employés et présente les partages.
 - Finder Info (type, creator) et resource forks sont lus sur le serveur, rangés par `vfs_fruit`, en flux nommés ou en fichiers AppleDouble.
 - La perte du réseau, le démontage et la libération de la mémoire sont traités. Le coût en mémoire est décrit dans la page [Mémoire](docs/fr/how-it-works/memory.md).
-- Sur une SE/30 réelle, la recherche des serveurs, la connexion, le montage et la copie d'un gros fichier ont abouti ([CH-05](docs/fr/notes/ch-05-broadcast-discovery-and-dialog.md)). Sur un Plus réel, MacTCP manque encore de place à sa première ouverture.
+- Sur un Mac SE/30 réel, la recherche des serveurs, la connexion, le montage et la copie d'un gros fichier ont abouti ([CH-05](docs/fr/notes/ch-05-broadcast-discovery-and-dialog.md)). Mamba fonctionne aussi sur un Mac Plus réel, où le débit est bien plus limité par le processeur.
 - Restent à faire, entre autres : l'écriture, et l'essai sur un NAS.
 
 Jalons et preuves : [roadmap](docs/fr/roadmap.md).
