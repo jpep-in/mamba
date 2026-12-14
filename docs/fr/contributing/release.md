@@ -8,7 +8,7 @@ Une version de Mamba se publie sur GitHub par [release.sh](../../../scripts/rele
 
 Le numéro suit la règle des versions ([versioning.md](../../../.claude/rules/versioning.md)) : une seule source, la ligne `set(MAMBA_VERSION x.y.zS)` de `CMakeLists.txt`, dont dérivent la ressource `'vers'` 1, que montre « Get Info », et le « Lisez-moi » de la disquette. `S` est la lettre du stade : `d` pour le développement, `a` pour une alpha, `b` pour une bêta, rien pour une version finale. Le format `'vers'` borne le numéro : majeur de 0 à 99, mineur et correctif de 0 à 9 ; le numéro de préversion, en BCD, va jusqu'à 99. Le code de pays est celui de la France.
 
-Entre deux publications, la ligne porte le stade `d`. Le commit de publication la change, avec les notes de version : le numéro de préversion, qui compte les commits depuis ce changement, ce commit compris, vaut 1. `scripts/release.sh 0.7.0b` publie donc `0.7.0b1`, sous le tag `v0.7.0b1`. Une version qui porte un stade est marquée « pre-release » sur GitHub. Après la publication, un commit à part repasse la ligne au stade `d`.
+Entre deux publications, la ligne porte le stade `d`. Le commit de publication la change, avec les notes de version. `scripts/release.sh 0.7.0` publie la version finale `0.7.0`, sous le tag `v0.7.0` ; son message long garde le hash du commit, `0.7.0 (ec5a6a5)`. Avec un stade, le numéro de préversion, qui compte les commits depuis ce changement, ce commit compris, vaut 1 : `scripts/release.sh 0.7.1b` publie `0.7.1b1`, marquée « pre-release » sur GitHub. Après la publication, un commit à part repasse la ligne au stade `d` : correctif suivant après une version finale (`0.7.1d`), même numéro après une alpha ou une bêta.
 
 ## Prérequis
 
@@ -28,17 +28,17 @@ Le script construit `HEAD`, joue les essais, prépare les archives et les notes 
 ## Publication
 
 ```bash
-scripts/release.sh 0.7.0b
+scripts/release.sh 0.7.0
 ```
 
 Dans l'ordre :
 
 1. **Conditions** : branche `main`, arbre propre, `main` identique à `origin/main`, `gh` connecté, tag libre, ligne `MAMBA_VERSION` différente de la version demandée, sections « Prochaine version » présentes.
-2. **Commit de publication** `release: 0.7.0b1` : la ligne `MAMBA_VERSION`, et les sections « Prochaine version » renommées par le numéro et la date. `scripts/check-docs.py` doit passer.
+2. **Commit de publication** `release: 0.7.0` : la ligne `MAMBA_VERSION`, et les sections « Prochaine version » renommées par le numéro et la date. `scripts/check-docs.py` doit passer.
 3. **Construction** de toutes les cibles, installeur complet compris. Le script s'arrête si l'installeur n'a pas été reconstruit, si la version porte `-dirty` ou si elle diffère de celle attendue.
 4. **Essais**, dont chacun doit passer sans échec ; les journaux restent dans `build/release/VERSION/tests/`.
 5. **Archives et notes**.
-6. **Tag** annoté `v0.7.0b1`, **poussée** de `main` et du tag, **release** créée par `gh release create` avec les deux archives.
+6. **Tag** annoté `v0.7.0`, **poussée** de `main` et du tag, **release** créée par `gh release create` avec les deux archives.
 
 Si une étape échoue après le commit de publication, rien n'a été poussé : le script rappelle la commande qui annule ce commit local.
 

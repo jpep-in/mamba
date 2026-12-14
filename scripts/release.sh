@@ -9,8 +9,9 @@
 # Usage: scripts/release.sh --check       build, test and package HEAD; publish nothing
 #        scripts/release.sh X.Y.Z[d|a|b]  commit the version line and the notes, then
 #                                         the same, then tag, push, create the release
-# The release commit changes the MAMBA_VERSION line, so its non-release number
-# is 1: scripts/release.sh 0.7.0b publishes 0.7.0b1, tag v0.7.0b1.
+# The release commit changes the MAMBA_VERSION line: scripts/release.sh 0.7.0
+# publishes the final 0.7.0, tag v0.7.0; with a stage, the non-release number
+# is 1: scripts/release.sh 0.7.1b publishes 0.7.1b1, tag v0.7.1b1.
 # Prerequisites: the full installer configured (MAKEINSTALLER_TOOLS, installer-kit/),
 # the test bench images (docs/en/contributing/test-bench.md), and for a release
 # `gh auth login` done by the maintainer.
@@ -147,7 +148,14 @@ gh release create "v$release" "$OUT/$floppy_zip" "$OUT/$full_zip" \
 echo "released v$release"
 
 # Back to development: the next builds carry stage d and count from 1 again.
-next="${version%[dab]}d"
+# After a stage release they lead to the same x.y.z; after a final one, to the
+# next fix, x.y.(z+1).
+case "$version" in
+    *[dab]) next="${version%[dab]}d" ;;
+    *.9) next="" ;;
+    *) next="${version%.*}.$(( ${version##*.} + 1 ))d" ;;
+esac
+[ -n "$next" ] || { echo "fix 9 reached: set MAMBA_VERSION by hand"; exit 0; }
 sed -i '' "s/^set(MAMBA_VERSION .*)$/set(MAMBA_VERSION $next)/" CMakeLists.txt
 git commit -q -m "version: $next after the release of $release" -- CMakeLists.txt
 git push -q origin main
