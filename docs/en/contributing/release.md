@@ -6,9 +6,9 @@ A Mamba release is published on GitHub by [release.sh](../../../scripts/release.
 
 ## Version number
 
-The number follows the versioning rule ([versioning.md](../../../.claude/rules/versioning.md)): a single source, the `set(MAMBA_VERSION x.y.z)` line of `CMakeLists.txt`, from which the `'vers'` 1 resource, shown by "Get Info", and the floppy's Read Me derive. The `'vers'` format bounds the number: major from 0 to 99, minor and fix from 0 to 9.
+The number follows the versioning rule ([versioning.md](../../../.claude/rules/versioning.md)): a single source, the `set(MAMBA_VERSION x.y.zS)` line of `CMakeLists.txt`, from which the `'vers'` 1 resource, shown by "Get Info", and the floppy's Read Me derive. `S` is the stage letter: `d` for development, `a` for an alpha, `b` for a beta, nothing for a final version. The `'vers'` format bounds the number: major from 0 to 99, minor and fix from 0 to 9; the non-release number, in BCD, goes up to 99. The country code is France's.
 
-The release commit changes this line alone, with the release notes. The `'vers'` pre-release number, which counts the commits since that change, is therefore 0 in the published version: `0.7.1d0` for tag `v0.7.1`. While the stage is "d", the release is marked "pre-release" on GitHub.
+Between two releases, the line carries stage `d`. The release commit changes it, with the release notes: the non-release number, which counts the commits since that change, that commit included, is 1. `scripts/release.sh 0.7.0b` therefore publishes `0.7.0b1`, under tag `v0.7.0b1`. A version that carries a stage is marked "pre-release" on GitHub. After the release, a separate commit sets the line back to stage `d`.
 
 ## Prerequisites
 
@@ -28,17 +28,17 @@ The script builds `HEAD`, runs the tests, prepares the archives and the notes in
 ## Publishing
 
 ```bash
-scripts/release.sh 0.7.1
+scripts/release.sh 0.7.0b
 ```
 
 In order:
 
-1. **Conditions**: branch `main`, clean tree, `main` identical to `origin/main`, `gh` logged in, tag free, "Next version" sections present.
-2. **Release commit** `release: 0.7.1`: the `MAMBA_VERSION` line, and the "Next version" sections renamed with the number and the date. `scripts/check-docs.py` must pass.
-3. **Build** of every target, the full installer included. The script stops if the installer was not rebuilt, or if the version carries `-dirty`.
+1. **Conditions**: branch `main`, clean tree, `main` identical to `origin/main`, `gh` logged in, tag free, `MAMBA_VERSION` line different from the version asked for, "Next version" sections present.
+2. **Release commit** `release: 0.7.0b1`: the `MAMBA_VERSION` line, and the "Next version" sections renamed with the number and the date. `scripts/check-docs.py` must pass.
+3. **Build** of every target, the full installer included. The script stops if the installer was not rebuilt, if the version carries `-dirty` or if it differs from the one expected.
 4. **Tests**, each of which must pass with no failure; the logs stay in `build/release/VERSION/tests/`.
 5. **Archives and notes**.
-6. Annotated **tag** `v0.7.1`, **push** of `main` and the tag, **release** created by `gh release create` with both archives.
+6. Annotated **tag** `v0.7.0b1`, **push** of `main` and the tag, **release** created by `gh release create` with both archives.
 
 If a step fails after the release commit, nothing has been pushed: the script reminds the command that undoes this local commit.
 

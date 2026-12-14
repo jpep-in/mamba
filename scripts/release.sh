@@ -6,9 +6,11 @@
 # then tags, pushes and creates the GitHub release. Binaries never go into
 # Git: they are only attached to the release.
 #
-# Usage: scripts/release.sh --check     build, test and package HEAD; publish nothing
-#        scripts/release.sh X.Y.Z       commit the version and the notes, then the
-#                                       same, then tag vX.Y.Z, push, create the release
+# Usage: scripts/release.sh --check       build, test and package HEAD; publish nothing
+#        scripts/release.sh X.Y.Z[d|a|b]  commit the version line and the notes, then
+#                                         the same, then tag, push, create the release
+# The release commit changes the MAMBA_VERSION line, so its non-release number
+# is 1: scripts/release.sh 0.7.0b publishes 0.7.0b1, tag v0.7.0b1.
 # Prerequisites: the full installer configured (MAKEINSTALLER_TOOLS, installer-kit/),
 # the test bench images (docs/en/contributing/test-bench.md), and for a release
 # `gh auth login` done by the maintainer.
@@ -25,9 +27,11 @@ die() { echo "release: $*" >&2; exit 1; }
 mode="${1:-}"
 case "$mode" in
     --check) version="" ;;
-    [0-9]*.[0-9]*.[0-9]*) version="$mode" ;;
-    *) die "usage: scripts/release.sh --check | X.Y.Z" ;;
+    [0-9]*.[0-9].[0-9]|[0-9]*.[0-9].[0-9][dab]) version="$mode" ;;
+    *) die "usage: scripts/release.sh --check | X.Y.Z[d|a|b]" ;;
 esac
+# Version published: the stage letter takes the non-release number 1.
+case "$version" in *[dab]) release="${version}1" ;; *) release="$version" ;; esac
 
 # Preconditions: main, clean, in step with origin; for a release, gh logged in
 # and the tag free.
@@ -38,19 +42,20 @@ if [ -n "$version" ]; then
     git fetch -q origin main
     [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "main differs from origin/main"
     gh auth status > /dev/null 2>&1 || die "gh is not logged in: run gh auth login"
-    git rev-parse -q --verify "refs/tags/v$version" > /dev/null && die "tag v$version exists"
+    git rev-parse -q --verify "refs/tags/v$release" > /dev/null && die "tag v$release exists"
+    grep -q "^set(MAMBA_VERSION $version)$" CMakeLists.txt && die "MAMBA_VERSION is already $version: the release commit must change it"
     grep -q '^## Prochaine version$' "$NOTES_FR" || die "$NOTES_FR has no « ## Prochaine version » section"
     grep -q '^## Next version$' "$NOTES_EN" || die "$NOTES_EN has no « ## Next version » section"
 fi
 
-# Release commit: the version line alone changes the 'vers' build number to 0
+# Release commit: the version line changes, so the 'vers' non-release number is 1
 # (.claude/rules/versioning.md); the notes section takes the version and date.
 if [ -n "$version" ]; then
     sed -i '' "s/^set(MAMBA_VERSION .*)$/set(MAMBA_VERSION $version)/" CMakeLists.txt
-    sed -i '' "s/^## Prochaine version$/## $version — $(LC_ALL=fr_FR.UTF-8 date '+%-d %B %Y')/" "$NOTES_FR"
-    sed -i '' "s/^## Next version$/## $version — $(LC_ALL=en_US.UTF-8 date '+%-d %B %Y')/" "$NOTES_EN"
+    sed -i '' "s/^## Prochaine version$/## $release — $(LC_ALL=fr_FR.UTF-8 date '+%-d %B %Y')/" "$NOTES_FR"
+    sed -i '' "s/^## Next version$/## $release — $(LC_ALL=en_US.UTF-8 date '+%-d %B %Y')/" "$NOTES_EN"
     python3 -I scripts/check-docs.py
-    git commit -q -m "release: $version" -- CMakeLists.txt "$NOTES_FR" "$NOTES_EN"
+    git commit -q -m "release: $release" -- CMakeLists.txt "$NOTES_FR" "$NOTES_EN"
     echo "release commit $(git rev-parse --short HEAD); on failure below, undo it with: git reset --hard HEAD~1"
 fi
 
@@ -61,6 +66,7 @@ cmake --build "$B"
 long="$(head -1 "$B/version.txt")"
 short="${long%% *}"
 case "$long" in *-dirty*) die "built from modified sources: $long" ;; esac
+[ -z "$version" ] || [ "$short" = "$release" ] || die "built $short, expected $release"
 OUT="build/release/$short"
 rm -rf "$OUT" && mkdir -p "$OUT/tests" "$OUT/floppy" "$OUT/full"
 echo "version $long"
@@ -115,9 +121,9 @@ full_zip="mamba-$short-installer-and-binaries.zip"
 # Release notes: the version's section of both pages, then the assets.
 section() { awk -v h="$2" '$0 ~ "^## " {on = (index($0, h) == 4)} on && !/^## /' "$1"; }
 {
-    section "$NOTES_EN" "${version:-Next version}"
+    section "$NOTES_EN" "${release:-Next version}"
     echo; echo "---"; echo
-    section "$NOTES_FR" "${version:-Prochaine version}"
+    section "$NOTES_FR" "${release:-Prochaine version}"
     echo; echo "## Assets"; echo
     echo "| File | Content | SHA-256 |"
     echo "| --- | --- | --- |"
@@ -126,16 +132,23 @@ section() { awk -v h="$2" '$0 ~ "^## " {on = (index($0, h) == 4)} on && !/^## /'
     echo
     echo "Built from $long. Release tests: host tests, MambaTest matrix (Plus and SE/30, 6.0.8, 6.0.7, 7.0.1), network bench on the Plus (diagnostic and production profiles) and on the SE/30 under 7.0.1, all under Snow; see the release procedure for what is not covered."
 } > "$OUT/notes.md"
-[ -n "$(section "$NOTES_EN" "${version:-Next version}")" ] || die "empty release notes"
+[ -n "$(section "$NOTES_EN" "${release:-Next version}")" ] || die "empty release notes"
 echo "archives and notes in $OUT"
 
 [ -n "$version" ] || { echo "check done: nothing published"; exit 0; }
 
 # Publication: tag the release commit, push it, create the release.
-git tag -a "v$version" -m "Mamba $version ($long)"
-git push -q origin main "v$version"
+git tag -a "v$release" -m "Mamba $long"
+git push -q origin main "v$release"
 prerelease=()
 case "$short" in *d[0-9]*|*a[0-9]*|*b[0-9]*) prerelease=(--prerelease) ;; esac
-gh release create "v$version" "$OUT/$floppy_zip" "$OUT/$full_zip" \
-    --title "Mamba $version" --notes-file "$OUT/notes.md" "${prerelease[@]}"
-echo "released v$version"
+gh release create "v$release" "$OUT/$floppy_zip" "$OUT/$full_zip" \
+    --title "Mamba $release" --notes-file "$OUT/notes.md" "${prerelease[@]}"
+echo "released v$release"
+
+# Back to development: the next builds carry stage d and count from 1 again.
+next="${version%[dab]}d"
+sed -i '' "s/^set(MAMBA_VERSION .*)$/set(MAMBA_VERSION $next)/" CMakeLists.txt
+git commit -q -m "version: $next after the release of $release" -- CMakeLists.txt
+git push -q origin main
+echo "main back to $next"

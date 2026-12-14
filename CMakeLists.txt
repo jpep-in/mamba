@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.16)
 
-# Mamba's version, alone on its line: its build number counts the commits
-# since this line last changed (.claude/rules/versioning.md).
-set(MAMBA_VERSION 0.7.0)
-project(Mamba VERSION ${MAMBA_VERSION} LANGUAGES C ASM)
+# Mamba's version, alone on its line: x.y.z and the stage letter (d, a, b,
+# none for a final version); the non-release number counts the commits since
+# this line last changed (.claude/rules/versioning.md).
+set(MAMBA_VERSION 0.7.0d)
+string(REGEX REPLACE "[dab]$" "" MAMBA_VERSION_NUMBER "${MAMBA_VERSION}")
+project(Mamba VERSION ${MAMBA_VERSION_NUMBER} LANGUAGES C ASM)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Retro68")
     message(FATAL_ERROR "Configure with the Retro68 toolchain (see CMakeUserPresets.json)")
@@ -90,12 +92,12 @@ file(GLOB EXTENSION_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/extension/*.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/extension/ram_volume/*.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/extension/smb_volume/*.c)
 # Version (.claude/rules/versioning.md): the 'vers' 1 resource included by
-# the .r files and the long version of the disk, from PROJECT_VERSION and
+# the .r files and the long version of the disk, from MAMBA_VERSION and
 # git, regenerated at each build, rewritten only when they change.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_custom_target(MambaVersion
     COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/scripts/make-version.py
-            ${PROJECT_VERSION} ${CMAKE_CURRENT_BINARY_DIR}/version.r
+            ${MAMBA_VERSION} ${CMAKE_CURRENT_BINARY_DIR}/version.r
             ${CMAKE_CURRENT_BINARY_DIR}/version.txt
     BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/version.r ${CMAKE_CURRENT_BINARY_DIR}/version.txt)
 

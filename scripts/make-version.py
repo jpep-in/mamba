@@ -5,18 +5,26 @@
 long version, for the distribution disk. Both files are rewritten only when
 they change, so that an unchanged version rebuilds nothing.
 
-Usage: python3 -I scripts/make-version.py X.Y.Z version.r version.txt
+Usage: python3 -I scripts/make-version.py X.Y.Z[d|a|b] version.r version.txt
 'vers' layout (Inside Macintosh: Macintosh Toolbox Essentials, Finder
 Interface): major in BCD, minor and bug fix in two nibbles, stage (0x20
-development), non-release revision, region code, short then long Pascal
-strings, in MacRoman."""
+development, 0x40 alpha, 0x60 beta, 0x80 final), non-release revision in BCD,
+region code (1, France), short then long Pascal strings, in MacRoman."""
 import pathlib
+import re
 import subprocess
 import sys
 
+STAGES = {"d": 0x20, "a": 0x40, "b": 0x60, "": 0x80}
+REGION_FRANCE = 1
+
 version, rez_out, text_out = sys.argv[1:4]
 repo = pathlib.Path(__file__).resolve().parent.parent
-major, minor, fix = (int(p) for p in version.split("."))
+m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)([dab]?)", version)
+if not m:
+    sys.exit(f"version {version}: expected X.Y.Z followed by d, a, b or nothing")
+major, minor, fix = (int(p) for p in m.groups()[:3])
+stage = m.group(4)
 if not (0 <= major <= 99 and 0 <= minor <= 9 and 0 <= fix <= 9):
     sys.exit(f"version {version}: 'vers' holds a major of 0-99, a minor and a fix of 0-9")
 
@@ -26,19 +34,22 @@ def git(*args):
                           text=True).stdout.strip()
 
 
-# Build number: commits since the last change of the MAMBA_VERSION line.
+# Non-release number: commits since the last change of the MAMBA_VERSION
+# line, that commit included, so that the release commit is 1. Two BCD
+# digits in 'vers': at most 99. A final version has none.
 base = git("log", "-1", "--format=%H", "-G", r"set\(MAMBA_VERSION", "--", "CMakeLists.txt")
-build = int(git("rev-list", "--count", f"{base}..HEAD") or 0) if base else 0
-build = min(build, 255)
+build = int(git("rev-list", "--count", f"{base}^..HEAD") or 0) if base else 0
+build = min(build, 99) if stage else 0
 commit = git("rev-parse", "--short", "HEAD") or "unknown"
 if subprocess.run(["git", "-C", str(repo), "diff", "--quiet", "HEAD", "--", "src", "external",
                    "patches", "CMakeLists.txt", "scripts/make-disk.py",
                    "scripts/make-version.py"]).returncode != 0:
     commit += "-dirty"
 
-short = f"{major}.{minor}.{fix}d{build}"
+short = f"{major}.{minor}.{fix}" + (f"{stage}{build}" if stage else "")
 long = f"{short} ({commit}), © 2026 Jonathan Pepin, GPL-3.0"
-data = bytes([int(str(major), 16), minor << 4 | fix, 0x20, build, 0, 0])
+data = bytes([int(str(major), 16), minor << 4 | fix, STAGES[stage], int(str(build), 16),
+              REGION_FRANCE >> 8, REGION_FRANCE & 0xFF])
 for s in (short, long):
     b = s.encode("mac_roman")
     data += bytes([len(b)]) + b
