@@ -20,13 +20,15 @@ The following behaviours were observed under Snow with the System 6.0.8 Finder, 
 - **Writes attempted.** The Finder tries to enlarge the Desktop (`SetEOF`, `Allocate`) and tolerates the `wPrErr` refusal of a locked volume.
 - **Volume signature.** With the HFS signature `$4244` in the VCB, the Finder asks for `GetVolInfo`, enumerates with `GetCatInfo` and sees the folders. With another signature, it treats the volume as flat and shows only the files of the root.
 - **Icon positions.** Without the `fInited` bit, the Finder places the icons itself. On a locked volume, it cannot record these positions and recomputes them every time the window opens.
-- **Volume icon.** The Finder asks the drive's driver for the icon (`Control` 21 and 22); without a driver, it shows a floppy.
+- **Volume icon.** The Finder asks the drive's driver for the icon (`Control` 21 and 22); without a driver, it shows a floppy. That icon exists only in black and white. The System 7 Finder draws the volume's custom icon instead when the root folder carries the `kHasCustomIcon` flag (`frFlags` `$0400`): it reads it from the `ICN#`, `icl8` and `icl4` −16455 resources of the invisible "Icon\r" file at the root (Inside Macintosh: More Macintosh Toolbox, 9-24).
 - **Unmounting.** When the volume is dragged to the Trash, the Finder closes the Desktop, calls `Eject`, then `UnmountVol` only if `Eject` succeeded ([unmounting](../notes/fn-02-eject-before-unmountvol.md)).
 - **Opening and launching.** The Finder warns that each document of the volume is locked, then launches its application, whether it is on the startup disk or on the volume itself. When it launches an application of the volume, it calls `HSetVol` on that volume; when the application quits, it does not reopen the volume window, whose state it could not save ([FN-04](../notes/fn-04-document-types-and-applications.md)).
 
 ## Mamba's design
 
 **Synthesised Desktop.** The SMB volume presents at its root an invisible "Desktop" file, of type `FNDR` and creator `ERIK`, absent from the server. Its 322-byte resource fork, built in [desktop_file.c](../../../src/extension/desktop_file.c), contains the single `'STR '` 0 resource "Finder 1.0", modelled on the first item of a Desktop created by the Finder. No other resource is needed to display the volume.
+
+**Colour icon under System 7.** Under System 7 or later (`SysVersion` ≥ `$0700`), the SMB volume also presents at its root an invisible "Icon\r" file, of type `icon` and creator `MACS`, absent from the server, and its root folder carries `kHasCustomIcon`. The 2,150-byte resource fork, served from memory like the Desktop's, contains the `ICN#`, `icl8` and `icl4` −16455 of the volume icon; [make-icons.py](../../../scripts/make-icons.py) generates it from the same sources as the icon of the "Mamba" file ([custom_icon.h](../../../src/extension/custom_icon.h)). Under System 6, neither the file nor the flag is presented: that `frFlags` bit had another use for the Finder there. The file, the flag and the reading of the icon by the Resource Manager are checked in emulation; the colour rendering is not, as Snow emulates only black-and-white screens ([FN-07](../notes/fn-07-volume-colour-icon.md)).
 
 **Locked volume.** The SMB volume's VCB carries both the software and the hardware lock bits. The Finder shows a padlock in the window, and TeachText warns that the document cannot be saved.
 
@@ -58,4 +60,5 @@ The following behaviours were observed under Snow with the System 6.0.8 Finder, 
 - [FN-04 · Document types and an application launched from the share](../notes/fn-04-document-types-and-applications.md)
 - [FN-05 · List view by name](../notes/fn-05-list-view-by-name.md)
 - [FN-06 · Copies not locked](../notes/fn-06-copies-not-locked.md)
+- [FN-07 · Colour icon of the volume under System 7](../notes/fn-07-volume-colour-icon.md)
 - [FS-05 · Tree and names](../notes/fs-05-tree-and-names.md)

@@ -101,8 +101,11 @@ add_custom_target(MambaVersion
 
 # Icons (assets/icon/README.md): the volume icon of the .Mamba driver and,
 # the same, the 'ICN#' of the "Mamba" file's bundle shown by the Chooser,
-# with their masks, from the pixel source of assets/icon.
-set(MAMBA_ICONS ${CMAKE_CURRENT_BINARY_DIR}/volume_icon.h ${CMAKE_CURRENT_BINARY_DIR}/file_icon.r)
+# with their masks, from the pixel source of assets/icon; and the resource
+# fork of the "Icon\r" file that gives the SMB volume its colour icon under
+# System 7.
+set(MAMBA_ICONS ${CMAKE_CURRENT_BINARY_DIR}/volume_icon.h ${CMAKE_CURRENT_BINARY_DIR}/custom_icon_fork.h
+    ${CMAKE_CURRENT_BINARY_DIR}/file_icon.r)
 add_custom_command(
     OUTPUT ${MAMBA_ICONS}
     COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/scripts/make-icons.py ${MAMBA_ICONS}

@@ -6,6 +6,12 @@ black, '.' white):
 
 - volume_icon.h: the volume icon, returned by the .Mamba driver to the
   Finder through Control 21 and 22 (Inside Macintosh V-470);
+- custom_icon_fork.h: the resource fork of the invisible "Icon\\r" file that
+  the SMB volume serves at its root under System 7, with the 'ICN#', 'icl8'
+  and 'icl4' -16455 (kCustomIconResource): the Finder of System 7 shows them
+  as the volume's icon when the root folder has the kHasCustomIcon flag
+  (Inside Macintosh: More Macintosh Toolbox, 1-122 for the fork's layout,
+  9-24 for the custom icon);
 - file_icon.r: the 'ICN#' 128 of the "Mamba" file's bundle, the same icon,
   shown by the Chooser and the Finder, and its colour versions 'icl8' 128
   and 'icl4' 128 from assets/icon/mamba-colour-32.txt, which the Finder of
@@ -21,9 +27,9 @@ icons have no mask of their own: the Finder takes the 'ICN#' one. An 'icl8'
 holds one index of the default 8-bit colour table per pixel, an 'icl4' one
 index of the default 4-bit table per half byte, high half first (Inside
 Macintosh: More Macintosh Toolbox, 9-23; Imaging With QuickDraw, 4-92).
-Both files are rewritten only when they change.
+The files are rewritten only when they change.
 
-Usage: python3 -I scripts/make-icons.py volume_icon.h file_icon.r
+Usage: python3 -I scripts/make-icons.py volume_icon.h custom_icon_fork.h file_icon.r
        python3 -I scripts/make-icons.py --colour-png OUT.png SCALE
 The second form writes the colour icon as a PNG, each pixel SCALE times
 larger, transparent outside its mask: the picture of the colour splash
@@ -146,7 +152,7 @@ if sys.argv[1:2] == ["--colour-png"]:
     write_colour_png(sys.argv[2], int(sys.argv[3]))
     sys.exit(0)
 
-volume_h, file_r = sys.argv[1:3]
+volume_h, fork_h, file_r = sys.argv[1:4]
 
 mono = read_pixels("mamba")
 data = icn(mono)
@@ -158,6 +164,40 @@ write_if_changed(volume_h, HEADER.format(
     source="assets/icon/mamba-32.txt")
     + "#ifndef MAMBA_VOLUME_ICON_H\n#define MAMBA_VOLUME_ICON_H\n\n"
     + "static const unsigned char kMambaIcon[256] = {\n" + lines + "\n};\n\n#endif\n")
+
+def resource_fork(resources, ident):
+    """A resource fork holding one resource of each type, all of ID ident:
+    header, data at 256 (as the File Manager's own forks), then the map with
+    its type list and reference lists; no names, no attributes."""
+    data = b"".join(struct.pack(">I", len(body)) + body for _, body in resources)
+    types = len(resources)
+    type_list = struct.pack(">h", types - 1)
+    refs, offset = b"", 0
+    for i, (kind, body) in enumerate(resources):
+        type_list += kind.encode("ascii") + struct.pack(">hh", 0, 2 + 8 * types + 12 * i)
+        refs += struct.pack(">hhI", ident, -1, offset) + bytes(4)  # attributes 0: high byte
+        offset += 4 + len(body)
+    map_body = bytes(16 + 4 + 2 + 2) + struct.pack(">hh", 28, 28 + len(type_list) + len(refs))
+    resource_map = map_body + type_list + refs
+    header = struct.pack(">IIII", 256, 256 + len(data), len(data), len(resource_map))
+    return header + bytes(240) + data + header + resource_map[16:]
+
+
+def c_bytes(data):
+    return ",\n".join("    " + ", ".join(f"0x{b:02X}" for b in data[i:i + 16])
+                      for i in range(0, len(data), 16))
+
+
+fork = resource_fork([("ICN#", data), ("icl8", icl8), ("icl4", icl4)], -16455)
+write_if_changed(fork_h, HEADER.format(
+    what="Resource fork of the \"Icon\\r\" file of the SMB volume: 'ICN#', 'icl8'\n"
+         " * and 'icl4' -16455, the volume's colour icon under System 7.",
+    source="assets/icon/mamba-32.txt and mamba-colour-32.txt")
+    + "#ifndef MAMBA_CUSTOM_ICON_FORK_H\n#define MAMBA_CUSTOM_ICON_FORK_H\n\n"
+    + f"enum {{ kCustomIconForkSize = {len(fork)} }};\n\n"
+    + "static const unsigned char kCustomIconFork[kCustomIconForkSize] = {\n" + c_bytes(fork)
+    + "\n};\n\n#endif\n")
+
 
 def rez_data(kind, data):
     lines = "\n".join(f'\t$"{data[i:i + 16].hex().upper()}"' for i in range(0, len(data), 16))

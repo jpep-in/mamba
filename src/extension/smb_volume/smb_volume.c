@@ -22,6 +22,7 @@
 
 #include <string.h>
 
+#include "../custom_icon.h"
 #include "smb_volume.h"
 #include "smb_volume_internal.h"
 
@@ -108,6 +109,13 @@ static short mount(void)
     smb_node_set_id(desktop, kSmbDesktopID);
     desktop->parent = kRootDirID;
     memcpy(desktop->name, "\pDesktop", 9);                  /* with the final 0 */
+    if (custom_icon_supported()) {
+        SmbNode *icon = smb_node_new();
+
+        smb_node_set_id(icon, kSmbIconID);
+        icon->parent = kRootDirID;
+        memcpy(icon->name, "\pIcon\r", 7);                  /* with the final 0 */
+    }
     if (smb_list_folder(root) != 0)
         return ioErr;
     memset(&gSmbVCB, 0, sizeof(gSmbVCB));
@@ -160,7 +168,7 @@ static void fill_file_info(char *pb, SmbNode *n, int catalog)
     pb[31] = 0;                                             /* ioACUser: all rights */
     memset(pb + 32, 0, 16);
     smb_finder_type(n, pb + 32);
-    if (n->id == kSmbDesktopID) {
+    if (smb_synthesized(n)) {
         write16(pb + 40, kFinderInvisible);
     } else {
         write16(pb + 40, (int16_t)(n->finder_info[8] << 8 | kFinderInited));  /* fdFlags */
@@ -201,7 +209,9 @@ static void fill_folder_info(char *pb, SmbNode *n, int enumerated)
     write16(pb + 34, 40);
     write16(pb + 36, 300);
     write16(pb + 38, 40 + kGridLeft + kGridColumns * kGridWidth);
-    write16(pb + 40, kFinderInited);
+    /* The root's custom icon: the "Icon\r" file exists only under System 7. */
+    write16(pb + 40, (int16_t)(kFinderInited |
+                               (n->id == kRootDirID && smb_node(kSmbIconID) != NULL ? kHasCustomIcon : 0)));
     put_grid_position(pb + 42, n->rank);
     write16(pb + 46, kFinderNameView);
     write32(pb + 48, n->id);

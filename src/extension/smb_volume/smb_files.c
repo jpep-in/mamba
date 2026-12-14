@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../custom_icon.h"
 #include "../desktop_file.h"
 #include "smb_volume_internal.h"
 
@@ -81,7 +82,7 @@ static int open_on_server(SmbNode *n, int rsrc, struct smb2fh **handle)
 
 /* Open, OpenRF: read-only. The data fork is opened on the server, the
  * resource fork through its AFP_Resource stream when it is not empty; the
- * Desktop's is in memory. */
+ * Desktop's and the "Icon\r" file's are in memory. */
 short smb_open(char *pb, int rsrc, char *free_fcb)
 {
     unsigned char perm = (unsigned char)pb[27];
@@ -102,7 +103,7 @@ short smb_open(char *pb, int rsrc, char *free_fcb)
         return permErr;
     }
     size = rsrc ? smb_resource_size(n) : (int32_t)n->size;
-    if (n->id != kSmbDesktopID && (!rsrc || size > 0)) {
+    if (!smb_synthesized(n) && (!rsrc || size > 0)) {
         int status;
 
         if (gConnectionLost)
@@ -282,9 +283,12 @@ short smb_read(char *pb, char *fcb, int16_t refnum)
         pos = eof;
     n = req < eof - pos ? req : eof - pos;
     if (slot < 0) {                                         /* resource fork in memory */
-        if (n > 0 && read32(fcb + kFcbFileNum) == kSmbDesktopID && (fcb[kFcbFlags] & kFcbResource)) {
-            n = newline_span(desktop_resource_fork() + pos, n, newline);
-            memcpy(buf, desktop_resource_fork() + pos, (size_t)n);
+        const unsigned char *fork = read32(fcb + kFcbFileNum) == kSmbIconID ? custom_icon_resource_fork()
+                                                                             : desktop_resource_fork();
+
+        if (n > 0 && (fcb[kFcbFlags] & kFcbResource)) {
+            n = newline_span(fork + pos, n, newline);
+            memcpy(buf, fork + pos, (size_t)n);
         }
         done = n;
     } else {

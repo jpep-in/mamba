@@ -7,7 +7,8 @@
  * Second drive and second VCB, read-only. The catalog is a node table filled
  * folder by folder. UTF-8 names become MacRoman names (mac_names.h); a name
  * that loses characters, is too long or collides gets '#' and its ID. The Desktop the Finder needs on a locked
- * volume is synthesized at the root.
+ * volume is synthesized at the root, and under System 7 the "Icon\r" file
+ * of the volume's colour icon.
  */
 #ifndef MAMBA_SMB_VOLUME_INTERNAL_H
 #define MAMBA_SMB_VOLUME_INTERNAL_H
@@ -33,6 +34,7 @@
 enum {
     kSmbVRefNum = -78,
     kSmbDesktopID = 3,
+    kSmbIconID = 4,                    /* "Icon\r", System 7 (custom_icon.h) */
     kMaxSmbNodes = 512,
     kMacEpochOffset = 2082844800UL,    /* seconds from 1904 to 1970 */
     /* afpAccessDenied, the error an AppleShare volume returns for a file
@@ -89,6 +91,12 @@ void smb_wait_callback(struct smb2_context *smb2, int status, void *data, void *
 int smb_pump(SmbWait *wait, long ticks);
 void smb_disconnect(void);
 const char *smb_share_name(void);
+
+/* Files served from memory, not from the server: Desktop and "Icon\r". */
+static inline int smb_synthesized(const SmbNode *n)
+{
+    return n->id == kSmbDesktopID || n->id == kSmbIconID;
+}
 
 /* smb_volume.c: the volume. */
 short smb_volume_drive(void);

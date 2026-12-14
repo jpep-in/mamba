@@ -311,7 +311,7 @@ int smb_evict(const SmbNode *keep)
         for (i = 0; i < kMaxSmbNodes; i++) {
             SmbNode *n = &gSmbNodes[i];
 
-            if (n->id != 0 && n->parent == victim->id && !n->dir && n->id != kSmbDesktopID &&
+            if (n->id != 0 && n->parent == victim->id && !n->dir && !smb_synthesized(n) &&
                 refnum_of_open_file(&gSmbVCB, n->id) == 0) {
                 smb_node_free(n);
                 freed++;

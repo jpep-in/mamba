@@ -24,6 +24,7 @@
  */
 #include <string.h>
 
+#include "../custom_icon.h"
 #include "../desktop_file.h"
 #include "../file_types.h"
 #include "smb_volume_internal.h"
@@ -200,7 +201,7 @@ static int queue_requests(MetaRequest *m)
 
 static int needs_metadata(const SmbNode *n, int32_t parent)
 {
-    return n->id != 0 && !n->has_metadata && !n->dir && n->id != kSmbDesktopID &&
+    return n->id != 0 && !n->has_metadata && !n->dir && !smb_synthesized(n) &&
            n->parent == parent;
 }
 
@@ -266,6 +267,10 @@ void smb_finder_type(SmbNode *n, char *finfo)
         memcpy(finfo, "FNDRERIK", 8);
         return;
     }
+    if (n->id == kSmbIconID) {
+        memcpy(finfo, "iconMACS", 8);                       /* as the Finder makes it */
+        return;
+    }
     fetch_metadata(n);
     if (memcmp(n->finder_info, "\0\0\0\0", 4) != 0 && memcmp(n->finder_info + 4, "\0\0\0\0", 4) != 0) {
         memcpy(finfo, n->finder_info, 8);
@@ -279,6 +284,8 @@ int32_t smb_resource_size(SmbNode *n)
 {
     if (n->id == kSmbDesktopID)
         return kDesktopResourceSize;
+    if (n->id == kSmbIconID)
+        return custom_icon_fork_size();
     fetch_metadata(n);
     return (int32_t)n->resource_size;
 }

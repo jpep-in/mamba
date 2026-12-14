@@ -20,13 +20,15 @@ Les comportements suivants ont été constatés sous Snow avec le Finder du Syst
 - **Écritures tentées.** Le Finder essaie d'agrandir le Desktop (`SetEOF`, `Allocate`) et tolère le refus `wPrErr` d'un volume verrouillé.
 - **Signature du volume.** Avec la signature HFS `$4244` dans le VCB, le Finder demande `GetVolInfo`, énumère par `GetCatInfo` et voit les dossiers. Avec une autre signature, il traite le volume comme plat et n'affiche que les fichiers de la racine.
 - **Positions des icônes.** Sans le bit `fInited`, le Finder place lui-même les icônes. Sur un volume verrouillé, il ne peut pas enregistrer ces positions et recommence le calcul à chaque ouverture de la fenêtre.
-- **Icône du volume.** Le Finder demande l'icône au driver du drive (`Control` 21 et 22) ; sans driver, il affiche une disquette.
+- **Icône du volume.** Le Finder demande l'icône au driver du drive (`Control` 21 et 22) ; sans driver, il affiche une disquette. Cette icône n'existe qu'en noir et blanc. Le Finder de System 7 dessine à la place l'icône personnalisée du volume quand le dossier racine porte le drapeau `kHasCustomIcon` (`frFlags` `$0400`) : il la lit dans les ressources `ICN#`, `icl8` et `icl4` −16455 du fichier invisible « Icon\r » de la racine (Inside Macintosh: More Macintosh Toolbox, 9-24).
 - **Démontage.** Quand le volume est glissé vers la corbeille, le Finder ferme le Desktop, appelle `Eject`, puis `UnmountVol` seulement si `Eject` a réussi ([démontage](../notes/fn-02-eject-before-unmountvol.md)).
 - **Ouverture et lancement.** Le Finder prévient que chaque document du volume est verrouillé, puis lance son application, qu'elle soit sur le disque de démarrage ou sur le volume lui-même. Au lancement d'une application du volume, il appelle `HSetVol` sur ce volume ; quand l'application se termine, il ne rouvre pas la fenêtre du volume, dont il n'a pas pu enregistrer l'état ([FN-04](../notes/fn-04-document-types-and-applications.md)).
 
 ## Conception de Mamba
 
 **Desktop synthétisé.** Le volume SMB présente à sa racine un fichier invisible « Desktop », de type `FNDR` et de creator `ERIK`, absent du serveur. Sa resource fork de 322 octets, construite dans [desktop_file.c](../../../src/extension/desktop_file.c), contient la seule ressource `'STR '` 0 « Finder 1.0 », sur le modèle du premier élément d'un Desktop créé par le Finder. Aucune autre ressource n'est nécessaire à l'affichage du volume.
+
+**Icône en couleur sous System 7.** Sous System 7 ou plus (`SysVersion` ≥ `$0700`), le volume SMB présente aussi à sa racine un fichier invisible « Icon\r », de type `icon` et de creator `MACS`, absent du serveur, et son dossier racine porte `kHasCustomIcon`. La resource fork de 2 150 octets, servie depuis la mémoire comme celle du Desktop, contient l'`ICN#`, l'`icl8` et l'`icl4` −16455 de l'icône du volume ; [make-icons.py](../../../scripts/make-icons.py) la génère depuis les mêmes sources que l'icône du fichier « Mamba » ([custom_icon.h](../../../src/extension/custom_icon.h)). Sous System 6, ni le fichier ni le drapeau ne sont présentés : ce bit de `frFlags` y avait un autre usage pour le Finder. Le fichier, le drapeau et la lecture de l'icône par le Resource Manager sont vérifiés en émulation ; le rendu en couleur ne l'est pas, Snow n'émulant que des écrans noir et blanc ([FN-07](../notes/fn-07-volume-colour-icon.md)).
 
 **Volume verrouillé.** Le VCB du volume SMB porte le bit de verrouillage logiciel et matériel. Le Finder affiche un cadenas dans la fenêtre, et TeachText prévient que le document ne pourra pas être enregistré.
 
@@ -58,4 +60,5 @@ Les comportements suivants ont été constatés sous Snow avec le Finder du Syst
 - [FN-04 · Types de documents et application lancée depuis le partage](../notes/fn-04-document-types-and-applications.md)
 - [FN-05 · Vue en liste par nom](../notes/fn-05-list-view-by-name.md)
 - [FN-06 · Copies non verrouillées](../notes/fn-06-copies-not-locked.md)
+- [FN-07 · Icône en couleur du volume sous System 7](../notes/fn-07-volume-colour-icon.md)
 - [FS-05 · Arborescence et noms](../notes/fs-05-tree-and-names.md)

@@ -11,6 +11,7 @@
  * Each is mounted in turn, checked, then unmounted.
  */
 #include <Files.h>
+#include <OSUtils.h>
 #include <Resources.h>
 
 #include <stdio.h>
@@ -24,7 +25,17 @@
 enum { kSmbVRefNum = -78, kResourceForkSize = 333 };
 #define kResourceText "Ressource temoin Mamba"      /* 'STR ' 128 of Avec-ressources */
 
-/* Root items: the synthesised Desktop and the three files; no "._" file. */
+/* System 7 or later: the volume then also synthesises "Icon\r" at its root
+ * (src/extension/custom_icon.h). */
+static int system_7(void)
+{
+    SysEnvRec env;
+
+    return SysEnvirons(1, &env) == noErr && env.systemVersion >= 0x0700;
+}
+
+/* Root items: the synthesised Desktop, under System 7 the synthesised
+ * "Icon\r", and the three files; no "._" file. */
 static void test_root_items(const char *share)
 {
     unsigned char name[64];
@@ -45,9 +56,59 @@ static void test_root_items(const char *share)
         count++;
         companions += name[0] >= 2 && name[1] == '.' && name[2] == '_';
     }
-    sprintf(what, "%s: four root items, no AppleDouble file shown", share);
+    sprintf(what, "%s: %s root items, no AppleDouble file shown", share, system_7() ? "five" : "four");
     line("%s: %d root items, %d \"._\" names", share, count, companions);
-    check(count == 4 && companions == 0, what, noErr);
+    check(count == (system_7() ? 5 : 4) && companions == 0, what, noErr);
+}
+
+/* The volume's colour icon: under System 7, kHasCustomIcon on the root and
+ * an invisible "Icon\r" file whose resource fork holds the icon family
+ * -16455; under System 6, neither. */
+static void test_custom_icon(const char *share)
+{
+    unsigned char name[16];
+    char path[64], what[80];
+    CInfoPBRec root, icon;
+    short file;
+    Handle h = NULL;
+    OSErr err, icon_err;
+    int flagged;
+
+    memset(&root, 0, sizeof(root));
+    name[0] = 0;
+    root.dirInfo.ioNamePtr = name;
+    root.dirInfo.ioVRefNum = kSmbVRefNum;
+    root.dirInfo.ioFDirIndex = -1;
+    root.dirInfo.ioDrDirID = 2;
+    err = PBGetCatInfoSync(&root);
+    flagged = err == noErr && (root.dirInfo.ioDrUsrWds.frFlags & 0x0400) != 0;
+    sprintf(path, "%s:Icon\r", share);
+    icon_err = catalog_info(kSmbVRefNum, 0, path, &icon);
+    line("%s: root frFlags $%04X, \"Icon\\r\" err=%d", share,
+         (unsigned)(unsigned short)root.dirInfo.ioDrUsrWds.frFlags, icon_err);
+    if (!system_7()) {
+        sprintf(what, "%s: no custom icon under System 6", share);
+        check(err == noErr && !flagged && icon_err == fnfErr, what, err ? err : noErr);
+        return;
+    }
+    sprintf(what, "%s: custom icon flag and invisible \"Icon\\r\" file", share);
+    check(err == noErr && flagged && icon_err == noErr &&
+              (icon.hFileInfo.ioFlFndrInfo.fdFlags & 0x4000) != 0 &&
+              icon.hFileInfo.ioFlFndrInfo.fdType == 'icon' &&
+              icon.hFileInfo.ioFlFndrInfo.fdCreator == 'MACS' && icon.hFileInfo.ioFlRLgLen == 2150,
+          what, err ? err : icon_err);
+
+    memcpy(name, "\pIcon\r", 6);
+    file = OpenRFPerm(name, kSmbVRefNum, fsRdPerm);
+    if (file != -1) {
+        h = Get1Resource('icl8', -16455);
+        if (h != NULL)
+            line("%s: 'icl8' -16455 %ld bytes", share, GetHandleSize(h));
+    }
+    sprintf(what, "%s: 'icl8' -16455 read by the Resource Manager", share);
+    check(h != NULL && GetHandleSize(h) == 1024, what, ResError());
+    if (file != -1)
+        CloseResFile(file);
 }
 
 /* Finder Info, resource fork read by the File Manager and by the Resource
@@ -115,6 +176,7 @@ static void test_share(uint32_t host, uint16_t port, const char *share)
     if (mount != noErr)
         return;
     test_root_items(share);
+    test_custom_icon(share);
     test_metadata(share);
     st = mamba_smb_stats();
     line("%s: AAPL readdirattr %ld, %lu SMB requests", share, st ? (long)st->aapl : 0L,

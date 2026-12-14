@@ -17,6 +17,7 @@ enum {
     kUTableBase = 0x11C,
     kTicks = 0x16A,
     kUnitNtryCnt = 0x1D2,
+    kSysVersion = 0x15A,               /* system file version, $0700 for 7.0 */
     kTime = 0x20C,
     kDrvQHdr = 0x308,
     kFCBSPtr = 0x34E,
@@ -37,5 +38,6 @@ static inline void write32(char *p, int32_t v) { *(int32_t *)p = v; }
 
 static inline uint32_t lowmem_ticks(void) { return *(volatile uint32_t *)kTicks; }
 static inline uint32_t lowmem_time(void) { return *(volatile uint32_t *)kTime; }
+static inline uint16_t lowmem_system_version(void) { return *(volatile uint16_t *)kSysVersion; }
 
 #endif

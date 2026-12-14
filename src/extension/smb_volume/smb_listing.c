@@ -121,7 +121,7 @@ static SmbNode *kept_child(int32_t dir, const ListEntry *e)
     for (i = 0; i < kMaxSmbNodes; i++) {
         SmbNode *n = &gSmbNodes[i];
 
-        if (n->id == 0 || n->parent != dir || n->id == kSmbDesktopID)
+        if (n->id == 0 || n->parent != dir || smb_synthesized(n))
             continue;
         if (e->fileid != 0 ? n->fileid == e->fileid : strcmp(smb_server_name(n), e->name) == 0)
             return n;
@@ -352,7 +352,7 @@ static int any_child(int32_t dir)
     int i;
 
     for (i = 0; i < kMaxSmbNodes; i++)
-        if (gSmbNodes[i].id != 0 && gSmbNodes[i].parent == dir && gSmbNodes[i].id != kSmbDesktopID)
+        if (gSmbNodes[i].id != 0 && gSmbNodes[i].parent == dir && !smb_synthesized(&gSmbNodes[i]))
             return 1;
     return 0;
 }
@@ -366,7 +366,7 @@ static void drop_listed_files(int32_t dir)
     for (i = 0; i < kMaxSmbNodes; i++) {
         SmbNode *n = &gSmbNodes[i];
 
-        if (n->id != 0 && n->parent == dir && !n->dir && n->id != kSmbDesktopID &&
+        if (n->id != 0 && n->parent == dir && !n->dir && !smb_synthesized(n) &&
             refnum_of_open_file(&gSmbVCB, n->id) == 0)
             smb_node_free(n);
     }

@@ -84,6 +84,7 @@ Page : [Finder](../how-it-works/finder.md)
 | FN-04 | [Types de documents et application lancée depuis le partage](fn-04-document-types-and-applications.md) | TeachText et MacPaint, Standard File, `HSetVol`, sur Plus et SE/30 |
 | FN-05 | [Vue en liste par nom](fn-05-list-view-by-name.md) | Valeurs de `frView`, positions conservées, temps d'ouverture |
 | FN-06 | [Copies non verrouillées](fn-06-copies-not-locked.md) | Bit de verrou des fichiers retiré, copies du Finder déverrouillées |
+| FN-07 | [Icône en couleur du volume sous System 7](fn-07-volume-colour-icon.md) | Fichier « Icon\r », `kHasCustomIcon`, « Other… » et icône du Chooser ; couleur non vue sous Snow |
 
 ## SM · Volume SMB
 
