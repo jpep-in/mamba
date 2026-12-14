@@ -54,14 +54,36 @@ MAMBA_FINDER=1 MAMBA_SECONDS=170 scripts/network-bench.sh --double-click 472,52,
 | Network bench, production | 70 checks out of 70 | 70 checks out of 70 |
 | Real Finder: double-click on `Prive`, access alert | observed | not tried |
 
+## Denied files
+
+Under System 7.6, on hardware, the Finder's copy of some files of the same share fails with the alert "You do not have enough access privileges" (reported by the user, 11 November 2026). The alert text is the Finder's: Mamba only returns the code `afpAccessDenied` (-5000) when opening the file, which the server refused with `STATUS_ACCESS_DENIED` ([smb_files.c](../../../src/extension/smb_volume/smb_files.c)). The same copy succeeded under System 7.5.3, in emulation, on a readable file of the witness Samba.
+
+Unix permissions at the root of the shared folder, on 11 November 2026:
+
+| Permissions | Items | Readable by the sharing account |
+| --- | --- | --- |
+| `-rw-r--r--` | 76 files | yes |
+| `-rw-------` | 37 files | no |
+| `-rwx------` | 2 files | no |
+| `drwx------` | 13 folders | no |
+
+All belong to the Mac's user. The closed files are old ones, downloaded or copied at various dates; files added recently are `644`, downloaded or not. The user's file creation mask is `022`. What closed the older files is not established; the preserved dates and metadata do not lead back to the copy, decompression or download that did it.
+
 ## Server side
 
-For the account to open the whole macOS share, it must be given read access to the enclosed items: in the macOS Finder, "Get Info" on the shared folder, add the account as read only, then, in the action menu, "Apply to enclosed items". This step, for the user to take, has not been tried.
+For the account to open the whole macOS share, it must be given read access to the enclosed items: in the macOS Finder, "Get Info" on the shared folder, add the account as read only, then, in the action menu, "Apply to enclosed items". On the command line, an inherited ACL entry has the same effect without changing the Unix permissions or the owner; the user applied it to the share on 11 November 2026:
+
+```bash
+chmod -R +a "ACCOUNT allow list,search,read,readattr,readextattr,readsecurity,file_inherit,directory_inherit" "SHARED_FOLDER"
+```
+
+`ACCOUNT` is the sharing account, `SHARED_FOLDER` the path of the shared folder. After it, 967 of the 968 items carry the entry; the last one is a symbolic link. Mounted from the host by `mount_smbfs` with that account, the share lets previously refused files, `600` and `700`, be read, and `700` folders be listed. The copy from the Macintosh has not been redone.
 
 ## Limits
 
 - The fix has not been tried on hardware.
-- A file refused on opening already returns -5000; the Finder's reaction when opening or copying it has not been observed.
+- The copy of a refused file has only been observed under System 7.6; opening and copying it under System 6 have not.
+- The origin of the share's `600` and `700` permissions is not established.
 - A refused folder is asked of the server again at each call that designates it.
 
 ## Revisions
@@ -72,3 +94,4 @@ For the account to open the whole macOS share, it must be given read access to t
 | 21 October 2026 | System of the real SE/30 corrected: French System 6.0.7, not 6.0.8. |
 | 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |
 | 3 November 2026 | Machine, account and Internet router names anonymised. |
+| 11 November 2026 | Denied files: copy under System 7.6, survey of the share's permissions; inherited ACL applied and checked over SMB from the host. |
