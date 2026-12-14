@@ -98,6 +98,20 @@ resource 'DITL' (-4078, purgeable) {
 	}
 };
 
+/* Dialog colour tables of the connection and share dialogs: with a 'dctb'
+ * of its ID, GetNewDialog opens the dialog in a colour graphics port, where
+ * PlotIconID draws the colour icon (chooser.c); without one, the port is
+ * black and white and PlotIconID draws the 'ICN#'. The table is empty
+ * (ctSeed 0, ctFlags 0, ctSize -1): the default colours. Without Color
+ * QuickDraw, the Dialog Manager ignores it (Inside Macintosh V-278). */
+data 'dctb' (-4080, purgeable) {
+	$"0000 0000 0000 FFFF"
+};
+
+data 'dctb' (-4078, purgeable) {
+	$"0000 0000 0000 FFFF"
+};
+
 /* Connection errors: message and code, through ParamText. A dialog, not
  * an alert, so that chooser.c draws the version in a small font in the
  * bottom left corner, and the outline of OK. */

@@ -24,6 +24,7 @@ Page: [Test bench](../contributing/test-bench.md)
 | BN-02 | [Other systems and the SE/30](bn-02-other-systems-and-se30.md) | 6.0.8, 6.0.7, 7.0.1 matrix on Plus and SE/30; defect revealed by the SE/30 |
 | BN-03 | [Reorganising the code in English](bn-03-english-reorganisation.md) | New source layout and complete verification |
 | BN-04 | [Comparison with AppleShare](bn-04-appleshare-comparison.md) | AppleShare and Mamba on the same files under Snow, tap interface, EtherTalk PRAM of the SE/30; hardware attempt interrupted |
+| BN-05 | [Moving to Snow's main branch](bn-05-snow-main-branch.md) | v1.6.0's 5380 defect, port of snow-runner, relay and asynchronous echo fixed, full bench replayed |
 
 ## FS · File Manager and RAM volume
 
@@ -84,7 +85,7 @@ Page: [Finder](../how-it-works/finder.md)
 | FN-04 | [Document types and an application launched from the share](fn-04-document-types-and-applications.md) | TeachText and MacPaint, Standard File, `HSetVol`, on Plus and SE/30 |
 | FN-05 | [List view by name](fn-05-list-view-by-name.md) | `frView` values, positions kept, opening time |
 | FN-06 | [Copies not locked](fn-06-copies-not-locked.md) | File lock bit removed, Finder copies unlocked |
-| FN-07 | [Colour icon of the volume under System 7](fn-07-volume-colour-icon.md) | "Icon\r" file, `kHasCustomIcon`, Chooser "Other…" and icon; colour not seen under Snow |
+| FN-07 | [Colour icon of the volume under System 7](fn-07-volume-colour-icon.md) | "Icon\r" file, `kHasCustomIcon`, Chooser "Other…" and icon; colour seen on the emulated LC |
 
 ## SM · SMB volume
 

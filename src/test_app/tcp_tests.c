@@ -69,8 +69,10 @@ static int test_local_address(void)
     return 1;
 }
 
-/* The receive is started asynchronously; MambaTest counts its own loops
- * while waiting, proof that the application is not blocked. */
+/* The receive is started asynchronously: it is still pending when TCPRcv
+ * gives control back, proof that the application is not blocked. The loops
+ * counted while waiting are only reported: when the echo comes back during
+ * the synchronous send, as under Snow's newer NAT, there are none. */
 static void test_async_echo(uint32_t host, uint16_t port, Ptr receive_buffer)
 {
     static TcpCall call;
@@ -79,7 +81,7 @@ static void test_async_echo(uint32_t host, uint16_t port, Ptr receive_buffer)
     uint32_t stream;
     long got = 0, spins = 0;
     OSErr err, send_err;
-    int r, calls;
+    int r, calls, pending;
 
     err = tcp_connect(host, port, receive_buffer, kReceiveBufferSize, &stream);
     if (err != noErr) {
@@ -91,6 +93,7 @@ static void test_async_echo(uint32_t host, uint16_t port, Ptr receive_buffer)
     pb_write32(pb, 36, (uint32_t)reply);                    /* rcvBuff */
     pb_write16(pb, 40, kMessageLength);                     /* rcvBuffLen */
     err = tcp_start(&call, TCPRcv);
+    pending = err == noErr && !call.done;
     send_err = tcp_send(stream, kMessage, kMessageLength, kSendTicks);
     if (err == noErr)
         err = tcp_wait(&call, kSendTicks, &spins);
@@ -102,10 +105,11 @@ static void test_async_echo(uint32_t host, uint16_t port, Ptr receive_buffer)
                           kSendTicks, &n);
         got += n;
     }
-    line("tcp: async echo err=%d send=%d received=%ld loops while waiting=%ld", err, send_err,
-         got, spins);
+    line("tcp: async echo err=%d send=%d received=%ld pending after TCPRcv=%d "
+         "loops while waiting=%ld",
+         err, send_err, got, pending, spins);
     check(err == noErr && send_err == noErr && got == kMessageLength &&
-              memcmp(reply, kMessage, (size_t)got) == 0 && spins > 0,
+              memcmp(reply, kMessage, (size_t)got) == 0 && pending,
           "tcp async echo, application not blocked", err);
     {
         long round_trip[5] = { 0 };

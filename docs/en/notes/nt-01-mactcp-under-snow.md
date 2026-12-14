@@ -79,6 +79,8 @@ Image `system608-reseau.hda`: the installed image (`etape2.hda`, original System
 | Connection refused | `openFailed` in 1 to 12 ticks, no stream left | `openFailed` in 1 tick |
 | SMB2 NEGOTIATE | dialect 2.1, status 0 | same |
 
+These loops were counted under Snow v1.5.0. The NAT of Snow's main branch sends the echo back during the synchronous send, and the count drops to zero: the check now verifies that the receive is still pending when `TCPRcv` gives control back ([BN-05](bn-05-snow-main-branch.md)).
+
 ## Limits
 
 - Bounded busy wait in the test application; in the extension, the end of a call will have to start the next one (deferred CmdDone), without a loop.
@@ -95,3 +97,4 @@ Image `system608-reseau.hda`: the installed image (`etape2.hda`, original System
 | 18 October 2026 | Filed by topic as NT-01; links and file names updated. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
 | 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |
+| 14 December 2026 | Asynchronous echo check changed with Snow's main branch ([BN-05](bn-05-snow-main-branch.md)). |

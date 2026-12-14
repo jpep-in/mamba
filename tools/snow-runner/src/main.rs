@@ -1,7 +1,7 @@
 // Copyright (C) 2026  Jonathan Pepin
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Exécutant sans fenêtre de Snow (snow_core v1.5.0) pour les essais Mamba.
+// Exécutant sans fenêtre de Snow (snow_core, révision 85608d8) pour les essais Mamba.
 // Démarre un Macintosh émulé sur des copies de travail des disques, recueille
 // la sortie des ports série, et s'arrête sur un marqueur, un délai ou un
 // nombre de cycles. Produit au besoin une capture d'écran, l'historique des
@@ -15,13 +15,19 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail};
 use clap::Parser;
+use snow_core::cpu_m68k::bus::InspectView;
 use snow_core::cpu_m68k::cpu::{Breakpoint, BusBreakpoint, SystrapHistoryEntry};
-use snow_core::emulator::{Emulator, MouseMode};
+use snow_core::devices::{
+    DeviceConfig, DeviceModel, DisplayConfig, EthernetConfig, EthernetLinkType, FunctionConfig,
+    HardDiskConfig, built_in, bus_id,
+};
+use snow_core::emulator::{Emulator, MachineConfig};
 use snow_core::keymap::{KeyEvent, Keymap};
-use snow_core::emulator::comm::{EmulatorCommand, EmulatorEvent, EmulatorSpeed, EmulatorStatus};
-use snow_core::mac::{ExtraROMs, MacModel};
+use snow_core::emulator::comm::{
+    EmulatorCommand, EmulatorCommandSender, EmulatorEvent, EmulatorSpeed, EmulatorStatus,
+};
+use snow_core::mac::MacModel;
 use snow_core::mac::scc::SccCh;
-use snow_core::mac::scsi::ethernet::EthernetLinkType;
 use snow_core::renderer::DisplayBuffer;
 use snow_core::tickable::{Tickable, Ticks};
 
@@ -206,11 +212,6 @@ fn run(args: Args) -> Result<Outcome> {
         None => MacModel::detect_from_rom(&rom).context("modèle non reconnu d'après la ROM")?,
     };
 
-    let video_rom = match &args.video_rom {
-        Some(p) => Some(fs::read(p).with_context(|| format!("ROM vidéo {}", p.display()))?),
-        None => None,
-    };
-    let extra: Vec<ExtraROMs> = video_rom.iter().map(|v| ExtraROMs::SE30Video(v)).collect();
     let ram = match args.ram {
         Some(kb) if model.ram_size_options().contains(&(kb * 1024)) => Some(kb * 1024),
         Some(kb) => bail!(
@@ -219,23 +220,65 @@ fn run(args: Args) -> Result<Outcome> {
         ),
         None => None,
     };
-    let (mut emulator, frame_recv) =
-        Emulator::new_with_extra(&rom, &extra, model, None, MouseMode::default(), ram, None, false, None)?;
+    let mut machine = MachineConfig::new(&rom, model);
+    machine.ram_size = ram;
+
+    // Périphériques : disques SCSI, carte DaynaPORT, vidéo de la SE/30. Snow
+    // complète la liste par ceux que le modèle a d'office (lecteurs, vidéo).
+    let mut devices = Vec::new();
+    // Snow écrit dans l'image par mmap : jamais d'image d'origine attachée.
+    for (id, image) in &args.hdds {
+        let copy = args.work_dir.join(format!("scsi{id}.img"));
+        fs::copy(image, &copy).with_context(|| format!("copie de {}", image.display()))?;
+        println!("scsi{id} : {} (copie de {})", copy.display(), image.display());
+        devices.push(device(
+            bus_id::SCSI,
+            &id.to_string(),
+            DeviceModel::ScsiHardDisk,
+            None,
+            FunctionConfig::HardDisk(HardDiskConfig { media: Some(copy) }),
+        ));
+    }
+    if let Some(id) = args.ethernet {
+        #[cfg(feature = "tap")]
+        let link = match &args.tap {
+            Some(name) => EthernetLinkType::TapBridge(name.clone()),
+            None => EthernetLinkType::NAT,
+        };
+        #[cfg(not(feature = "tap"))]
+        let link = EthernetLinkType::NAT;
+        devices.push(device(
+            bus_id::SCSI,
+            &id.to_string(),
+            DeviceModel::DaynaPortScsiLink,
+            None,
+            FunctionConfig::Ethernet(EthernetConfig { mac: None, link }),
+        ));
+    }
+    if let Some(p) = &args.video_rom {
+        devices.push(device(
+            bus_id::BUILT_IN,
+            built_in::VIDEO,
+            DeviceModel::SE30Video,
+            Some(p.clone()),
+            FunctionConfig::Display(DisplayConfig { monitor: None, vram_size: None }),
+        ));
+    }
+    let (mut emulator, displays, refused) = Emulator::new(&machine, devices)?;
+    if let Some(r) = refused.first() {
+        bail!("périphérique refusé, {} {} : {}", r.config.bus, r.config.slot, r.reason);
+    }
+    // Le premier écran : le seul des modèles essayés.
+    let frame_recv = displays.first().context("aucun écran")?.receiver.clone();
     if let Some(p) = &args.pram {
         emulator.persist_pram(p);
     }
     let cmd = emulator.create_cmd_sender();
     let events = emulator.create_event_recv();
 
-    // Snow écrit dans l'image par mmap : jamais d'image d'origine attachée.
-    for (id, image) in &args.hdds {
-        let copy = args.work_dir.join(format!("scsi{id}.img"));
-        fs::copy(image, &copy).with_context(|| format!("copie de {}", image.display()))?;
-        emulator.load_hdd_image(&copy, *id)?;
-        println!("scsi{id} : {} (copie de {})", copy.display(), image.display());
-    }
     let insert_floppy = |path: &Path| -> Result<()> {
-        cmd.send(EmulatorCommand::InsertFloppy(0, path.to_string_lossy().into_owned(), true))?;
+        // Drive interne : emplacement « 1 » du bus SWIM.
+        cmd.send(EmulatorCommand::LoadMedia(bus_id::SWIM.into(), "1".into(), path.to_path_buf(), true))?;
         println!("disquette insérée : {}", path.display());
         Ok(())
     };
@@ -245,19 +288,8 @@ fn run(args: Args) -> Result<Outcome> {
     {
         insert_floppy(&path)?;
     }
-    if let Some(id) = args.ethernet {
-        emulator.attach_ethernet(id);
-        #[cfg(feature = "tap")]
-        let link = match &args.tap {
-            Some(name) => EthernetLinkType::TapBridge(name.clone()),
-            None => EthernetLinkType::NAT,
-        };
-        #[cfg(not(feature = "tap"))]
-        let link = EthernetLinkType::NAT;
-        cmd.send(EmulatorCommand::EthernetSetLink(id, link))?;
-        if let Some(pcap) = &args.pcap {
-            cmd.send(EmulatorCommand::EthernetStartCapture(id, pcap.clone()))?;
-        }
+    if let (Some(id), Some(pcap)) = (args.ethernet, &args.pcap) {
+        cmd.send(EmulatorCommand::EthernetStartCapture(bus_id::SCSI.into(), id.to_string(), pcap.clone()))?;
     }
     if let Some(dt) = &args.datetime {
         let dt = chrono::NaiveDateTime::parse_from_str(dt, "%Y-%m-%d %H:%M:%S")
@@ -296,7 +328,8 @@ fn run(args: Args) -> Result<Outcome> {
         false => Some(File::create(args.work_dir.join("arrets.log"))?),
     };
     let mut hits = 0usize;
-    let mut pending: Option<PendingHit> = None;
+    // Fichier de passage des lectures de mémoire (MemoryExport).
+    let scratch = args.work_dir.join("lecture-memoire.bin");
     let cpm = cycles_per_ms(model);
     let mut mouse = mouse_schedule(&args, cpm);
     let mut shots: Vec<u64> = args.screenshots_at.clone();
@@ -320,11 +353,6 @@ fn run(args: Args) -> Result<Outcome> {
                 EmulatorEvent::Status(status) => {
                     stopped = !status.running && status.cycles > 100;
                     last_status = Some(status);
-                }
-                EmulatorEvent::NextCode((addr, bytes)) => {
-                    if let Some(p) = pending.as_mut() {
-                        p.receive(addr, bytes);
-                    }
                 }
                 EmulatorEvent::UserMessage(kind, msg) => eprintln!("snow ({kind:?}) : {msg}"),
                 _ => (),
@@ -351,13 +379,18 @@ fn run(args: Args) -> Result<Outcome> {
             insert_floppy(&floppy_pending.take().unwrap())?;
         }
 
-        // Point d'arrêt traceur : relever, lire la mémoire, puis reprendre.
-        if let Some(p) = &pending
-            && p.complete()
+        // Point d'arrêt traceur : relever registres et mémoire, puis reprendre.
+        if stopped
+            && hits < args.break_max
+            && !breakpoints.is_empty()
+            && let Some(status) = &last_status
         {
-            let p = pending.take().unwrap();
+            hits += 1;
+            let mut hit = BreakHit::new(&status.regs, status.cycles);
+            hit.a0_bytes = read_memory(&mut emulator, &cmd, &scratch, hit.a0, args.break_dump)?;
+            hit.sp_bytes = read_memory(&mut emulator, &cmd, &scratch, hit.sp, STACK_DUMP)?;
             if let Some(log) = break_log.as_mut() {
-                p.write(log)?;
+                hit.write(log)?;
             }
             if hits >= args.break_max {
                 for bp in &breakpoints {
@@ -365,22 +398,6 @@ fn run(args: Args) -> Result<Outcome> {
                 }
             }
             cmd.send(EmulatorCommand::Run)?;
-            continue;
-        }
-        if stopped
-            && pending.is_none()
-            && hits < args.break_max
-            && !breakpoints.is_empty()
-            && let Some(status) = &last_status
-        {
-            hits += 1;
-            let p = PendingHit::new(&status.regs, status.cycles, args.break_dump);
-            cmd.send(EmulatorCommand::Disassemble(p.a0, args.break_dump))?;
-            cmd.send(EmulatorCommand::Disassemble(p.sp, STACK_DUMP))?;
-            pending = Some(p);
-            continue;
-        }
-        if pending.is_some() {
             continue;
         }
         if let Some(marker) = &args.until
@@ -428,30 +445,31 @@ fn run(args: Args) -> Result<Outcome> {
         println!("traps : {} entrées dans {}", last_traps.len(), path.display());
     }
     for (addr, len) in &args.dumps {
-        let bytes = read_memory(&mut emulator, &cmd, &events, *addr, *len)?;
+        let bytes = read_memory(&mut emulator, &cmd, &scratch, *addr, *len)?;
         let path = args.work_dir.join(format!("memoire-{addr:06X}.bin"));
         fs::write(&path, &bytes)?;
         println!("mémoire : {} octets à ${addr:06X} dans {}", bytes.len(), path.display());
     }
     for (addr, off, len) in &args.derefs {
-        let p = be32(&read_memory(&mut emulator, &cmd, &events, *addr, 4)?) & 0x00FF_FFFF;
+        let p = be32(&read_memory(&mut emulator, &cmd, &scratch, *addr, 4)?) & 0x00FF_FFFF;
         let at = p.wrapping_add(*off as u32) & 0x00FF_FFFF;
-        let qb = read_memory(&mut emulator, &cmd, &events, at, 4)?;
-        if qb.len() < 4 {
-            // Pointeur hors de la mémoire lisible, par exemple ToExtFS rendu à $FFFFFFFF.
-            println!("mémoire : ${addr:06X} → ${p:06X}, ${at:06X} illisible : rien d'écrit");
+        let q = be32(&read_memory(&mut emulator, &cmd, &scratch, at, 4)?) & 0x00FF_FFFF;
+        if q == 0 {
+            // Pointeur nul, ou hors de la mémoire lisible, que Snow rend en zéros :
+            // par exemple ToExtFS rendu à $FFFFFFFF.
+            println!("mémoire : ${addr:06X} → ${p:06X}, ${at:06X} nul ou illisible : rien d'écrit");
             continue;
         }
-        let q = be32(&qb) & 0x00FF_FFFF;
-        let bytes = read_memory(&mut emulator, &cmd, &events, q, *len)?;
+        let bytes = read_memory(&mut emulator, &cmd, &scratch, q, *len)?;
         let path = args.work_dir.join(format!("memoire-deref-{addr:06X}.bin"));
         fs::write(&path, &bytes)?;
         println!("mémoire : ${addr:06X} → ${p:06X} → ${q:06X}, {} octets dans {}", bytes.len(), path.display());
     }
     if let (Some(id), Some(_)) = (args.ethernet, &args.pcap) {
-        cmd.send(EmulatorCommand::EthernetStopCapture(id))?;
+        cmd.send(EmulatorCommand::EthernetStopCapture(bus_id::SCSI.into(), id.to_string()))?;
         emulator.tick(1, ())?;
     }
+    let _ = fs::remove_file(&scratch);
     if outcome == Outcome::Stopped {
         bail_if_breakpoint(&last_status)?;
     }
@@ -461,18 +479,17 @@ fn run(args: Args) -> Result<Outcome> {
 /// Octets relevés au sommet de la pile à chaque arrêt (adresse de retour comprise).
 const STACK_DUMP: usize = 16;
 
-/// Arrêt en cours de relevé : registres connus, mémoire demandée à l'émulateur.
-struct PendingHit {
+/// Arrêt relevé : registres, octets pointés par A0 et sommet de pile.
+struct BreakHit {
     line: String,
     a0: u32,
     sp: u32,
-    a0_bytes: Option<Vec<u8>>,
-    sp_bytes: Option<Vec<u8>>,
-    a0_len: usize,
+    a0_bytes: Vec<u8>,
+    sp_bytes: Vec<u8>,
 }
 
-impl PendingHit {
-    fn new(r: &snow_core::cpu_m68k::regs::RegisterFile, cycles: Ticks, a0_len: usize) -> Self {
+impl BreakHit {
+    fn new(r: &snow_core::cpu_m68k::regs::RegisterFile, cycles: Ticks) -> Self {
         // En mode superviseur, A7 est la pile superviseur (isp) ; sinon usp.
         let sp = if r.sr.supervisor() { r.isp } else { r.usp };
         Self {
@@ -482,30 +499,13 @@ impl PendingHit {
             ),
             a0: r.a[0],
             sp,
-            a0_bytes: None,
-            sp_bytes: None,
-            a0_len,
+            a0_bytes: Vec::new(),
+            sp_bytes: Vec::new(),
         }
-    }
-
-    fn receive(&mut self, addr: u32, bytes: Vec<u8>) {
-        // L'émulateur envoie aussi le code au PC à chaque statut : filtrer par adresse et taille.
-        // Une adresse non lisible renvoie moins d'octets : seule l'adresse fait foi.
-        if addr == self.a0 && self.a0_bytes.is_none() && bytes.len() <= self.a0_len {
-            self.a0_bytes = Some(bytes);
-        } else if addr == self.sp && self.sp_bytes.is_none() && bytes.len() <= STACK_DUMP {
-            self.sp_bytes = Some(bytes);
-        }
-    }
-
-    fn complete(&self) -> bool {
-        self.a0_bytes.is_some() && self.sp_bytes.is_some()
     }
 
     fn write(&self, out: &mut File) -> Result<()> {
-        let hex = |b: &Option<Vec<u8>>| {
-            b.as_deref().unwrap_or_default().iter().map(|x| format!("{x:02X}")).collect::<String>()
-        };
+        let hex = |b: &[u8]| b.iter().map(|x| format!("{x:02X}")).collect::<String>();
         writeln!(out, "{} | (A0) {} | (A7) {}", self.line, hex(&self.a0_bytes), hex(&self.sp_bytes))?;
         Ok(())
     }
@@ -530,12 +530,12 @@ fn parse_click(s: &str) -> Result<(u16, u16, u64), String> {
 }
 
 /// Cycles CPU par milliseconde : 7,8336 MHz pour les compacts à 68000,
-/// 15,6672 MHz pour la famille Mac II et la SE/30. Les instants de --click,
+/// 15,6672 MHz pour la famille Mac II, la SE/30, le LC et le LC II. Les instants de --click,
 /// --keys et --screenshot-at sont des millisecondes émulées.
 fn cycles_per_ms(model: MacModel) -> u64 {
     match model {
         MacModel::MacII | MacModel::MacIIFDHD | MacModel::MacIIx | MacModel::MacIIcx
-        | MacModel::SE30 => 15667,
+        | MacModel::SE30 | MacModel::LC | MacModel::LCII => 15667,
         _ => 7834,
     }
 }
@@ -545,7 +545,7 @@ fn mouse_schedule(args: &Args, cpm: u64) -> Vec<(Ticks, EmulatorCommand)> {
     let mut plan = Vec::new();
     let press = |plan: &mut Vec<(Ticks, EmulatorCommand)>, x: u16, y: u16, ms: u64, times: u64| {
         let base = ms * cpm;
-        plan.push((base, EmulatorCommand::MouseUpdateAbsolute { x, y }));
+        plan.push((base, EmulatorCommand::MouseUpdateAbsolute { x, y, display: 0 }));
         for k in 0..times {
             // 20 ms avant l'appui, 60 ms d'appui, 80 ms entre deux clics.
             let down = base + (20 + k * 140) * cpm;
@@ -563,13 +563,13 @@ fn mouse_schedule(args: &Args, cpm: u64) -> Vec<(Ticks, EmulatorCommand)> {
     let btn = |b| EmulatorCommand::MouseUpdateRelative { relx: 0, rely: 0, btn: Some(b) };
     for (x1, y1, x2, y2, ms) in &args.drags {
         let base = ms * cpm;
-        plan.push((base, EmulatorCommand::MouseUpdateAbsolute { x: *x1, y: *y1 }));
+        plan.push((base, EmulatorCommand::MouseUpdateAbsolute { x: *x1, y: *y1, display: 0 }));
         plan.push((base + 50 * cpm, btn(true)));
         for k in 1..=40u64 {
             let lerp = |a: u16, b: u16| (a as i64 + (b as i64 - a as i64) * k as i64 / 40) as u16;
             plan.push((
                 base + (100 + k * 15) * cpm,
-                EmulatorCommand::MouseUpdateAbsolute { x: lerp(*x1, *x2), y: lerp(*y1, *y2) },
+                EmulatorCommand::MouseUpdateAbsolute { x: lerp(*x1, *x2), y: lerp(*y1, *y2), display: 0 },
             ));
         }
         plan.push((base + 800 * cpm, btn(false)));
@@ -671,24 +671,34 @@ fn parse_deref(s: &str) -> Result<(u32, i32, usize), String> {
     Ok((parse_addr(a)?, off, parse_addr(l)? as usize))
 }
 
-/// Lit la mémoire émulée par la commande de désassemblage, qui renvoie les octets.
+/// Lit la mémoire émulée, en adresses logiques comme le processeur : Snow
+/// l'écrit dans un fichier pendant le tick qui suit la commande. Ce qu'il ne
+/// peut pas lire y est rendu en zéros.
 fn read_memory(
     emulator: &mut Emulator,
-    cmd: &snow_core::emulator::comm::EmulatorCommandSender,
-    events: &snow_core::emulator::comm::EmulatorEventReceiver,
+    cmd: &EmulatorCommandSender,
+    scratch: &Path,
     addr: u32,
     len: usize,
 ) -> Result<Vec<u8>> {
-    cmd.send(EmulatorCommand::Disassemble(addr, len))?;
-    loop {
-        emulator.tick(1, ())?;
-        if let Some(EmulatorEvent::NextCode((_, b))) = events
-            .try_iter()
-            .find(|e| matches!(e, EmulatorEvent::NextCode((a, _)) if *a == addr))
-        {
-            return Ok(b);
-        }
+    let _ = fs::remove_file(scratch);
+    cmd.send(EmulatorCommand::MemoryExport {
+        path: scratch.to_path_buf(),
+        start: addr,
+        len,
+        view: InspectView::Virtual,
+    })?;
+    emulator.tick(1, ())?;
+    let bytes = fs::read(scratch).with_context(|| format!("lecture de ${addr:06X}"))?;
+    if bytes.len() != len {
+        bail!("lecture de ${addr:06X} : {} octets sur {len}", bytes.len());
     }
+    Ok(bytes)
+}
+
+/// Un périphérique de la liste donnée à Snow.
+fn device(bus: &str, slot: &str, model: DeviceModel, rom: Option<PathBuf>, function: FunctionConfig) -> DeviceConfig {
+    DeviceConfig { bus: bus.into(), slot: slot.into(), model: Some(model), rom, function }
 }
 
 fn be32(b: &[u8]) -> u32 {

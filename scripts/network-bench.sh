@@ -6,7 +6,7 @@
 # DaynaPORT card, then stops servers and relay whatever happens.
 #
 # Usage: scripts/network-bench.sh [snow-runner options...]
-# Variables: MAMBA_MACHINE (Plus by default, or SE30), MAMBA_NETWORK_IMAGE,
+# Variables: MAMBA_MACHINE (Plus by default, SE30 or LC), MAMBA_NETWORK_IMAGE,
 # MAMBA_NETWORK_PRAM, MAMBA_HOST_IP (host address as seen by Snow's NAT),
 # MAMBA_NO_SAMBA=1 to leave Samba stopped, MAMBA_FINDER=1 for a test in the
 # real Finder, MAMBA_INIT=build/retro68/Mamba.bin for the production profile
@@ -63,6 +63,10 @@ opts=(--ethernet 3 --pram "$RUN/pram.bin")
 if [ "${MAMBA_MACHINE:-Plus}" = SE30 ]; then
     export MAMBA_ROM="$ROMS/256KB ROMs/1988-09 - 97221136 - Mac II FDHD & IIx & IIcx.ROM"
     opts+=(--model SE30 --video-rom "${REPO_ROOT}/build/snow/systemes/se30-video.rom")
+elif [ "${MAMBA_MACHINE:-Plus}" = LC ]; then
+    # Macintosh LC: built-in colour video, no video ROM to give.
+    export MAMBA_ROM="$ROMS/512KB ROMs/1990-10 - 350EACF0 - Mac LC.ROM"
+    opts+=(--model LC)
 fi
 status=0
 # Samba test account (build/samba/test.env, never committed): user,

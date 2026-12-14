@@ -36,7 +36,7 @@ Français, `docs/fr/notes/xx-nn-sujet.md` :
 
 [English](../../en/notes/xx-nn-sujet.md)
 
-Banc : Snow v1.5.0, machine, mémoire, système. Statut : exécuté en émulation.
+Banc : Snow 85608d8, machine, mémoire, système. Statut : exécuté en émulation.
 
 Corps : objet, méthode et commande exacte, résultats (tableaux), enseignements, limites.
 

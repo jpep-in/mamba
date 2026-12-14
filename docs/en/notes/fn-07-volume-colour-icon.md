@@ -2,7 +2,7 @@
 
 [Français](../../fr/notes/fn-07-volume-colour-icon.md)
 
-Bench: Snow v1.5.0, SE/30 with 8 MB under System 7.0.1 (image `se30-701-enet.hda`) and Plus with 4 MB under System 6.0.8 (network image), real Finder, witness Samba 4.19, diagnostic profile (MambaTrace). Base revision `e492910` plus this change, version `0.7.0d26`. Status: run in emulation, on a black-and-white screen; the colour rendering has not been seen.
+Bench: Snow v1.5.0, SE/30 with 8 MB under System 7.0.1 (image `se30-701-enet.hda`) and Plus with 4 MB under System 6.0.8 (network image); then Snow v1.6.0 and revision `85608d8`, LC under 7.0.1 at 256 colours; real Finder, witness Samba 4.19, diagnostic profile (MambaTrace). Base revision `e492910` plus this change, version `0.7.0d26`. Status: run in emulation, on a black-and-white screen, then on the LC's colour screen.
 
 ## Purpose
 
@@ -67,11 +67,31 @@ MAMBA_CHOOSER=1 MAMBA_SECONDS=70 MAMBA_MACHINE=SE30 MAMBA_NETWORK_IMAGE=build/sn
 
 **Observed** (exit code 0, under 6.0.8 and 7.0.1): the button reads "Other…" and opens the server, user and password dialog. The Mamba icon is at the top left, with the version `v0.7.0d26` at the bottom right. In the Apple menu of the 7.0.1 image, the Chooser is at height 110.
 
+## Colour screen: LC
+
+Snow v1.6.0 adds the Macintosh LC, whose built-in video shows up to 256 colours with 512 KB of VRAM. The SE/30's 7.0.1 image starts on it with ROM `350EACF0`, and the PRAM `pram-lc-701.bin` designates EtherTalk. The depth chosen in the Monitors control panel is not kept from one run to the next: each run sets it by clicks, 256 colours.
+
+Mount by MambaTest, then switch to 256 colours with the volume already mounted:
+
+```bash
+MAMBA_SECONDS=150 MAMBA_FINDER=1 MAMBA_MACHINE=LC MAMBA_NETWORK_IMAGE=build/snow/reseau/se30-701-enet.hda MAMBA_NETWORK_PRAM=build/snow/reseau/pram-lc-701.bin scripts/network-bench.sh --double-click 600,52,30000 --double-click 40,140,40000 --screenshot-at 78000 --drag 20,9,40,126,82000 --double-click 366,140,100000 --click 116,105,118000 --click 176,119,122000 --click 113,51,126000 --click 13,36,130000 --screenshot-at 145000
+```
+
+Switch to 256 colours, then "Other…" in the Chooser:
+
+```bash
+MAMBA_CHOOSER=1 MAMBA_SECONDS=125 MAMBA_MACHINE=LC MAMBA_NETWORK_IMAGE=build/snow/reseau/se30-701-enet.hda MAMBA_NETWORK_PRAM=build/snow/reseau/pram-lc-701.bin scripts/network-bench.sh --drag 20,9,40,126,30000 --double-click 366,140,50000 --click 116,105,68000 --click 176,119,72000 --click 113,51,76000 --click 13,36,80000 --drag 20,9,40,110,86000 --click 148,163,100000 --click 478,302,112000 --screenshot-at 120000
+```
+
+**Observed** (exit code 0, with Snow v1.6.0 fixed locally, then with revision `85608d8`, [BN-05](bn-05-snow-main-branch.md)):
+
+- At 256 colours, the `temoin` volume shows the colour icon of "Icon\r", whether the volume was mounted before or after the change of depth. MambaTrace's "Mamba" RAM volume keeps its driver's black-and-white icon, as expected: it presents no "Icon\r" file.
+- In the first run, the icon of the connection dialog stayed black and white. `GetNewDialog` opens a dialog in a colour graphics port only if a `'dctb'` of the same ID exists; without one, the port is black and white, and `PlotIconID` draws the `ICN#` there. An empty `'dctb'` (the default colours) is added to the connection and share dialogs ([mamba_chooser.r](../../../src/chooser/mamba_chooser.r)); the Dialog Manager ignores it without Color QuickDraw (Inside Macintosh V-278). The dialog icon is then in colour.
+
 ## Limits
 
-- The colour rendering, which is the purpose of the change, has not been seen: Snow emulates only black-and-white screens, like the real SE/30 and Plus. It remains to be seen on a Macintosh with a colour screen under System 7.
+- The colour rendering has only been seen in emulation, on the LC; it remains to be seen on a real Macintosh with a colour screen.
 - The hook record does not name the file whose resource fork is read after the mount.
-- The call to `PlotIconID` in the Chooser is not established: in black and white it draws the same image as `PlotIcon`, and the snow-runner history (10,000 traps) does not reach back to the opening of the dialog.
 - System 7.5 and the real SE/30 have not been tried.
 
 ## Revisions
@@ -79,3 +99,4 @@ MAMBA_CHOOSER=1 MAMBA_SECONDS=70 MAMBA_MACHINE=SE30 MAMBA_NETWORK_IMAGE=build/sn
 | Date | Revision |
 | --- | --- |
 | 14 December 2026 | Written. |
+| 14 December 2026 | LC colour screen: volume and dialog icons seen in colour, dialog `'dctb'` added. |

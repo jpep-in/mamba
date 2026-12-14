@@ -8,10 +8,10 @@ Mamba s'essaie dans l'émulateur Snow, piloté sans fenêtre, sur un Macintosh P
 
 | Élément | Emplacement et version | Rôle |
 | --- | --- | --- |
-| Snow | v1.5.0, cœur `snow_core` | Émulation du Plus, du SE et de la SE/30, avec les erreurs d'adresse du 68000, une carte DaynaPORT en NAT et l'historique des traps |
+| Snow | révision `85608d8` de la branche principale, cœur `snow_core` ([BN-05](../notes/bn-05-snow-main-branch.md)) | Émulation du Plus, du SE, de la SE/30 et du LC, avec les erreurs d'adresse du 68000, une carte DaynaPORT en NAT et l'historique des traps |
 | snow-runner | [tools/snow-runner](../../../tools/snow-runner/README.md), binaire dans `build/snow-runner/release/` | Exécutant sans fenêtre : disques, réseau, clics, captures, vidages mémoire |
 | Rust | 1.95.0, dans `~/.cargo` | Construction de snow-runner ; préfixer `PATH="$HOME/.cargo/bin:$PATH"` |
-| ROM | `~/Documents/MacEmulator/ROMs/Old_World_Mac_Roms/` | Plus v3 `4D1F8172`, SE/30 `97221136` (avec la ROM vidéo `se30-video.rom`) |
+| ROM | `~/Documents/MacEmulator/ROMs/Old_World_Mac_Roms/` | Plus v3 `4D1F8172`, SE/30 `97221136` (avec la ROM vidéo `se30-video.rom`), LC `350EACF0` |
 | Image System 6.0.8 | `/Applications/Mini vMac/boot608.hda` | Image de référence, jamais attachée directement |
 | Images 6.0.7, 7.0.1 et 7.5.3 | `build/snow/systemes/` | Volumes d'[Infinite Mac](https://github.com/mihaip/infinite-mac), enveloppés dans une carte de partitions |
 | Image réseau | `build/snow/reseau/system608-reseau.hda`, PRAM `pram-reseau.bin` | System 6.0.8 avec DaynaPORT SCSI/Link 1.2.2, AppleTalk et MacTCP 2.0.6 configuré |
@@ -27,10 +27,6 @@ Les ROM, les images système, MacTCP et le driver DaynaPORT sont fournis par l'u
 
 ```bash
 git submodule update --init
-```
-
-```bash
-tools/snow-runner/prepare-snow.sh
 ```
 
 ```bash
@@ -141,11 +137,10 @@ LC_ALL=C python3 -I scripts/trace-log.py build/snow/bench/run/memoire-deref-0003
 
 - **Images disque.** Snow écrit dans les images SCSI par `mmap` : snow-runner n'attache que des copies. Ne jamais modifier une image ouverte par un émulateur.
 - **hfsutils** garde son volume courant dans `$HOME/.hcwd` : les scripts lancent `hmount` avec `HOME` pointé vers un dossier de `build/`. `hls` rend 0 même pour un chemin absent.
-- **Cargo.lock de snow-runner** : il reprend celui de Snow v1.5.0 ; sans lui, la résolution échoue sur des versions retirées de crates.io.
-- **NAT de Snow corrigé** : snow-runner se construit contre une copie de Snow v1.5.0 préparée par `prepare-snow.sh` avec les patches de `patches/snow`. Sans elle, le NAT perd parfois la fin d'une réponse quand deux READ de 32 Ko sont en cours, et le banc échoue environ une fois sur dix ([SM-11](../notes/sm-11-read-throughput.md)).
-- **Réseau sous Snow.** AppleTalk ne se charge pas sur LocalTalk : la PRAM doit désigner EtherTalk (`$E0`–`$E3` = `00 00 00 0A` sur le Plus, `80 00 00 0A` sur la SE/30, [BN-04](../notes/bn-04-appleshare-comparison.md)), et `--pram` la conserve. La ROM de la SE/30 réinitialise une PRAM venue du Plus. MacTCP traite `127.0.0.1` comme son propre bouclage : viser l'adresse réelle de l'hôte, avec la passerelle `10.0.0.1`.
+- **Révision de Snow.** snow-runner est épinglé sur une révision de la branche principale de Snow, non publiée, dans `Cargo.toml` et `Cargo.lock`. Snow v1.6.0 ne convient pas : sa carte DaynaPORT n'est pas trouvée par le driver (`.ENET0` err −1). v1.5.0 perd parfois la fin d'une réponse dans son NAT ([SM-11](../notes/sm-11-read-throughput.md)). Les deux défauts sont décrits dans [BN-05](../notes/bn-05-snow-main-branch.md).
+- **Réseau sous Snow.** AppleTalk ne se charge pas sur LocalTalk : la PRAM doit désigner EtherTalk (`$E0`–`$E3` = `00 00 00 0A` sur le Plus, `80 00 00 0A` sur la SE/30, [BN-04](../notes/bn-04-appleshare-comparison.md)), et `--pram` la conserve. La ROM de la SE/30 réinitialise une PRAM venue du Plus : `MAMBA_MACHINE=SE30` se donne avec `MAMBA_NETWORK_IMAGE` et `MAMBA_NETWORK_PRAM`. MacTCP traite `127.0.0.1` comme son propre bouclage : viser l'adresse réelle de l'hôte, avec la passerelle `10.0.0.1`.
 - **NAT de Snow et ports réutilisés.** Le NAT garde une connexion TCP fermée 45 secondes, en temps de l'hôte, et ignore pendant ce délai un SYN qui reprend les mêmes adresses et ports ; MacTCP échoue alors en `openFailed`, que MambaTest affiche `err=-36 result=-111`, alors qu'un mot de passe refusé s'affiche `err=-5023`. Une capture (`--pcap`), lue par [pcap-smb-check.py](../../../scripts/pcap-smb-check.py), montre l'ouverture TCP sans réponse ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
-- **Durées.** Le NAT de Snow retarde chaque acquittement d'environ 200 ms, et l'émulation tourne environ neuf fois plus vite que le matériel : les durées ne valent que pour comparer deux essais.
+- **Durées.** Le NAT de Snow v1.5.0 retardait chaque acquittement d'environ 200 ms, valeur non remesurée sur la révision actuelle, et l'émulation tourne environ neuf fois plus vite que le matériel : les durées ne valent que pour comparer deux essais.
 - **SE/30.** Une lecture à une adresse non initialisée passe sur le Plus, qui replie les adresses sur 24 bits, mais provoque un bus error sur la SE/30. Les instants de snow-runner sont en millisecondes émulées, converties selon le modèle.
 - **Mini vMac** n'émule pas, d'après ses sources, les erreurs d'adresse du 68000 : les défauts d'alignement ne s'y voient pas.
 - **Avertissements de Snow.** Une instruction illégale en ROM (`$00400594`) et un registre du SCC non implémenté sont signalés au démarrage, sans effet constaté.
@@ -158,3 +153,4 @@ LC_ALL=C python3 -I scripts/trace-log.py build/snow/bench/run/memoire-deref-0003
 - [BN-02 · Autres systèmes et SE/30](../notes/bn-02-other-systems-and-se30.md)
 - [BN-03 · Réorganisation du code en anglais](../notes/bn-03-english-reorganisation.md)
 - [BN-04 · Comparaison avec AppleShare](../notes/bn-04-appleshare-comparison.md)
+- [BN-05 · Passage à la branche principale de Snow](../notes/bn-05-snow-main-branch.md)

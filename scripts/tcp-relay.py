@@ -61,7 +61,12 @@ def control():
             conns.clear()
         for client, upstream, state in current:
             if cmd == b"c":
-                client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                # A connection the Mac already closed stays in the list; macOS
+                # refuses SO_LINGER on its socket (EINVAL): nothing to reset.
+                try:
+                    client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                except OSError:
+                    pass
                 for s_ in (client, upstream):
                     try:
                         s_.close()

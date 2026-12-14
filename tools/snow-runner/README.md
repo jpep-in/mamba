@@ -1,6 +1,6 @@
 # snow-runner — Snow sans fenêtre
 
-Exécutant en ligne de commande fondé sur `snow_core`, le cœur de l'émulateur [Snow](https://github.com/twvd/snow) (licence MIT), révision publiée `v1.5.0`. Il sert de banc itératif pour Mamba : Macintosh Plus, SE ou SE/30 fidèles, System 6, erreurs d'adresse du 68000 émulées, carte DaynaPORT en NAT, historique des traps système.
+Exécutant en ligne de commande fondé sur `snow_core`, le cœur de l'émulateur [Snow](https://github.com/twvd/snow) (licence MIT), révision `85608d8` de la branche principale, non publiée ([BN-05](../../docs/fr/notes/bn-05-snow-main-branch.md)). Il sert de banc itératif pour Mamba : Macintosh Plus, SE, SE/30 ou LC fidèles, System 6, erreurs d'adresse du 68000 émulées, carte DaynaPORT en NAT, historique des traps système.
 
 Snow a été retenu parce que son cœur se pilote entièrement par programme (disques SCSI, Ethernet, port série, breakpoints, registres, mémoire, historique des traps, sauvegardes d'état), alors que sa documentation ne décrit que l'interface graphique.
 
@@ -8,25 +8,21 @@ Snow a été retenu parce que son cœur se pilote entièrement par programme (di
 
 | Élément | Emplacement | Vérification |
 | --- | --- | --- |
-| Rust 1.95.0, même chaîne que Snow v1.5.0 | `~/.cargo`, `~/.rustup` ; le `PATH` du shell n'est pas modifié | `rustc 1.95.0`, `cargo 1.95.0`, `rustup 1.29.1` |
+| Rust 1.95.0, même chaîne que Snow | `~/.cargo`, `~/.rustup` ; le `PATH` du shell n'est pas modifié | `rustc 1.95.0`, `cargo 1.95.0`, `rustup 1.29.1` |
 | Snow.app 1.5.0, frontal graphique de référence | `~/Documents/MacEmulator/Snow-1.5.0/app/Snow.app` | archive `Snow.MacOS.App.Bundle.universal.zip`, SHA-256 `ea6f8bcff1dc3de5324b8b7632e752b1b2b21dd14ac3b724a9dc23656a94006b`, identique à l'empreinte publiée par GitHub |
-| ROM | `~/Documents/MacEmulator/ROMs/Old_World_Mac_Roms/` | Plus v3 `4D1F8172`, SE `B2E362A8`, SE FDHD `B306E171`, IIx/IIcx/SE/30 `97221136` |
+| ROM | `~/Documents/MacEmulator/ROMs/Old_World_Mac_Roms/` | Plus v3 `4D1F8172`, SE `B2E362A8`, SE FDHD `B306E171`, IIx/IIcx/SE/30 `97221136`, LC `350EACF0` |
 
 Les ROM, images système et produits restent hors Git.
 
 ## Construction
 
 ```bash
-tools/snow-runner/prepare-snow.sh
-```
-
-```bash
 cd tools/snow-runner && PATH="$HOME/.cargo/bin:$PATH" cargo build --release
 ```
 
-Le binaire est produit dans `build/snow-runner/release/snow-runner` ([.cargo/config.toml](.cargo/config.toml)). [Cargo.lock](Cargo.lock) part de celui de Snow v1.5.0 : sans lui, la résolution échoue, car `fluxfox`, dépendance de Snow, exige une crate dont toutes les versions compatibles ont été retirées de crates.io. Les fonctionnalités activées sont `mmap` (disques inscriptibles), `ethernet_nat`, `ethernet_nat_mactcp_helpers` (serveur RARP pour MacTCP) et `savestates`.
+Le binaire est produit dans `build/snow-runner/release/snow-runner` ([.cargo/config.toml](.cargo/config.toml)). [Cargo.toml](Cargo.toml) épingle la révision de Snow, et [Cargo.lock](Cargo.lock) les versions de ses dépendances ; il descend de celui de Snow v1.5.0, sans lequel la résolution échouait, car `fluxfox`, dépendance de Snow, exigeait une crate dont toutes les versions compatibles avaient été retirées de crates.io. Les fonctionnalités activées sont `mmap` (disques inscriptibles), `ethernet_nat`, `ethernet_nat_mactcp_helpers` (serveur RARP pour MacTCP) et `savestates`.
 
-Le NAT de Snow est construit depuis une copie corrigée : [prepare-snow.sh](prepare-snow.sh) clone Snow `v1.5.0` (révision `317c188`, vérifiée) dans `build/snow-patched` et y applique les patches de [patches/snow](../../patches/snow) ; la section `[patch]` de [Cargo.toml](Cargo.toml) y renvoie. Le script s'arrête si la révision diffère ou si un patch ne s'applique pas. Il se relance avant de reconstruire, après un nettoyage de `build/` ou un changement de patch. Le patch `0001` empêche le NAT de perdre des octets vers le Macintosh émulé ([SM-11](../../docs/fr/notes/sm-11-read-throughput.md)) ; il n'est pas encore signalé en amont. Snow reste sous licence MIT, dont la notice est dans le fichier `LICENSE` de la copie.
+Cette révision corrige à la fois la perte d'octets du NAT de v1.5.0 ([SM-11](../../docs/fr/notes/sm-11-read-throughput.md)), que corrigeait auparavant un patch local, et le contrôleur SCSI 5380 de v1.6.0, dont la carte DaynaPORT n'est pas trouvée. Snow reste sous licence MIT. La mémoire émulée est lue par la commande `MemoryExport` de Snow, en adresses logiques ; ce qu'il ne peut pas lire est rendu en zéros.
 
 ## Usage
 
@@ -36,7 +32,7 @@ build/snow-runner/release/snow-runner --rom ROM --hdd 0=image.img --work-dir bui
 
 | Option | Effet |
 | --- | --- |
-| `--rom`, `--model` | ROM ; le modèle est déduit de son empreinte, sinon imposé (`Plus`, `SE`, `SeFdhd`, `MacIIx`, `SE30`…) |
+| `--rom`, `--model` | ROM ; le modèle est déduit de son empreinte, sinon imposé (`Plus`, `SE`, `SeFdhd`, `MacIIx`, `SE30`, `LC`…) |
 | `--ram Ko` | Mémoire vive, parmi celles que le modèle admet : 1024, 2048 ou 4096 Ko pour un Plus ; à défaut, celle du modèle (4 Mo pour un Plus, 8 Mo pour une SE/30) |
 | `--pram fichier` | PRAM conservée d'un essai à l'autre (AppleTalk actif, réglages réseau) ; créée vide si absente |
 | `--video-rom` | ROM vidéo de la SE/30, que Snow exige pour ce modèle en plus de la ROM `97221136` |
@@ -50,12 +46,12 @@ build/snow-runner/release/snow-runner --rom ROM --hdd 0=image.img --work-dir bui
 | `--accurate` | Vitesse du matériel réel au lieu de la vitesse maximale |
 | `--floppy image`, `--floppy-after texte` | Disquette insérée en lecture seule, au départ ou dès que le texte paraît sur le port modem ; au départ, la ROM tente d'y démarrer et éjecte un disque illisible |
 | `--break adresse`, `--watch adresse` | Point d'arrêt traceur sur exécution, ou sur lecture et écriture d'une adresse : registres, `--break-dump` octets à l'adresse de A0 et 16 octets de pile relevés dans `arrets.log`, puis reprise ; `--break-max` arrêts au plus |
-| `--click X,Y,MS`, `--double-click X,Y,MS` | Clic ou double-clic à la position donnée, à l'instant MS de temps émulé (7 834 cycles par milliseconde sur Plus et SE, 15 667 sur SE/30 et Mac II) |
+| `--click X,Y,MS`, `--double-click X,Y,MS` | Clic ou double-clic à la position donnée, à l'instant MS de temps émulé (7 834 cycles par milliseconde sur Plus et SE, 15 667 sur SE/30, LC et Mac II) |
 | `--drag X1,Y1,X2,Y2,MS` | Glisser : appui en X1,Y1, déplacement en 40 pas de 15 ms, relâchement en X2,Y2 vers 800 ms |
 | `--keys MS,SÉQUENCE` | Frappe à l'instant MS : lettres, chiffres, ponctuation simple et ponctuation obtenue avec la majuscule du clavier américain (`:`, `!`, `?`…), `{return}`, `{tab}`, `{delete}`, `{cmd-X}` ; codes de touches virtuels Macintosh, traduits par Snow pour le clavier du modèle |
 | `--screenshot-at MS` | Capture intermédiaire `ecran-MS.png` |
 | `--dump adresse,longueur` | Vidage mémoire en fin d'exécution dans `memoire-ADRESSE.bin` (valeurs hexadécimales) |
-| `--dump-deref adresse,décalage,longueur` | Vidage indirect : pointeur lu à l'adresse, second pointeur au décalage signé, puis la zone ; `3F2,-4,41D0` lit le journal de MambaTrace (400 entrées) ; rien n'est écrit si le pointeur est illisible (MambaTrace unhooked) |
+| `--dump-deref adresse,décalage,longueur` | Vidage indirect : pointeur lu à l'adresse, second pointeur au décalage signé, puis la zone ; `3F2,-4,41D0` lit le journal de MambaTrace (400 entrées) ; rien n'est écrit si le second pointeur est nul ou illisible (MambaTrace unhooked) |
 
 La sortie des deux ports série est écrite dans `serie-a.log` et `serie-b.log` du dossier de travail. Codes de sortie : 0 marqueur trouvé ou limite atteinte sans marqueur demandé, 2 délai dépassé sans marqueur, 3 émulateur arrêté, 1 erreur. Les disques modifiés restent lisibles après l'exécution, par exemple avec `hcopy`.
 

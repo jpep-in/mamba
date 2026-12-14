@@ -13,9 +13,11 @@ clap = { version = "4.5", features = ["derive"] }
 env_logger = "0.11"
 log = "0.4"
 png = "0.17"
-# Snow (licence MIT), révision publiée v1.5.0. `mmap` rend les disques SCSI
-# inscriptibles : le runner ne travaille donc que sur des copies.
-snow_core = { git = "https://github.com/twvd/snow", tag = "v1.5.0", features = [
+# Snow (licence MIT), révision 85608d8 de la branche principale, du
+# 8 décembre 2026 : postérieure à v1.6.0, elle corrige le contrôleur SCSI 5380,
+# dont v1.6.0 empêche le driver DaynaPORT de trouver la carte. `mmap` rend les
+# disques SCSI inscriptibles : le runner ne travaille donc que sur des copies.
+snow_core = { git = "https://github.com/twvd/snow", rev = "85608d80e9cdb5ce2d684daaf2a5b059a7c5cf91", features = [
     "mmap",
     "ethernet_nat",
     "ethernet_nat_mactcp_helpers",
@@ -26,9 +28,3 @@ snow_core = { git = "https://github.com/twvd/snow", tag = "v1.5.0", features = [
 # Tap bridge of the DaynaPORT card, Linux only: the AppleShare comparison bench
 # (docs/en/notes/bn-04-appleshare-comparison.md) runs it in the Podman machine.
 tap = ["snow_core/ethernet_tap"]
-
-# Snow's NAT with the patches of patches/snow (lost bytes toward the emulated
-# Mac, docs/en/notes/sm-11-read-throughput.md), prepared out of the source
-# tree by prepare-snow.sh.
-[patch."https://github.com/twvd/snow"]
-snow_nat = { path = "../../build/snow-patched/nat" }

@@ -24,6 +24,7 @@ Page : [Banc d'essai](../contributing/test-bench.md)
 | BN-02 | [Autres systèmes et SE/30](bn-02-other-systems-and-se30.md) | Matrice 6.0.8, 6.0.7, 7.0.1 sur Plus et SE/30 ; défaut révélé par la SE/30 |
 | BN-03 | [Réorganisation du code en anglais](bn-03-english-reorganisation.md) | Nouvelle organisation des sources et vérification complète |
 | BN-04 | [Comparaison avec AppleShare](bn-04-appleshare-comparison.md) | AppleShare et Mamba sur les mêmes fichiers sous Snow, interface tap, PRAM EtherTalk de la SE/30 ; essai sur matériel interrompu |
+| BN-05 | [Passage à la branche principale de Snow](bn-05-snow-main-branch.md) | Défaut du 5380 de v1.6.0, portage de snow-runner, relais et écho asynchrone corrigés, banc complet rejoué |
 
 ## FS · File Manager et volume en mémoire
 
@@ -84,7 +85,7 @@ Page : [Finder](../how-it-works/finder.md)
 | FN-04 | [Types de documents et application lancée depuis le partage](fn-04-document-types-and-applications.md) | TeachText et MacPaint, Standard File, `HSetVol`, sur Plus et SE/30 |
 | FN-05 | [Vue en liste par nom](fn-05-list-view-by-name.md) | Valeurs de `frView`, positions conservées, temps d'ouverture |
 | FN-06 | [Copies non verrouillées](fn-06-copies-not-locked.md) | Bit de verrou des fichiers retiré, copies du Finder déverrouillées |
-| FN-07 | [Icône en couleur du volume sous System 7](fn-07-volume-colour-icon.md) | Fichier « Icon\r », `kHasCustomIcon`, « Other… » et icône du Chooser ; couleur non vue sous Snow |
+| FN-07 | [Icône en couleur du volume sous System 7](fn-07-volume-colour-icon.md) | Fichier « Icon\r », `kHasCustomIcon`, « Other… » et icône du Chooser ; couleur vue sur le LC émulé |
 
 ## SM · Volume SMB
 

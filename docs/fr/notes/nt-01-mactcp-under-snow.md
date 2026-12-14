@@ -79,6 +79,8 @@ Image `system608-reseau.hda` : l'image installée (`etape2.hda`, fichier System 
 | Connexion refusée | `openFailed` en 1 à 12 ticks, aucun flux restant | `openFailed` en 1 tick |
 | SMB2 NEGOTIATE | dialecte 2.1, statut 0 | idem |
 
+Ces tours ont été comptés sous Snow v1.5.0. Le NAT de la branche principale de Snow renvoie l'écho pendant l'envoi synchrone, et le compte tombe à zéro : le contrôle vérifie désormais que la réception est encore en cours quand `TCPRcv` rend la main ([BN-05](bn-05-snow-main-branch.md)).
+
 ## Limites
 
 - Attente active bornée dans l'application de test ; dans l'extension, la fin d'un appel devra relancer le suivant (CmdDone différé), sans boucle.
@@ -95,3 +97,4 @@ Image `system608-reseau.hda` : l'image installée (`etape2.hda`, fichier System 
 | 18 octobre 2026 | Classement par sujet sous le code NT-01 ; liens et noms de fichiers mis à jour. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
 | 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |
+| 14 décembre 2026 | Contrôle de l'écho asynchrone changé avec la branche principale de Snow ([BN-05](bn-05-snow-main-branch.md)). |
