@@ -37,7 +37,7 @@ INSTALLATION SOUS SYSTEM 7
 CONNEXION À UN PARTAGE
 
 1. Ouvrir le Chooser dans le menu Pomme et cliquer sur l'icône Mamba. Mamba cherche les serveurs du réseau pendant environ deux secondes ; la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés.
-2. Choisir un serveur et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… » et taper son adresse IP ou son nom en .local.
+2. Choisir un serveur et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « Other… » et taper son adresse IP ou son nom en .local.
 3. Taper le nom d'utilisateur et le mot de passe, puis cliquer sur « Connect ».
 4. Choisir le partage dans la liste et cliquer sur « Connect ».
 
@@ -106,7 +106,7 @@ INSTALLATION UNDER SYSTEM 7
 CONNECTING TO A SHARE
 
 1. Open the Chooser from the Apple menu and click the Mamba icon. Mamba looks for the network's servers for about two seconds; the list shows the servers already used, then those it found.
-2. Choose a server and click "Connect". For a server missing from the list, click "New…" and type its IP address or its .local name.
+2. Choose a server and click "Connect". For a server missing from the list, click "Other…" and type its IP address or its .local name.
 3. Type the user name and the password, then click "Connect".
 4. Choose the share from the list and click "Connect".
 

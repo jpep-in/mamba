@@ -87,7 +87,7 @@ With the BlueSCSI, the "Ethernet Built-In" icon does not always appear when the 
 The connection is made in the Chooser, through the Mamba entry.
 
 1. Open the Chooser from the Apple menu and choose the "Mamba" icon. Mamba then looks for the network's servers, for about two seconds: the list shows the servers already used, then those it found. The servers found are those of the same subnet that announce themselves through Bonjour (Macs, NAS devices, Linux with Avahi) or NetBIOS (Samba with `nmbd`).
-2. Choose a server in the list and click "Connect". For a server missing from the list, click "New…".
+2. Choose a server in the list and click "Connect". For a server missing from the list, click "Other…".
 
    ![The Chooser with the Mamba entry and a saved server; the "temoin" volume is mounted on the desktop](../images/chooser-servers.png)
 3. In the dialog, the address of a server found is already filled in. Otherwise, give its IPv4 address or its `.local` name (`macbook-01.local`), followed by `:port` if needed (445 by default). Give the user and the password, then click "Connect". Mamba presents the list of the server's shares: choose the share and click "Connect".
@@ -131,7 +131,7 @@ To connect again, choose the server in the Chooser's list and click "Connect".
 | --- | --- | --- |
 | "The server could not be reached" | Server stopped, wrong address or port, MacTCP misconfigured | Check the server's address and port, then the gateway in the MacTCP control panel |
 | "MacTCP has no room in the system heap" (MacTCP -108) | At its first opening, MacTCP does not find enough room in the system heap; observed on a Plus | Restart and connect before opening other applications; or open MacTCP right at startup, for example with MacTCP Ping |
-| Empty Chooser list | No server answers the search: network not linked (Ethernet interface not selected in MacTCP, cable unplugged, BlueSCSI Wi-Fi disconnected), or a server that announces itself neither through Bonjour nor NetBIOS | Check MacTCP and the link; otherwise, "New…" and the server's address |
+| Empty Chooser list | No server answers the search: network not linked (Ethernet interface not selected in MacTCP, cable unplugged, BlueSCSI Wi-Fi disconnected), or a server that announces itself neither through Bonjour nor NetBIOS | Check MacTCP and the link; otherwise, "Other…" and the server's address |
 | MacTCP only offers LocalTalk | Card driver missing, or card not found at startup; with a BlueSCSI, `NE4.hda` missing or SCSI ID already taken | See [Preparing the network](#preparing-the-network) |
 | "The server refused the user name or the password" | Unknown account or wrong password; on a Mac server, account not ticked for Windows file sharing | Check the account and the password |
 | "The folder/disk … couldn't be opened (access privileges error)", or, when copying a file under System 7, "You do not have enough access privileges" | The account may not read this folder or file on the server: on a Mac server, an item only its owner may read (permissions `600` or `700`). The access given to the shared folder does not extend by itself to the items it contains. The alert is the Finder's | On the Mac server: "Get Info" on the shared folder, account as read only, then "Apply to enclosed items" ([SM-12](notes/sm-12-denied-folders.md)) |

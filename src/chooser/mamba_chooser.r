@@ -22,7 +22,7 @@ resource 'STR ' (-4093, purgeable) {
 };
 
 resource 'STR ' (-4092, purgeable) {
-	"New\0xC9"
+	"Other\0xC9"
 };
 
 /* Connection dialog; the password field shows bullets (chooser.c). No

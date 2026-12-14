@@ -10,7 +10,7 @@
  *
  * The list shows the saved servers ('MbSv' -4080: server, share and user,
  * never a password). "Connect" opens the connection dialog on the selected
- * server, "New..." on an empty one: server, user and password. Its "Connect"
+ * server, "Other..." on an empty one: server, user and password. Its "Connect"
  * asks the .Mamba driver for the server's shares (Control 130), which keeps
  * the session open; the share chosen is then connected and mounted in that
  * session (Control 129). A check box of the share dialog turns the signature
@@ -31,6 +31,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "mac_lowmem.h"
 #include "mamba_api.h"
 
 enum {
@@ -96,16 +97,22 @@ static void version_text(Str255 text)
     text[0] = (unsigned char)(1 + (*h)[6]);
 }
 
-/* The Mamba icon, top left, as AppleShare places its own (image of the
- * 'ICN#', drawn without its mask on the white dialog). */
+/* The Mamba icon, top left, as AppleShare places its own. Under System 7,
+ * PlotIconID (Icon Utilities, _IconDispatch, new in System 7.0) draws the
+ * family 128 of the device file at the screen's depth: the 'icl8' or 'icl4'
+ * in colour, as the Finder shows the file. Under System 6, the image of the
+ * 'ICN#', drawn without its mask on the white dialog. */
 static pascal void draw_icon(DialogPtr d, INTEGER item)
 {
     short type;
-    Handle h, icon = Get1Resource('ICN#', kIconID);
+    Handle h, icon;
     Rect r;
 
     GetDialogItem(d, item, &type, &h, &r);
-    if (icon != NULL)
+    if (lowmem_system_version() >= 0x0700 &&
+        PlotIconID(&r, atNone, ttNone, kIconID) == noErr)
+        return;
+    if ((icon = Get1Resource('ICN#', kIconID)) != NULL)
         PlotIcon(&r, icon);
 }
 

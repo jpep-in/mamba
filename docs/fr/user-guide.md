@@ -87,7 +87,7 @@ Avec le BlueSCSI, l'icône « Ethernet Built-In » n'apparaît pas toujours à l
 La connexion se fait dans le Chooser, par l'entrée Mamba.
 
 1. Ouvrir le Chooser dans le menu Pomme et choisir l'icône « Mamba ». Mamba cherche alors les serveurs du réseau, pendant environ deux secondes : la liste affiche les serveurs déjà employés, puis ceux qu'il a trouvés. Sont trouvés les serveurs du même sous-réseau qui s'annoncent par Bonjour (Mac, NAS, Linux avec Avahi) ou par NetBIOS (Samba avec `nmbd`).
-2. Choisir un serveur dans la liste et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « New… ».
+2. Choisir un serveur dans la liste et cliquer sur « Connect ». Pour un serveur absent de la liste, cliquer sur « Other… ».
 
    ![Le Chooser avec l'entrée Mamba et un serveur enregistré ; le volume « temoin » est monté sur le bureau](../images/chooser-servers.png)
 3. Dans le dialogue, l'adresse d'un serveur trouvé est déjà remplie. Sinon, indiquer son adresse IPv4 ou son nom `.local` (`macbook-01.local`), suivi au besoin de `:port` (445 par défaut). Indiquer l'utilisateur et le mot de passe, puis cliquer sur « Connect ». Mamba présente la liste des partages du serveur : choisir le partage et cliquer sur « Connect ».
@@ -131,7 +131,7 @@ Pour se reconnecter, choisir le serveur dans la liste du Chooser et cliquer sur 
 | --- | --- | --- |
 | « The server could not be reached » | Serveur arrêté, mauvaise adresse ou mauvais port, MacTCP mal configuré | Vérifier l'adresse et le port du serveur, puis la passerelle dans le tableau de bord MacTCP |
 | « MacTCP has no room in the system heap » (MacTCP -108) | À sa première ouverture, MacTCP ne trouve pas assez de place dans le system heap ; constaté sur un Plus | Redémarrer et se connecter avant d'ouvrir d'autres applications ; ou ouvrir MacTCP dès le démarrage, par exemple avec MacTCP Ping |
-| Liste du Chooser vide | Aucun serveur ne répond à la recherche : réseau non relié (interface Ethernet non sélectionnée dans MacTCP, câble débranché, Wi-Fi du BlueSCSI déconnecté), ou serveur qui ne s'annonce ni par Bonjour ni par NetBIOS | Vérifier MacTCP et la liaison ; sinon, « New… » et l'adresse du serveur |
+| Liste du Chooser vide | Aucun serveur ne répond à la recherche : réseau non relié (interface Ethernet non sélectionnée dans MacTCP, câble débranché, Wi-Fi du BlueSCSI déconnecté), ou serveur qui ne s'annonce ni par Bonjour ni par NetBIOS | Vérifier MacTCP et la liaison ; sinon, « Other… » et l'adresse du serveur |
 | MacTCP ne propose que LocalTalk | Driver de la carte absent, ou carte non trouvée au démarrage ; avec un BlueSCSI, `NE4.hda` absent ou ID SCSI déjà pris | Voir [Préparer le réseau](#préparer-le-réseau) |
 | « The server refused the user name or the password » | Compte inconnu ou mot de passe faux ; sur un Mac serveur, compte non coché dans le partage de fichiers Windows | Vérifier le compte et le mot de passe |
 | « The folder/disk … couldn't be opened (access privileges error) », ou, à la copie d'un fichier sous System 7, « Vous n'avez pas les autorisations nécessaires » | Le compte n'a pas le droit de lire ce dossier ou ce fichier sur le serveur : sur un Mac serveur, élément dont seul son propriétaire a la lecture (droits `600` ou `700`). L'accès donné au dossier partagé ne s'étend pas d'office aux éléments qu'il contient. L'alerte est celle du Finder | Sur le Mac serveur : « Lire les informations » du dossier partagé, compte en lecture seule, puis « Appliquer aux éléments inclus » ([SM-12](notes/sm-12-denied-folders.md)) |
