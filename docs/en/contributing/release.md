@@ -1,0 +1,66 @@
+# Publishing a release
+
+[Français](../../fr/contributing/release.md)
+
+A Mamba release is published on GitHub by [release.sh](../../../scripts/release.sh). The script builds from `main`, runs the release tests, prepares two archives and the release notes, then tags, pushes and creates the release. Binaries never go into Git: they are only attached to the release.
+
+## Version number
+
+The number follows the versioning rule ([versioning.md](../../../.claude/rules/versioning.md)): a single source, the `set(MAMBA_VERSION x.y.z)` line of `CMakeLists.txt`, from which the `'vers'` 1 resource, shown by "Get Info", and the floppy's Read Me derive. The `'vers'` format bounds the number: major from 0 to 99, minor and fix from 0 to 9.
+
+The release commit changes this line alone, with the release notes. The `'vers'` pre-release number, which counts the commits since that change, is therefore 0 in the published version: `0.7.1d0` for tag `v0.7.1`. While the stage is "d", the release is marked "pre-release" on GitHub.
+
+## Prerequisites
+
+- The Retro68 toolchain and the full installer configured ([Building](build.md)): `MAKEINSTALLER_TOOLS` and the `installer-kit/` folder.
+- The bench images, ROMs and PRAMs ([Test bench](test-bench.md)), and Podman for the witness Samba.
+- The GitHub CLI, `gh`, into which the maintainer has logged in themselves with `gh auth login`.
+- A `## Next version` section at the top of the release notes, in French and English ([Release notes](../release-notes.md)), describing the changes since the previous version.
+
+## Checking without publishing
+
+```bash
+scripts/release.sh --check
+```
+
+The script builds `HEAD`, runs the tests, prepares the archives and the notes in `build/release/VERSION/`, and publishes nothing. It requires a clean working tree, on `main`, and no emulator running.
+
+## Publishing
+
+```bash
+scripts/release.sh 0.7.1
+```
+
+In order:
+
+1. **Conditions**: branch `main`, clean tree, `main` identical to `origin/main`, `gh` logged in, tag free, "Next version" sections present.
+2. **Release commit** `release: 0.7.1`: the `MAMBA_VERSION` line, and the "Next version" sections renamed with the number and the date. `scripts/check-docs.py` must pass.
+3. **Build** of every target, the full installer included. The script stops if the installer was not rebuilt, or if the version carries `-dirty`.
+4. **Tests**, each of which must pass with no failure; the logs stay in `build/release/VERSION/tests/`.
+5. **Archives and notes**.
+6. Annotated **tag** `v0.7.1`, **push** of `main` and the tag, **release** created by `gh release create` with both archives.
+
+If a step fails after the release commit, nothing has been pushed: the script reminds the command that undoes this local commit.
+
+## Release tests
+
+| Test | Command | Expected |
+| --- | --- | --- |
+| Host tests | `tests/host/run.sh` | exit code 0 |
+| System matrix | `scripts/snow-matrix.sh` | six cases with no failure |
+| Network bench, Plus, 6.0.8, diagnostic profile | `scripts/network-bench.sh` | no failure |
+| Network bench, Plus, 6.0.8, production profile | `MAMBA_INIT=build/retro68/Mamba.bin scripts/network-bench.sh` | no failure |
+| Network bench, SE/30, 7.0.1 | `MAMBA_MACHINE=SE30` with the 7.0.1 image and PRAM | no failure |
+
+These tests run in emulation. They cover neither the full installer, whose installation is checked by hand ([NT-06](../notes/nt-06-installing-the-network-stack.md)), nor the colour rendering on the LC ([FN-07](../notes/fn-07-volume-colour-icon.md)), nor hardware. Before a version is announced, the versioning rule asks for a check of "Get Info" under System 6.
+
+## Archives
+
+| Archive | Content |
+| --- | --- |
+| `mamba-VERSION-floppy.zip` | `Mamba.dsk`, the 800 KB distribution floppy: the "Mamba" file and the Read Me |
+| `mamba-VERSION-installer-and-binaries.zip` | `MambaInstaller.hda`, the full installer; `Mamba.bin`; the diagnostic extension `MambaTrace.bin` and the Chooser entry alone `MambaChooser.bin`; MambaTest as `.bin` and `.dsk`; the license and a `README.txt` |
+
+The full installer contains third-party software: Apple's Installer, MacTCP, AppleTalk and EtherTalk, Dayna's DaynaPORT driver, and Wi-Fi DA under the ISC license. They remain their authors' property; their presence in the release is the maintainer's decision.
+
+The release notes take the version's section in both languages, then the list of archives with their SHA-256 digest.

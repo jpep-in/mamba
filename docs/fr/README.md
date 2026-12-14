@@ -14,6 +14,10 @@ L'avancement du projet, jalon par jalon, est suivi séparément dans la [roadmap
 
 Configuration requise, préparation du réseau, installation de l'extension, connexion à un partage par le Chooser, comportement du volume dans le Finder, limites connues et diagnostic des pannes.
 
+### [Notes de version](release-notes.md)
+
+Ce que change chaque version publiée, et où en télécharger les archives.
+
 ## Documentation développeur
 
 Cette partie s'adresse aux développeurs curieux et aux futurs contributeurs. Elle suppose une connaissance du Macintosh classique et renvoie à Inside Macintosh.
@@ -43,6 +47,7 @@ Chaque page traite un composant de Mamba. Elle présente d'abord les mécanismes
 | [Guide du contributeur](contributing/guide.md) | Priorités, établissement d'un résultat, emplacement des informations, conventions |
 | [Construction](contributing/build.md) | Toolchain Retro68, configuration, cibles, libsmb2 et ses patches, tests sur l'hôte |
 | [Banc d'essai](contributing/test-bench.md) | Snow et snow-runner, images, scripts du banc, banc réseau, lecture du trace log, pièges |
+| [Publier une version](contributing/release.md) | Numéro de version, essais de publication, archives, tag et release GitHub |
 
 ### [Notes](notes/README.md)
 

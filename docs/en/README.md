@@ -14,6 +14,10 @@ Progress, milestone by milestone, is tracked separately in the [roadmap](roadmap
 
 Requirements, preparing the network, installing the extension, connecting to a share through the Chooser, behaviour of the volume in the Finder, known limits and troubleshooting.
 
+### [Release notes](release-notes.md)
+
+What each published version changes, and where to download its archives.
+
 ## Developer documentation
 
 This part addresses curious developers and future contributors. It assumes some knowledge of the classic Macintosh and refers to Inside Macintosh.
@@ -43,6 +47,7 @@ Each page covers one component of Mamba. It first presents the Macintosh mechani
 | [Contributor guide](contributing/guide.md) | Priorities, establishing a result, where information goes, conventions |
 | [Building](contributing/build.md) | Retro68 toolchain, configuration, targets, libsmb2 and its patches, host tests |
 | [Test bench](contributing/test-bench.md) | Snow and snow-runner, images, bench scripts, network bench, reading the trace log, pitfalls |
+| [Publishing a release](contributing/release.md) | Version number, release tests, archives, tag and GitHub release |
 
 ### [Notes](notes/README.md)
 
