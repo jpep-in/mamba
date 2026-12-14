@@ -93,9 +93,10 @@ run network-se30-701 env MAMBA_MACHINE=SE30 MAMBA_NETWORK_IMAGE=build/snow/resea
     MAMBA_NETWORK_PRAM=build/snow/reseau/pram-se30-701.bin scripts/network-bench.sh
 expect_summary network-se30-701
 
-# Archives: the distribution floppy alone, then the installer and every binary.
+# Archives: the distribution floppy alone, then the full installer and the
+# "Mamba" file; the diagnostic tools (MambaTrace, MambaChooser, MambaTest) stay out.
 cp "$B/Mamba.dsk" "$OUT/floppy/"
-cp "$B"/{MambaInstaller.hda,Mamba.bin,MambaTrace.bin,MambaChooser.bin,MambaTest.bin,MambaTest.dsk} "$OUT/full/"
+cp "$B"/{MambaInstaller.hda,Mamba.bin} "$OUT/full/"
 cp LICENSE "$OUT/full/LICENSE.txt"
 cat > "$OUT/full/README.txt" <<EOF
 Mamba $long
@@ -107,9 +108,6 @@ MambaInstaller.hda   4 MB SCSI disk image "Mamba Installer": Apple's Installer
                      driver and Wi-Fi DA. These components belong to their
                      owners (Apple, Dayna, Wi-Fi DA under its ISC license).
 Mamba.bin            The "Mamba" file: extension and Chooser entry.
-MambaTrace.bin       Diagnostic extension: RAM volume, large trace log.
-MambaChooser.bin     Chooser entry alone, to use with MambaTrace.
-MambaTest.bin, .dsk  Diagnostic application of the test bench.
 
 The .bin files are MacBinary: they keep both forks, type and creator.
 Mamba: GPL-3.0-or-later (LICENSE.txt). libsmb2: LGPL-2.1.
@@ -129,7 +127,7 @@ section() { awk -v h="$2" '$0 ~ "^## " {on = (index($0, h) == 4)} on && !/^## /'
     echo "| File | Content | SHA-256 |"
     echo "| --- | --- | --- |"
     echo "| \`$floppy_zip\` | \`Mamba.dsk\`, 800 KB distribution floppy | \`$(shasum -a 256 "$OUT/$floppy_zip" | cut -d' ' -f1)\` |"
-    echo "| \`$full_zip\` | full installer \`MambaInstaller.hda\`, \`Mamba.bin\`, diagnostic extension, Chooser entry and MambaTest | \`$(shasum -a 256 "$OUT/$full_zip" | cut -d' ' -f1)\` |"
+    echo "| \`$full_zip\` | full installer \`MambaInstaller.hda\` and the \"Mamba\" file \`Mamba.bin\` | \`$(shasum -a 256 "$OUT/$full_zip" | cut -d' ' -f1)\` |"
     echo
     echo "Built from $long. Release tests: host tests, MambaTest matrix (Plus and SE/30, 6.0.8, 6.0.7, 7.0.1), network bench on the Plus (diagnostic and production profiles) and on the SE/30 under 7.0.1, all under Snow; see the release procedure for what is not covered."
 } > "$OUT/notes.md"

@@ -59,7 +59,7 @@ These tests run in emulation. They cover neither the full installer, whose insta
 | Archive | Content |
 | --- | --- |
 | `mamba-VERSION-floppy.zip` | `Mamba.dsk`, the 800 KB distribution floppy: the "Mamba" file and the Read Me |
-| `mamba-VERSION-installer-and-binaries.zip` | `MambaInstaller.hda`, the full installer; `Mamba.bin`; the diagnostic extension `MambaTrace.bin` and the Chooser entry alone `MambaChooser.bin`; MambaTest as `.bin` and `.dsk`; the license and a `README.txt` |
+| `mamba-VERSION-installer-and-binaries.zip` | `MambaInstaller.hda`, the full installer; `Mamba.bin`, the "Mamba" file; the license and a `README.txt`. The diagnostic tools, MambaTrace, MambaChooser and MambaTest, are left out |
 
 The full installer contains third-party software: Apple's Installer, MacTCP, AppleTalk and EtherTalk, Dayna's DaynaPORT driver, and Wi-Fi DA under the ISC license. They remain their authors' property; their presence in the release is the maintainer's decision.
 
