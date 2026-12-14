@@ -25,6 +25,7 @@ Page : [Banc d'essai](../contributing/test-bench.md)
 | BN-03 | [Réorganisation du code en anglais](bn-03-english-reorganisation.md) | Nouvelle organisation des sources et vérification complète |
 | BN-04 | [Comparaison avec AppleShare](bn-04-appleshare-comparison.md) | AppleShare et Mamba sur les mêmes fichiers sous Snow, interface tap, PRAM EtherTalk de la SE/30 ; essai sur matériel interrompu |
 | BN-05 | [Passage à la branche principale de Snow](bn-05-snow-main-branch.md) | Défaut du 5380 de v1.6.0, portage de snow-runner, relais et écho asynchrone corrigés, banc complet rejoué |
+| BN-06 | [LC 475 sous Mac OS 8.1](bn-06-lc475-mac-os-8-1.md) | Carte Ethernet PDS sous Open Transport, MambaTest et vrai Finder de 8.1, écart du HFS de 8.1 sur les positions négatives |
 
 ## FS · File Manager et volume en mémoire
 

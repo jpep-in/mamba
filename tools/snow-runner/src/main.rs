@@ -77,6 +77,11 @@ struct Args {
     #[arg(long)]
     ethernet: Option<usize>,
 
+    /// Carte Apple Ethernet LC Twisted-Pair en NAT dans le slot PDS d'un LC,
+    /// LC II, LC III ou LC 475 ; sa ROM, sans driver, est construite par Snow
+    #[arg(long, conflicts_with = "ethernet")]
+    pds_ethernet: bool,
+
     /// Capture pcap du trafic de la carte DaynaPORT
     #[arg(long, requires = "ethernet")]
     pcap: Option<PathBuf>,
@@ -253,6 +258,15 @@ fn run(args: Args) -> Result<Outcome> {
             DeviceModel::DaynaPortScsiLink,
             None,
             FunctionConfig::Ethernet(EthernetConfig { mac: None, link }),
+        ));
+    }
+    if args.pds_ethernet {
+        devices.push(device(
+            bus_id::PDS_LC,
+            "0",
+            DeviceModel::AppleEthernetLcTp,
+            None,
+            FunctionConfig::Ethernet(EthernetConfig { mac: None, link: EthernetLinkType::NAT }),
         ));
     }
     if let Some(p) = &args.video_rom {
@@ -529,13 +543,17 @@ fn parse_click(s: &str) -> Result<(u16, u16, u64), String> {
     Ok((num(x)? as u16, num(y)? as u16, num(ms)?))
 }
 
-/// Cycles CPU par milliseconde : 7,8336 MHz pour les compacts à 68000,
-/// 15,6672 MHz pour la famille Mac II, la SE/30, le LC et le LC II. Les instants de --click,
-/// --keys et --screenshot-at sont des millisecondes émulées.
+/// Cycles CPU par milliseconde, fréquence du bus de Snow : 7,8336 MHz pour les
+/// compacts à 68000, 15,6672 MHz pour la famille Mac II, la SE/30, le LC et le
+/// LC II, 25 MHz pour le LC III, le LC 475 et le Quadra 700, 33,3 MHz pour le
+/// Quadra 800. Les instants de --click, --keys et --screenshot-at sont des
+/// millisecondes émulées.
 fn cycles_per_ms(model: MacModel) -> u64 {
     match model {
         MacModel::MacII | MacModel::MacIIFDHD | MacModel::MacIIx | MacModel::MacIIcx
         | MacModel::SE30 | MacModel::LC | MacModel::LCII => 15667,
+        MacModel::LCIII | MacModel::LC475 | MacModel::Quadra700 => 25000,
+        MacModel::Quadra800 => 33333,
         _ => 7834,
     }
 }

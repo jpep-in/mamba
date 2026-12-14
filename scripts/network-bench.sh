@@ -6,7 +6,7 @@
 # DaynaPORT card, then stops servers and relay whatever happens.
 #
 # Usage: scripts/network-bench.sh [snow-runner options...]
-# Variables: MAMBA_MACHINE (Plus by default, SE30 or LC), MAMBA_NETWORK_IMAGE,
+# Variables: MAMBA_MACHINE (Plus by default, SE30, LC or LC475), MAMBA_NETWORK_IMAGE,
 # MAMBA_NETWORK_PRAM, MAMBA_HOST_IP (host address as seen by Snow's NAT),
 # MAMBA_NO_SAMBA=1 to leave Samba stopped, MAMBA_FINDER=1 for a test in the
 # real Finder, MAMBA_INIT=build/retro68/Mamba.bin for the production profile
@@ -67,6 +67,11 @@ elif [ "${MAMBA_MACHINE:-Plus}" = LC ]; then
     # Macintosh LC: built-in colour video, no video ROM to give.
     export MAMBA_ROM="$ROMS/512KB ROMs/1990-10 - 350EACF0 - Mac LC.ROM"
     opts+=(--model LC)
+elif [ "${MAMBA_MACHINE:-Plus}" = LC475 ]; then
+    # Macintosh LC 475: Apple Ethernet LC Twisted-Pair card in the PDS slot,
+    # whose driver Open Transport provides, in place of the DaynaPORT.
+    export MAMBA_ROM="$ROMS/1MB ROMs/1993-10 - FF7439EE - LC475,575,Quadra 605,Performa 475,476,575,577,578.ROM"
+    opts=(--pds-ethernet --pram "$RUN/pram.bin" --model LC475)
 fi
 status=0
 # Samba test account (build/samba/test.env, never committed): user,

@@ -90,7 +90,7 @@ scripts/network-bench.sh
 
 | Variable | Effect |
 | --- | --- |
-| `MAMBA_MACHINE` | `Plus` by default, or `SE30` |
+| `MAMBA_MACHINE` | `Plus` by default, `SE30`, `LC` or `LC475` (PDS Ethernet card, [BN-06](../notes/bn-06-lc475-mac-os-8-1.md)) |
 | `MAMBA_INIT` | Extension installed: `build/retro68/MambaTrace.bin` by default, `build/retro68/Mamba.bin` for the production profile |
 | `MAMBA_FINDER` | `1`: real Finder, MambaTest at the root in connect mode |
 | `MAMBA_HOST_IP` | Host address as seen by Snow's NAT, if automatic detection fails |
@@ -154,3 +154,4 @@ LC_ALL=C python3 -I scripts/trace-log.py build/snow/bench/run/memoire-deref-0003
 - [BN-03 · Reorganising the code in English](../notes/bn-03-english-reorganisation.md)
 - [BN-04 · Comparison with AppleShare](../notes/bn-04-appleshare-comparison.md)
 - [BN-05 · Moving to Snow's main branch](../notes/bn-05-snow-main-branch.md)
+- [BN-06 · LC 475 under Mac OS 8.1](../notes/bn-06-lc475-mac-os-8-1.md)
