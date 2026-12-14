@@ -59,7 +59,16 @@ Les trois échecs portent sur une position négative dans un fichier du disque d
 | `SetFPos` à −10 | `posErr`, position −10 | `posErr`, position laissée à 40 |
 | `GetFPos` sur une position négative | `noErr`, −10 | `noErr`, 40 |
 
-L'attente vient du HFS de System 6 et 7, qui garde la position négative ([FS-09](fs-09-read-edge-cases.md)). Le HFS de Mac OS 8.1 la refuse et garde l'ancienne. Le volume de Mamba et le volume en mémoire suivent l'attente et passent. L'écart tient au système, pas à Mamba ; MambaTest devra accepter les deux comportements sous 8.1.
+L'attente vient du HFS de System 6 et 7, qui garde la position négative ([FS-09](fs-09-read-edge-cases.md)). Le HFS de Mac OS 8.1 la refuse et garde l'ancienne. Le volume de Mamba et le volume en mémoire suivent l'attente et passent. L'écart tient au système, pas à Mamba.
+
+### Contrôle corrigé
+
+Sur le disque de démarrage, MambaTest accepte désormais l'un ou l'autre comportement, le même pour les trois contrôles, d'après la position que rend la lecture à −10 ; les volumes de Mamba restent tenus à −10 ([read_semantics_tests.c](../../../src/test_app/read_semantics_tests.c)). Version `0.7.1d4`, révision `d742413` plus cette correction :
+
+| Essai | Résultat |
+| --- | --- |
+| LC 475, Mac OS 8.1, même commande | code 0 ; 205 contrôles, 0 échec ; les trois contrôles HFS passent avec « mark kept (Mac OS 8) » |
+| `scripts/snow-matrix.sh` | code 0 ; Plus et SE/30 sous 6.0.8, 6.0.7 et 7.0.1 : 105 contrôles, 0 échec chacun ; HFS y garde −10 |
 
 ## Essai dans le vrai Finder
 
@@ -88,3 +97,4 @@ Le Finder de 8.1 démarre ; le bench ouvre « Macintosh HD » et lance MambaTest
 | Date | Révision |
 | --- | --- |
 | 14 décembre 2026 | Rédaction. |
+| 14 décembre 2026 | Contrôle de position négative corrigé dans MambaTest, essais rejoués. |

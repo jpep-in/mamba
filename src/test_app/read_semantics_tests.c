@@ -88,28 +88,39 @@ static void test_negative_count(short refnum, int hfs)
           what(hfs ? "Read count -1: paramErr" : "Read count -1: paramErr, mark kept"), err);
 }
 
-/* posErr; as with HFS, the mark and ioPosOffset take the negative
- * position. */
-static void test_negative_position(short refnum)
+/* posErr. HFS under System 6 and 7 writes the negative position into the
+ * mark and ioPosOffset, and Mamba's volumes do the same; the HFS of Mac OS
+ * 8.1 keeps the previous mark instead (BN-06). On HFS either is accepted,
+ * the same one for the three checks. */
+static void test_negative_position(short refnum, int hfs)
 {
     unsigned char buf[16];
     ParamBlockRec pb;
     long mark = 0;
+    long expected = -10;
     OSErr err;
 
     SetFPos(refnum, fsFromStart, 40);
     err = read_block(refnum, fsFromStart, -10, buf, 10, &pb);
     line("%s: Read at -10: err %d, actual %ld, ioPosOffset %ld, mark %ld", gScope, err,
          pb.ioParam.ioActCount, pb.ioParam.ioPosOffset, mark_of(refnum));
-    check(err == posErr && pb.ioParam.ioActCount == 0 && pb.ioParam.ioPosOffset == -10 &&
-              mark_of(refnum) == -10,
-          what("Read at -10: posErr, mark -10"), err);
+    if (hfs && pb.ioParam.ioPosOffset == 40)
+        expected = 40;
+    check(err == posErr && pb.ioParam.ioActCount == 0 && pb.ioParam.ioPosOffset == expected &&
+              mark_of(refnum) == expected,
+          what(expected == 40 ? "Read at -10: posErr, mark kept (Mac OS 8)"
+                              : "Read at -10: posErr, mark -10"),
+          err);
     SetFPos(refnum, fsFromStart, 40);
     err = SetFPos(refnum, fsFromStart, -10);
     line("%s: SetFPos -10: err %d, mark %ld", gScope, err, mark_of(refnum));
-    check(err == posErr && mark_of(refnum) == -10, what("SetFPos -10: posErr, mark -10"), err);
+    check(err == posErr && mark_of(refnum) == expected,
+          what(expected == 40 ? "SetFPos -10: posErr, mark kept (Mac OS 8)"
+                              : "SetFPos -10: posErr, mark -10"),
+          err);
     err = GetFPos(refnum, &mark);
-    check(err == noErr && mark == -10, what("GetFPos on a negative mark: noErr"), err);
+    check(err == noErr && mark == expected, what("GetFPos after a negative position: noErr"),
+          err);
     SetFPos(refnum, fsFromStart, 0);
 }
 
@@ -228,7 +239,7 @@ static void run_read_semantics(const char *scope, short refnum, int hfs)
         return;
     }
     test_negative_count(refnum, hfs);
-    test_negative_position(refnum);
+    test_negative_position(refnum, hfs);
     test_past_eof(refnum, eof);
     test_newline(refnum, eof);
     test_long_newline(refnum, eof);

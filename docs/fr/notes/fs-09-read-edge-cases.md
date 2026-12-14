@@ -72,7 +72,7 @@ Mamba, après ce changement : 201 contrôles sur 201 sur le Plus et sur le SE/30
 
 ## Limites
 
-- Exécuté en émulation seulement, sous System 6.0.8 ; 6.0.7 et 7.0.1 n'ont pas été mesurés, et leur HFS peut différer, comme le montre `GetFPos`.
+- Exécuté en émulation seulement, sous System 6.0.8 ; 6.0.7 et 7.0.1 n'ont pas été mesurés, et leur HFS peut différer, comme le montre `GetFPos`. Le HFS de Mac OS 8.1 en diffère sur la position négative : `posErr`, mais la marque précédente est gardée ; sur le disque de démarrage, MambaTest accepte les deux comportements ([BN-06](bn-06-lc475-mac-os-8-1.md)).
 - Le bit 6 de `ioPosMode` (lecture avec vérification) reste ignoré : Mamba copie là où HFS compare.
 - `_Write` passe par le même `Seek` dans la ROM ; son compte négatif rend encore `posErr` sur le volume en mémoire, et non `paramErr`.
 
@@ -81,3 +81,4 @@ Mamba, après ce changement : 201 contrôles sur 201 sur le Plus et sur le SE/30
 | Date | Révision |
 | --- | --- |
 | 21 octobre 2026 | Rédaction. |
+| 14 décembre 2026 | Position négative sous le HFS de Mac OS 8.1, renvoi vers BN-06. |
