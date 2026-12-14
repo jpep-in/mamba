@@ -110,7 +110,9 @@ MambaInstaller.hda   4 MB SCSI disk image "Mamba Installer": Apple's Installer
 Mamba.bin            The "Mamba" file: extension and Chooser entry.
 
 The .bin files are MacBinary: they keep both forks, type and creator.
-Mamba: GPL-3.0-or-later (LICENSE.txt). libsmb2: LGPL-2.1.
+Mamba: GPL-3.0-or-later (LICENSE.txt). Mamba is built on libsmb2,
+Ronnie Sahlberg's SMB2/3 client library, LGPL-2.1:
+https://github.com/sahlberg/libsmb2
 EOF
 floppy_zip="mamba-$short-floppy.zip"
 full_zip="mamba-$short-installer-and-binaries.zip"
@@ -128,6 +130,8 @@ section() { awk -v h="$2" '$0 ~ "^## " {on = (index($0, h) == 4)} on && !/^## /'
     echo "| --- | --- | --- |"
     echo "| \`$floppy_zip\` | \`Mamba.dsk\`, 800 KB distribution floppy | \`$(shasum -a 256 "$OUT/$floppy_zip" | cut -d' ' -f1)\` |"
     echo "| \`$full_zip\` | full installer \`MambaInstaller.hda\` and the \"Mamba\" file \`Mamba.bin\` | \`$(shasum -a 256 "$OUT/$full_zip" | cut -d' ' -f1)\` |"
+    echo
+    echo "Mamba is built on [libsmb2](https://github.com/sahlberg/libsmb2), Ronnie Sahlberg's SMB2/3 client library (LGPL-2.1), which implements the protocol; Mamba compiles it for the 68000 with a few patches."
     echo
     echo "Built from $long. Release tests: host tests, MambaTest matrix (Plus and SE/30, 6.0.8, 6.0.7, 7.0.1), network bench on the Plus (diagnostic and production profiles) and on the SE/30 under 7.0.1, all under Snow; see the release procedure for what is not covered."
 } > "$OUT/notes.md"
