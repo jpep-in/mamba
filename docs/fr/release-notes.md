@@ -4,7 +4,7 @@
 
 Chaque version publiée de Mamba a sa section, du plus récent au plus ancien. Les archives se téléchargent depuis la page [Releases](https://github.com/jpep-in/mamba/releases) du dépôt ; la [procédure de publication](contributing/release.md) décrit leur contenu et les essais joués avant publication.
 
-## Prochaine version
+## 0.7.0 — 14 décembre 2026
 
 Première version publiée. Mamba est en développement : le volume est en **lecture seule**, et la plupart des résultats viennent de l'émulation, sous Snow.
 

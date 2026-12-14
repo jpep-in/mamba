@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.16)
 # Mamba's version, alone on its line: x.y.z and the stage letter (d, a, b,
 # none for a final version); the non-release number counts the commits since
 # this line last changed (.claude/rules/versioning.md).
-set(MAMBA_VERSION 0.7.0d)
+set(MAMBA_VERSION 0.7.0)
 string(REGEX REPLACE "[dab]$" "" MAMBA_VERSION_NUMBER "${MAMBA_VERSION}")
 project(Mamba VERSION ${MAMBA_VERSION_NUMBER} LANGUAGES C ASM)
 
