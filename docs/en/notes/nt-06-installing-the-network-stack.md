@@ -151,6 +151,7 @@ Exit code 0: 113 checks, 0 failures.
   - System 6.0.7;
   - a System 6 target with AppleTalk 56 or 57, which the requirement refuses although these versions might do ([NT-07](nt-07-appletalk-and-mactcp-versions.md)).
 - **Machines of the IIci family.** NSI 1.4.5 changes their `ROv#` 1660 list under System 6. Mamba's installer does not install AppleTalk and does not touch it.
+- **DaynaPORT driver 1.2.5f1.** Newer than the kit's 1.2.2f0, an already installed 1.2.5f1 stays in place; on a 68000, it causes an address error at startup when EtherTalk is selected ([NT-08](nt-08-daynaport-driver-versions.md)).
 
 ## Revisions
 
@@ -160,3 +161,4 @@ Exit code 0: 113 checks, 0 failures.
 | 2 November 2026 | Fresh 6.0.8 target made precise: the ROM's Phase 1 AppleTalk; reference to NT-07. |
 | 2 November 2026 | NSI in two folders of Mamba's disk; trials from these folders; whole sequence on the Plus and network bench. |
 | 4 November 2026 | Floppies copied by MakeInstaller from the kit, built by CMake; comparison with the disk of the trials. |
+| 15 December 2026 | Limit: DaynaPORT driver 1.2.5f1 left in place; reference to NT-08. |

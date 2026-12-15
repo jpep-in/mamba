@@ -67,6 +67,7 @@ Each socket's stream buffer is 32 KB. The loop that drives libsmb2 belongs to th
 - Network Software Installer 1.4.5's AppleTalk 58.1.4 and EtherTalk Phase 2 2.5.6 are newer than those of System 7.0 to 7.5; AppleTalk is older from 7.5.3 on, observed in the files ([NT-05](../notes/nt-05-network-component-versions.md)).
 - Under 7.0.1, Mamba works with the System's AppleTalk as with those of both Network Software Installers. These installers update AppleTalk by changing the System's `ROv#` lists with their own code: Mamba's installer therefore leaves AppleTalk to them, observed in emulation ([NT-06](../notes/nt-06-installing-the-network-stack.md)).
 - A fresh System 6.0.8 only has the ROM's Phase 1 AppleTalk. EtherTalk Phase 2 needs the LAP Manager, which came with AppleTalk 53, and Apple declares AppleTalk 56 and 57 compatible with System 6.0.5; under System 6, only AppleTalk 58 was tried, observed in the sources ([NT-07](../notes/nt-07-appletalk-and-mactcp-versions.md)).
+- The DaynaPORT SCSI/Link driver 1.2.5f1, installed by DaynaPORT Installer 7.7.2, causes an address error at startup on a 68000 when EtherTalk is selected; the 1.2.2f0 that Mamba ships does not have this defect. Mamba's installer leaves an already installed 1.2.5f1 in place, observed in the files ([NT-08](../notes/nt-08-daynaport-driver-versions.md)).
 
 
 ## Notes
@@ -78,4 +79,5 @@ Each socket's stream buffer is 32 KB. The loop that drives libsmb2 belongs to th
 - [NT-05 · AppleTalk, EtherTalk Phase 2 and Network versions shipped with System 7](../notes/nt-05-network-component-versions.md)
 - [NT-06 · Installing the network stack: Network Software Installer and Mamba's installer](../notes/nt-06-installing-the-network-stack.md)
 - [NT-07 · Version history of AppleTalk and MacTCP](../notes/nt-07-appletalk-and-mactcp-versions.md)
+- [NT-08 · DaynaPORT SCSI/Link drivers 1.2.2f0 and 1.2.5f1](../notes/nt-08-daynaport-driver-versions.md)
 - [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)

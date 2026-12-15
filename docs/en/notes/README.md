@@ -132,6 +132,7 @@ Page: [Transport](../how-it-works/transport.md)
 | NT-05 | [AppleTalk, EtherTalk Phase 2 and Network versions shipped with System 7](nt-05-network-component-versions.md) | Network components of each System 7 and of Network Software Installer 1.4.5 |
 | NT-06 | [Installing the network stack: Network Software Installer and Mamba's installer](nt-06-installing-the-network-stack.md) | Effects of NSI 1.4.5 and 1.5.1, `ROv#` lists, Mamba's full installer under 6.0.8 and 7.0.1 |
 | NT-07 | [Version history of AppleTalk and MacTCP](nt-07-appletalk-and-mactcp-versions.md) | Phase 1 and Phase 2, AppleTalk versions by product, AppleTalk under System 6, MacTCP versions |
+| NT-08 | [DaynaPORT SCSI/Link drivers 1.2.2f0 and 1.2.5f1](nt-08-daynaport-driver-versions.md) | 1.2.5f1's address error at startup on a 68000, additions for PowerBook and Power Macintosh, consequence for the installer |
 
 ## MM · Memory
 
