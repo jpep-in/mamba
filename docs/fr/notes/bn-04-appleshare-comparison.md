@@ -105,6 +105,8 @@ Capture de la carte DaynaPORT (`--pcap`) pendant le premier passage de la SE/30,
 
 Chaque FPEnumerate d'AppleShare demande 64 entrées mais limite la réponse à 1 152 octets, soit deux paquets ATP : le serveur y loge 14 entrées complètes (attributs, dates, Finder Info, nom long, numéro de fichier, longueurs des forks), environ 78 octets par entrée. Mamba demande `FileIdBothDirectoryInformation` (classe 37) avec l'extension AAPL, qui porte les Finder Info dans le champ du nom court : environ 131 octets par entrée, nom en UTF-16 compris.
 
+Les formats d'AFP, d'ASP et d'ATP sont décrits dans *Inside AppleTalk* (2e édition, 1990) et dans les notes techniques d'AFP, transcrites en Markdown par le projet [Inside-AppleTalk](https://github.com/ObsoleteMadness/Inside-AppleTalk) ([site](https://obsoletemadness.github.io/Inside-AppleTalk/)). Les chiffres ci-dessus viennent de la capture, non de ces documents.
+
 ## Processeur laissé à l'application
 
 Lecture asynchrone de `Banc-1Mo` par blocs de 64 Ko, trois passages par machine, révision de MambaTest à 12 contrôles (12 sur 12 à chaque passage) :
@@ -157,3 +159,4 @@ Un premier montage visait la SE/30 réelle, reliée en Wi-Fi par son BlueSCSI. I
 | 21 octobre 2026 | Essai sur matériel interrompu (multicast AppleTalk perdu entre le BlueSCSI et l'hôte) ; banc en émulation sous Snow avec interface tap, PRAM de la SE/30, mesures sur Plus et SE/30, capture des requêtes ; processeur laissé à l'application, liste en classe 38 essayée et écartée. |
 | 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |
 | 3 novembre 2026 | Noms de machine, de compte et de box Internet anonymisés. |
+| 15 décembre 2026 | Source ajoutée pour les formats d'AFP, d'ASP et d'ATP : transcription d'*Inside AppleTalk* par le projet Inside-AppleTalk. |

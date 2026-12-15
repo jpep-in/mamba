@@ -42,6 +42,7 @@ In order of priority, as of 19 October 2026:
 
 - Publish the `etat-initial` working branch and merge it into `main`.
 - Set the resident memory budget targeted on the Mac Plus, and the place of Windows among the targeted servers.
+- Choose the DaynaPORT SCSI/Link driver by processor, when PowerPC is addressed: 1.2.2f0 on the 68000, where 1.2.5f1 causes an address error at startup; probably 1.2.5f1 on PowerPC, for its setting specific to that processor. Mamba's installer currently leaves an already installed 1.2.5f1 in place. 1.2.2f0 must first be tried on a real Power Macintosh, 1.2.5f1 on the SE/30, and MakeInstaller must be able to replace a newer version ([NT-08](notes/nt-08-daynaport-driver-versions.md)).
 
 ## M0 — Infrastructure and feasibility
 

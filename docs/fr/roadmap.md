@@ -42,6 +42,7 @@ Par ordre de priorité, au 19 octobre 2026 :
 
 - Publier la branche de travail `etat-initial` et l'intégrer à `main`.
 - Fixer le budget de mémoire résidente visé sur le Mac Plus, et la place de Windows parmi les serveurs visés.
+- Choisir le driver DaynaPORT SCSI/Link selon le processeur, quand le PowerPC sera traité : 1.2.2f0 sur 68000, où la 1.2.5f1 provoque une address error au démarrage ; probablement 1.2.5f1 sur PowerPC, pour son réglage propre à ce processeur. L'installeur de Mamba laisse aujourd'hui en place une 1.2.5f1 déjà installée. Il faut d'abord essayer la 1.2.2f0 sur un Power Macintosh réel, la 1.2.5f1 sur la SE/30, et permettre à MakeInstaller de remplacer une version plus récente ([NT-08](notes/nt-08-daynaport-driver-versions.md)).
 
 ## M0 — Infrastructure et faisabilité
 
