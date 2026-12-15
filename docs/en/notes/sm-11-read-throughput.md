@@ -95,6 +95,20 @@ The compression alone takes 111 of the first version's 114 ticks: the input and 
 
 The macOS share could not be replayed under Snow: the `mamba` account's test password is now refused there.
 
+## Share of the whole-block input
+
+Patch 0004 combines two changes: the whole-block input of `SHA256Input`, in C, and the compression in assembly. Only the input could be proposed to libsmb2 upstream, and its own gain had not been measured. Measurement of 15 December 2026, libsmb2 `42ae6b4`, Mamba `1aba5d8`, with three variants built outside the repository: without patch 0004, with only its input hunks (`MAMBA_SHA256_BLOCK` defined, compression in C), and the whole patch. The first two replace `MambaTest.bin` and `MambaTrace.bin` in `build/retro68` for the length of a run, restored afterwards; each run is `scripts/network-bench.sh`, and `MAMBA_MACHINE=SE30` for the SE/30, with exit code 0 and 203 checks of 203, MambaTest's digests included.
+
+| HMAC-SHA256 of 64 KB, under Snow | SE/30 | Plus |
+| --- | --- | --- |
+| libsmb2's C, byte-by-byte input | 95 ticks | 661 ticks |
+| Whole-block input, compression in C | 78 ticks (−18%) | 561 ticks (−15%) |
+| Whole patch 0004, compression in assembly | 60 ticks (−37%) | 397 ticks (−40%) |
+
+The whole-block input thus gives on its own nearly half of the gain on both machines. The SE/30 time without the patch, 95 ticks, differs from October's 154 ticks: the bench has since used Snow's main branch ([BN-05](bn-05-snow-main-branch.md)). Durations compare only within one series.
+
+On the host (Apple M4, clang, `-O2` and `-Os`), a program outside the repository links `sha224-256.c` with libsmb2's `sha1.c`, `sha384-512.c`, `usha.c` and `hmac.c`. It hashes 600 messages of 0 to 300,000 bytes, fed in pieces of random size, and compares the digests with those of Python's `hashlib`: no difference, with and without the whole-block input. The throughput over 64 KB, over three series, goes from about 240 MB/s to about 410 MB/s for SHA-256 as for HMAC-SHA256.
+
 ## Intermittent stall under Snow
 
 About once in ten runs under Snow, the SE/30 production bench failed: of the two 32 KB READs of one 64 KB `FSRead`, the second got no reply within 15 s, the connection was declared lost and nine later checks failed (`32768 bytes in 1242 ticks ... err -36`).
@@ -122,3 +136,4 @@ About once in ten runs under Snow, the SE/30 production bench failed: of the two
 | 20 October 2026 | Snow NAT fix added to the bench (`patches/snow`), not reported upstream; 20 consecutive runs. |
 | 21 October 2026 | System of the real SE/30 corrected: French System 6.0.7, not 6.0.8. |
 | 14 December 2026 | NAT patch removed: defect fixed upstream, bench on Snow's main branch ([BN-05](bn-05-snow-main-branch.md)). |
+| 15 December 2026 | Share of the whole-block input, measured alone under Snow and on the host. |

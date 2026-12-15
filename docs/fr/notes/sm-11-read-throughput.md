@@ -95,6 +95,20 @@ La compression seule prend 111 des 114 ticks de la première version : l'entrée
 
 Le partage de macOS n'a pas pu être rejoué sous Snow : le mot de passe de test du compte `mamba` y est désormais refusé.
 
+## Part de l'entrée par blocs entiers
+
+Le patch 0004 réunit deux changements : l'entrée par blocs entiers de `SHA256Input`, en C, et la compression en assembleur. Seule l'entrée pourrait être proposée à libsmb2 en amont, et son gain propre n'avait pas été mesuré. Mesure du 15 décembre 2026, libsmb2 `42ae6b4`, Mamba `1aba5d8`, avec trois variantes construites hors du dépôt : sans le patch 0004, avec ses seuls hunks d'entrée (`MAMBA_SHA256_BLOCK` défini, compression en C), et le patch entier. Les deux premières remplacent le temps d'un essai `MambaTest.bin` et `MambaTrace.bin` dans `build/retro68`, restaurés ensuite ; chaque essai est `scripts/network-bench.sh`, et `MAMBA_MACHINE=SE30` pour la SE/30, avec le code de sortie 0 et 203 contrôles sur 203, empreintes de MambaTest comprises.
+
+| HMAC-SHA256 de 64 Ko, sous Snow | SE/30 | Plus |
+| --- | --- | --- |
+| C de libsmb2, entrée octet par octet | 95 ticks | 661 ticks |
+| Entrée par blocs entiers, compression en C | 78 ticks (−18 %) | 561 ticks (−15 %) |
+| Patch 0004 entier, compression en assembleur | 60 ticks (−37 %) | 397 ticks (−40 %) |
+
+L'entrée par blocs donne donc à elle seule près de la moitié du gain sur les deux machines. Le temps de la SE/30 sans le patch, 95 ticks, diffère des 154 ticks d'octobre : le banc emploie depuis la branche principale de Snow ([BN-05](bn-05-snow-main-branch.md)). Les durées ne se comparent qu'au sein d'une même série.
+
+Sur l'hôte (Apple M4, clang, `-O2` et `-Os`), un programme hors du dépôt lie `sha224-256.c` à `sha1.c`, `sha384-512.c`, `usha.c` et `hmac.c` de libsmb2. Il hache 600 messages de 0 à 300 000 octets, fournis en morceaux de taille aléatoire, et compare les empreintes à celles de `hashlib` en Python : aucune différence, avec et sans l'entrée par blocs. Le débit sur 64 Ko, sur trois séries, passe d'environ 240 Mo/s à environ 410 Mo/s pour SHA-256 comme pour HMAC-SHA256.
+
 ## Blocage intermittent sous Snow
 
 Environ une fois sur dix, sous Snow, le banc de production de la SE/30 échouait : des deux READ de 32 Ko d'un même `FSRead` de 64 Ko, le second restait sans réponse pendant 15 s, la connexion était déclarée perdue et neuf contrôles suivants échouaient (`32768 bytes in 1242 ticks ... err -36`).
@@ -122,3 +136,4 @@ Environ une fois sur dix, sous Snow, le banc de production de la SE/30 échouait
 | 20 octobre 2026 | Correctif du NAT de Snow intégré au banc (`patches/snow`), non signalé en amont ; 20 essais consécutifs. |
 | 21 octobre 2026 | Système de la SE/30 réelle corrigé : System 6.0.7 en français, et non 6.0.8. |
 | 14 décembre 2026 | Patch du NAT retiré : défaut corrigé en amont, banc sur la branche principale de Snow ([BN-05](bn-05-snow-main-branch.md)). |
+| 15 décembre 2026 | Part de l'entrée par blocs entiers, mesurée seule sous Snow et sur l'hôte. |
