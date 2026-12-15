@@ -27,6 +27,7 @@
 #include "block_allocator.h"
 #include "smb_volume.h"
 #include "smb_volume_internal.h"
+#include "random_source.h"
 #include "socket_shim.h"
 #include "tcp_stream.h"
 
@@ -235,6 +236,7 @@ static int open_session(const MambaConnect *request, const char *share)
     tcp_last_error();                                       /* cleared */
     gConnectionLost = 0;
     gAaplReadDirAttr = 0;                                   /* asked again of this server */
+    smb2_set_random_provider(mamba_random_bytes);           /* none of its own here */
     if ((gSmb = smb2_init_context()) == NULL)
         return -ENOMEM;
     /* With MAMBA_GUEST_LOGIN, no user name is a guest login, as the

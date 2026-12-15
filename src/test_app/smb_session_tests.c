@@ -19,6 +19,7 @@
 #include <smb2/libsmb2.h>
 
 #include "block_allocator.h"
+#include "random_source.h"
 #include "socket_shim.h"
 #include "system_files.h"
 #include "test_report.h"
@@ -186,6 +187,7 @@ static void run_session(uint32_t host, uint16_t port, int sign)
     sprintf(server, "%lu.%lu.%lu.%lu:%u", (unsigned long)(host >> 24),
             (unsigned long)(host >> 16 & 255), (unsigned long)(host >> 8 & 255),
             (unsigned long)(host & 255), port);
+    smb2_set_random_provider(mamba_random_bytes);
     smb2 = smb2_init_context();
     if (smb2 == NULL) {
         memset(password, 0, sizeof(password));

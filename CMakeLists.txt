@@ -55,7 +55,10 @@ foreach(SMB2_PAIR
 endforeach()
 # SHA-256 block compression in 68000 assembly (patch 0004, MAMBA_SHA256_BLOCK):
 # the HMAC of signed replies bounded the reading throughput.
-add_library(smb2mac STATIC ${SMB2_SOURCES} src/smb2port/sha256_68k.s)
+# random_source.c: the random source libsmb2 asks for (smb2_set_random_provider),
+# none being known on the Macintosh.
+add_library(smb2mac STATIC ${SMB2_SOURCES} src/smb2port/sha256_68k.s
+    src/smb2port/random_source.c)
 target_include_directories(smb2mac BEFORE PRIVATE ${SMB2_PATCHED})
 # SMB2_MAX_VECTORS: 32 instead of 256 (patch 0002); a Mamba compound request
 # (CREATE, READ, CLOSE) uses about ten.

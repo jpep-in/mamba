@@ -23,6 +23,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "random_source.h"
 #include "socket_shim.h"
 #include "tcp_stream.h"
 
@@ -291,6 +292,7 @@ ssize_t mamba_readv(int fd, const struct iovec *iov, int count)
         s->consumed += (unsigned short)chunk;
         n += (ssize_t)chunk;
     }
+    mamba_random_stir();                                    /* arrival time of the data */
     advance_state(s);                                       /* restart once drained */
     return n;
 }

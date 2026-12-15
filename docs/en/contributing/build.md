@@ -97,10 +97,11 @@ The `MambaInstaller_INSTALLER` target writes into `build/retro68/` the Installer
 
 ## libsmb2
 
-libsmb2 is the `external/libsmb2` submodule, pinned to revision `4cce769`. Its sources are not modified:
+libsmb2 is the `external/libsmb2` submodule, pinned to revision `6923153` of `master`, later than release 7.0.0, whose API Mamba uses (share list through `smb2_share_enum_async`). Its sources are not modified:
 
 - `src/smb2port/config.h` replaces the `config.h` usually produced by libsmb2's configuration;
 - `src/smb2port/socket_shim.h`, force-included, renames the socket functions to Mamba's implementation;
+- `src/smb2port/random_source.c` provides the random source libsmb2 does not know on the Macintosh: without it, `smb2_init_context()` fails with `ENOSYS`. Mamba registers it through `smb2_set_random_provider()` before each context; the compilation message of `init.c` reporting the lack of a native source is expected;
 - the patches in `patches/libsmb2/` are applied by CMake to copies of the files concerned, in the build directory: a patched header comes ahead of the submodule's, a patched source file replaces the original in the library.
 
 | Patch | Effect |
