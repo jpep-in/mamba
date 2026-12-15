@@ -81,7 +81,7 @@ A transport error, or a request without a reply within its delay, declares the c
 - Mamba does not enforce message signing. Enforcing it will require calling `smb2_set_sign()`: announcing `SIGNING_REQUIRED` through `smb2_set_security_mode` does not make libsmb2 sign ([libsmb2 probe](../notes/st-02-libsmb2-probe.md)). When the server requires it, as the macOS one does, libsmb2 signs every request ([SM-09](../notes/sm-09-macos-file-sharing.md)).
 - Servers tried: Samba with `vfs_fruit`, with named streams only and without named streams, and macOS file sharing. The latter accepts NTLMv2 only for a Standard account ticked for Windows sharing ([SM-09](../notes/sm-09-macos-file-sharing.md)). A NAS remains to be tried.
 - NTLMv2 authentication takes the timestamp of the server's challenge (libsmb2 patch 0003), because a Macintosh clock holds local time or is wrong. A server that does not send that timestamp would receive the Macintosh clock's.
-- The Macintosh has no random generator. The NTLMv2 client challenge and the client GUID come from [random_source.c](../../../src/smb2port/random_source.c): the SHA-256 of a pool fed by Ticks, Time, the mouse position, the counters of the VIA timers and the time of each receive. It is a best-effort generator, not a cryptographic one; the signing key does not depend on it, as Mamba does not negotiate NTLMSSP's session key exchange.
+- The Macintosh has no random generator. The NTLMv2 client challenge and the client GUID come from [random_source.c](../../../src/smb2port/random_source.c): the SHA-256 of a pool fed by Ticks, Time, the mouse position, the counters of the VIA timers and the time of each receive. It is a best-effort generator, not a cryptographic one; the signing key does not depend on it, as Mamba does not negotiate NTLMSSP's session key exchange ([SM-14](../notes/sm-14-libsmb2-7.md)).
 - Since libsmb2 7, when the server requires signing, SESSION_SETUP announces `SIGNING_REQUIRED` too. A guest session on such a server has not been tried ([CH-07](../notes/ch-07-guest-login.md)).
 - Only the combining accents that give a MacRoman letter are recomposed. For two colliding names, which one receives the suffix depends on the listing order.
 - The volume's capacity (32 MB, no free space) is fixed and does not reflect the server; a file size above 2 GB is reduced to `$7FFFFFFF`.
@@ -103,5 +103,6 @@ A transport error, or a request without a reply within its delay, declares the c
 - [SM-11 · Read throughput](../notes/sm-11-read-throughput.md)
 - [SM-12 · Folders refused by the server](../notes/sm-12-denied-folders.md)
 - [SM-13 · Unchecked replies, at the user's choice](../notes/sm-13-unchecked-replies.md)
+- [SM-14 · Moving to libsmb2 7](../notes/sm-14-libsmb2-7.md)
 - [NT-02 · libsmb2 on MacTCP: first SMB session](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Subfolders and Macintosh metadata](../notes/mf-01-subfolders-and-metadata.md)

@@ -101,7 +101,7 @@ libsmb2 est le sous-module `external/libsmb2`, épinglé sur la révision `69231
 
 - `src/smb2port/config.h` remplace le `config.h` produit habituellement par la configuration de libsmb2 ;
 - `src/smb2port/socket_shim.h`, inclus d'office, renomme les fonctions de socket vers l'implémentation de Mamba ;
-- `src/smb2port/random_source.c` fournit la source d'aléa que libsmb2 ne connaît pas sur Macintosh : sans elle, `smb2_init_context()` échoue avec `ENOSYS`. Mamba l'enregistre par `smb2_set_random_provider()` avant chaque contexte ; le message de compilation de `init.c` qui signale l'absence de source native est attendu ;
+- `src/smb2port/random_source.c` fournit la source d'aléa que libsmb2 ne connaît pas sur Macintosh : sans elle, `smb2_init_context()` échoue avec `ENOSYS`. Mamba l'enregistre par `smb2_set_random_provider()` avant chaque contexte ; le message de compilation de `init.c` qui signale l'absence de source native est attendu ([SM-14](../notes/sm-14-libsmb2-7.md)) ;
 - les patches de `patches/libsmb2/` sont appliqués par CMake à des copies des fichiers concernés, dans le dossier de construction : un en-tête patché passe avant ceux du sous-module, un fichier source patché remplace l'original dans la bibliothèque.
 
 | Patch | Effet |

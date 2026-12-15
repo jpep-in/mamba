@@ -81,7 +81,7 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 - Mamba n'impose pas la signature des messages. Pour l'imposer, il faudra appeler `smb2_set_sign()` : annoncer `SIGNING_REQUIRED` par `smb2_set_security_mode` ne fait pas signer ([sonde de libsmb2](../notes/st-02-libsmb2-probe.md)). Quand le serveur l'exige, comme celui de macOS, libsmb2 signe chaque requête ([SM-09](../notes/sm-09-macos-file-sharing.md)).
 - Serveurs essayés : Samba avec `vfs_fruit`, avec des flux nommés seuls et sans flux nommés, et le partage de fichiers de macOS. Ce dernier n'accepte NTLMv2 que pour un compte Standard coché pour le partage Windows ([SM-09](../notes/sm-09-macos-file-sharing.md)). Un NAS reste à essayer.
 - L'authentification NTLMv2 reprend l'horodatage du challenge du serveur (patch 0003 de libsmb2), car l'horloge d'un Macintosh est à l'heure locale ou fausse. Un serveur qui n'envoie pas cet horodatage recevrait celui de l'horloge du Macintosh.
-- Le Macintosh n'a pas de générateur aléatoire. Le challenge client de NTLMv2 et le GUID du client viennent de [random_source.c](../../../src/smb2port/random_source.c) : le SHA-256 d'une réserve alimentée par Ticks, Time, la position de la souris, les compteurs des timers du VIA et l'instant de chaque réception. C'est un générateur au mieux, non cryptographique ; la clé de signature n'en dépend pas, Mamba ne négociant pas l'échange de clé de session de NTLMSSP.
+- Le Macintosh n'a pas de générateur aléatoire. Le challenge client de NTLMv2 et le GUID du client viennent de [random_source.c](../../../src/smb2port/random_source.c) : le SHA-256 d'une réserve alimentée par Ticks, Time, la position de la souris, les compteurs des timers du VIA et l'instant de chaque réception. C'est un générateur au mieux, non cryptographique ; la clé de signature n'en dépend pas, Mamba ne négociant pas l'échange de clé de session de NTLMSSP ([SM-14](../notes/sm-14-libsmb2-7.md)).
 - Depuis libsmb2 7, quand le serveur exige la signature, la SESSION_SETUP annonce aussi `SIGNING_REQUIRED`. Une session invitée sur un tel serveur n'a pas été essayée ([CH-07](../notes/ch-07-guest-login.md)).
 - Seuls les accents combinants qui donnent une lettre de MacRoman sont recomposés. Pour deux noms en collision, celui qui reçoit le suffixe dépend de l'ordre du listage.
 - La capacité du volume (32 Mo, aucune place libre) est fixe et ne reflète pas le serveur ; une taille de fichier supérieure à 2 Go est ramenée à `$7FFFFFFF`.
@@ -103,5 +103,6 @@ Une erreur de transport, ou une requête sans réponse dans son délai, déclare
 - [SM-11 · Débit de lecture](../notes/sm-11-read-throughput.md)
 - [SM-12 · Dossiers refusés par le serveur](../notes/sm-12-denied-folders.md)
 - [SM-13 · Réponses non vérifiées, au choix de l'utilisateur](../notes/sm-13-unchecked-replies.md)
+- [SM-14 · Passage à libsmb2 7](../notes/sm-14-libsmb2-7.md)
 - [NT-02 · libsmb2 sur MacTCP : première session SMB](../notes/nt-02-libsmb2-on-mactcp.md)
 - [MF-01 · Sous-dossiers et métadonnées Macintosh](../notes/mf-01-subfolders-and-metadata.md)
