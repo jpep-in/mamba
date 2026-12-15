@@ -39,14 +39,20 @@ hfs() { HOME="$SNOW" "${RETRO68_ROOT}/bin/$@"; }
 mkdir -p "${SNOW}/base" "${SNOW}/bench"
 
 # Base image, one per system: the original image without Responder, which
-# stops the boot asking for the Macintosh name. The original is never modified.
+# stops the boot asking for the Macintosh name, nor the System 6 printer
+# drivers the bench never uses (the 2 MB System 6.0.8 image has no room
+# left for MambaTest and MambaTrace otherwise). The original is never
+# modified; delete the base image for it to be derived again.
 system_name="$(basename "${MAMBA_SYSTEM%.*}")"
 [ "$system_name" = boot608 ] && system_name=system608
 base="${SNOW}/base/${system_name}-mamba.img"
 if [ ! -f "$base" ]; then
     cp "$MAMBA_SYSTEM" "$base"
     hfs hmount "$base" >/dev/null
-    hfs hdel ":System Folder:Responder" 2>/dev/null || true
+    for f in Responder LaserWriter "Personal LaserWriter SC" "LQ ImageWriter" \
+             "LQ AppleTalk ImageWriter"; do
+        hfs hdel ":System Folder:$f" 2>/dev/null || true
+    done
     hfs humount
 fi
 
@@ -61,7 +67,9 @@ fi
 # MAMBA_APPLICATIONS: MacBinary applications copied to the root, separated by ",".
 IFS=',' read -r -a applications <<< "${MAMBA_APPLICATIONS:-}"
 for f in "${applications[@]}"; do
-    [ -n "$f" ] && hfs hcopy -m "$f" ":" && echo "application: $(basename "$f")"
+    [ -n "$f" ] || continue
+    hfs hcopy -m "$f" ":"
+    echo "application: $(basename "$f")"
 done
 # MAMBA_EXTENSIONS: MacBinary extensions copied to the System Folder (System 6)
 # or to its Extensions folder (System 7), separated by ",".
@@ -70,45 +78,49 @@ ext_dir=":System Folder:"
 hfs hls -1 ":System Folder:" | grep -qx Extensions && ext_dir=":System Folder:Extensions:"
 IFS=',' read -r -a extensions <<< "${MAMBA_EXTENSIONS:-}"
 for f in "${extensions[@]}"; do
-    [ -n "$f" ] && hfs hcopy -m "$f" "$ext_dir" && echo "extension: $(basename "$f") in $ext_dir"
+    [ -n "$f" ] || continue
+    hfs hcopy -m "$f" "$ext_dir"
+    echo "extension: $(basename "$f") in $ext_dir"
 done
 # MAMBA_HOST: "address echo_port [smb_port]" of the host servers for the
 # network tests, left in the "Mamba Host" text file of the System Folder.
 if [ -n "${MAMBA_HOST:-}" ]; then
     printf '%s\n' "$MAMBA_HOST" > "${SNOW}/bench/mamba-host.txt"
-    hfs hcopy -t "${SNOW}/bench/mamba-host.txt" ":System Folder:Mamba Host" && echo "host: $MAMBA_HOST"
+    hfs hcopy -t "${SNOW}/bench/mamba-host.txt" ":System Folder:Mamba Host"; echo "host: $MAMBA_HOST"
 fi
 # MAMBA_ACCOUNT: text file (user, password) left as "Mamba Account" in the
 # System Folder; its content is never printed.
 if [ -n "${MAMBA_ACCOUNT:-}" ]; then
-    hfs hcopy -t "$MAMBA_ACCOUNT" ":System Folder:Mamba Account" && echo "test account copied"
+    hfs hcopy -t "$MAMBA_ACCOUNT" ":System Folder:Mamba Account"; echo "test account copied"
 fi
 # MAMBA_SHARE: share mounted in connect mode, left as "Mamba Share".
 if [ -n "${MAMBA_SHARE:-}" ]; then
     printf '%s\n' "$MAMBA_SHARE" > "${SNOW}/bench/mamba-share.txt"
-    hfs hcopy -t "${SNOW}/bench/mamba-share.txt" ":System Folder:Mamba Share" && echo "share: $MAMBA_SHARE"
+    hfs hcopy -t "${SNOW}/bench/mamba-share.txt" ":System Folder:Mamba Share"; echo "share: $MAMBA_SHARE"
 fi
 # MAMBA_DISCOVERY: explicit discovery targets for the Chooser, "a.b.c.d port
 # mdns|nbns" separated by ",", left as "Mamba Discovery" (under Snow the
 # subnet of the emulated Mac is the NAT's and holds no server).
 if [ -n "${MAMBA_DISCOVERY:-}" ]; then
     printf '%s\n' "${MAMBA_DISCOVERY//,/$'\n'}" > "${SNOW}/bench/mamba-discovery.txt"
-    hfs hcopy -t "${SNOW}/bench/mamba-discovery.txt" ":System Folder:Mamba Discovery" && echo "discovery: $MAMBA_DISCOVERY"
+    hfs hcopy -t "${SNOW}/bench/mamba-discovery.txt" ":System Folder:Mamba Discovery"; echo "discovery: $MAMBA_DISCOVERY"
 fi
 # MAMBA_CONNECT=1: "Mamba Connect" file, MambaTest in connect-only mode.
 if [ "${MAMBA_CONNECT:-0}" = 1 ]; then
     : > "${SNOW}/bench/mamba-connect.txt"
-    hfs hcopy -t "${SNOW}/bench/mamba-connect.txt" ":System Folder:Mamba Connect" && echo "connect mode"
+    hfs hcopy -t "${SNOW}/bench/mamba-connect.txt" ":System Folder:Mamba Connect"; echo "connect mode"
 fi
 # MAMBA_LOOP=N: "Mamba Loop" file, MambaTest connects and disconnects N times.
 if [ -n "${MAMBA_LOOP:-}" ]; then
     printf '%s\n' "$MAMBA_LOOP" > "${SNOW}/bench/mamba-loop.txt"
-    hfs hcopy -t "${SNOW}/bench/mamba-loop.txt" ":System Folder:Mamba Loop" && echo "connect loop: $MAMBA_LOOP"
+    hfs hcopy -t "${SNOW}/bench/mamba-loop.txt" ":System Folder:Mamba Loop"; echo "connect loop: $MAMBA_LOOP"
 fi
 # MAMBA_REMOVE: System Folder files removed from this copy, separated by ",".
 IFS=',' read -r -a remove <<< "${MAMBA_REMOVE:-}"
 for f in "${remove[@]}"; do
-    [ -n "$f" ] && hfs hdel ":System Folder:$f" && echo "removed: $f"
+    [ -n "$f" ] || continue
+    hfs hdel ":System Folder:$f"
+    echo "removed: $f"
 done
 hfs humount
 

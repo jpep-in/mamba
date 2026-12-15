@@ -70,9 +70,22 @@ MAMBA_INIT=build/retro68/Mamba.bin scripts/network-bench.sh
 
 Expected and observed in each run: NTLMSSP connection to the `temoin` share, listing of its root, reading of `temoin-64k.txt` with cksum `1434117245` unsigned, signed with every reply's HMAC checked, and signed without checking ([SM-13](sm-13-unchecked-replies.md)); the whole session inside the libsmb2 block; reading through the File Manager. A bench of 3 November 2026, on an earlier Mamba revision, gave a peak of 60,248 bytes; the 160-byte difference agrees with the growth of `smb2_context`, without a comparison at the same Mamba revision.
 
+## System matrix
+
+Command: `scripts/snow-matrix.sh`, revision `730923e` plus the bench fix described here.
+
+A first pass failed in both System 6.0.8 cells, at the check "HFS: reference file written on the boot disk", with error −34 (`dskFulErr`). The 2 MB volume derived from `boot608.hda` had only 485,888 bytes free; MambaTest and MambaTrace, which each grow by about 8 KB with libsmb2 7, no longer fitted together. `hcopy` of `MambaTrace.bin` had failed ("volume full") without stopping `snow-bench.sh`, a command in the middle of an `&&` list escaping `set -e`. The same cell on the Plus, with the binaries of `main`, passed 105 checks of 105.
+
+Bench fix: `snow-bench.sh` removes the System 6 printer drivers from the base image and stops when a copy fails ([Test bench](../contributing/test-bench.md)). Second pass, exit code 0:
+
+| Machine | 6.0.8 | 6.0.7 | 7.0.1 |
+| --- | --- | --- | --- |
+| Plus | 105 of 105 | 105 of 105 | 105 of 105 |
+| SE/30 | 105 of 105 | 105 of 105 | 105 of 105 |
+
 ## Limits
 
-- Not run: the system matrix (6.0.7 and 7.0.1), the macOS server, a guest session against a server that requires signing, real hardware.
+- Not run: the macOS server, a guest session against a server that requires signing, real hardware.
 - The quality of the random source has not been measured.
 
 ## Revisions
@@ -80,3 +93,4 @@ Expected and observed in each run: NTLMSSP connection to the `temoin` share, lis
 | Date | Revision |
 | --- | --- |
 | 15 December 2026 | Written. |
+| 15 December 2026 | System matrix, after fixing the System 6.0.8 bench disk. |

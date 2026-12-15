@@ -57,11 +57,7 @@ La sortie des deux ports série est écrite dans `serie-a.log` et `serie-b.log` 
 
 ## Image de base System 6
 
-`boot608.hda`, image SCSI avec table de partitions Apple et System 6.0.8, démarre sur l'extension Responder 1.1.1, qui bloque sur une demande de nom du Macintosh. L'image de banc en est dérivée sans Responder, avec les hfsutils de Retro68 ; `HOME` pointe vers `build/snow` pour que `hmount` n'écrive pas son état dans le dossier personnel :
-
-```bash
-cd build/snow && cp "/Applications/Mini vMac/boot608.hda" base/system608-mamba.img && T=../../../Retro68-build/toolchain/bin && HOME=$PWD $T/hmount base/system608-mamba.img && HOME=$PWD $T/hdel ":System Folder:Responder" && HOME=$PWD $T/humount
-```
+`boot608.hda`, image SCSI avec table de partitions Apple et System 6.0.8, démarre sur l'extension Responder 1.1.1, qui bloque sur une demande de nom du Macintosh. L'image de banc, `build/snow/base/system608-mamba.img`, en est dérivée par `scripts/snow-bench.sh` au premier usage, avec les hfsutils de Retro68 : sans Responder ni les pilotes d'imprimante, voir [Banc d'essai](../../docs/fr/contributing/test-bench.md).
 
 Le disque contient aussi le client AppleShare de 1989 (`RDEV/afps`), utile pour observer le contrat de l'external file system.
 

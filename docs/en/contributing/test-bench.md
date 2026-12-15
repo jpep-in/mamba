@@ -41,7 +41,7 @@ python3 -I scripts/partition-image.py "/Applications/Mini vMac/boot608.hda" "bui
 scripts/fetch-reference.sh libsmb2
 ```
 
-The bench's base image, `build/snow/base/system608-mamba.img`, is `boot608.hda` without the Responder extension, which stops startup asking for a name; `snow-bench.sh` derives it on first use.
+The bench's base image, `build/snow/base/system608-mamba.img`, is `boot608.hda` without the Responder extension, which stops startup asking for a name, and without the LaserWriter, Personal LaserWriter SC, LQ ImageWriter and LQ AppleTalk ImageWriter printer drivers: this 2 MB volume otherwise has no room left for MambaTest and MambaTrace ([SM-14](../notes/sm-14-libsmb2-7.md)). `snow-bench.sh` derives it on first use; deleting the base image makes it derived again. The script stops if copying an application, an extension or a settings file fails.
 
 ## A simple run
 

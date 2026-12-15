@@ -70,9 +70,22 @@ MAMBA_INIT=build/retro68/Mamba.bin scripts/network-bench.sh
 
 Attendu et observé dans chaque essai : connexion NTLMSSP au partage `temoin`, liste de sa racine, lecture de `temoin-64k.txt` au cksum `1434117245` sans signature, signée avec le HMAC de chaque réponse vérifié, et signée sans vérification ([SM-13](sm-13-unchecked-replies.md)) ; session entière dans le bloc de libsmb2 ; lecture par le File Manager. Un banc du 3 novembre 2026, sur une révision antérieure de Mamba, donnait un pic de 60 248 octets ; l'écart de 160 octets s'accorde avec la croissance de `smb2_context`, sans comparaison à révision de Mamba égale.
 
+## Matrice des systèmes
+
+Commande : `scripts/snow-matrix.sh`, révision `730923e` plus la correction du banc décrite ici.
+
+Un premier passage a échoué dans les deux cases en System 6.0.8, au contrôle « HFS: reference file written on the boot disk », avec l'erreur −34 (`dskFulErr`). Le volume de 2 Mo dérivé de `boot608.hda` n'avait que 485 888 octets libres ; MambaTest et MambaTrace, qui gagnent chacun environ 8 Ko avec libsmb2 7, n'y tenaient plus ensemble. `hcopy` de `MambaTrace.bin` avait échoué (« volume full ») sans arrêter `snow-bench.sh`, une commande au milieu d'une liste `&&` échappant à `set -e`. La même case sur le Plus, avec les binaires de `main`, passait 105 contrôles sur 105.
+
+Correction du banc : `snow-bench.sh` retire de l'image de base les pilotes d'imprimante de System 6 et s'arrête sur l'échec d'une copie ([Banc d'essai](../contributing/test-bench.md)). Second passage, code de sortie 0 :
+
+| Machine | 6.0.8 | 6.0.7 | 7.0.1 |
+| --- | --- | --- | --- |
+| Plus | 105 sur 105 | 105 sur 105 | 105 sur 105 |
+| SE/30 | 105 sur 105 | 105 sur 105 | 105 sur 105 |
+
 ## Limites
 
-- Non exécutés : la matrice des systèmes (6.0.7 et 7.0.1), le serveur de macOS, une session invitée face à un serveur qui exige la signature, le matériel réel.
+- Non exécutés : le serveur de macOS, une session invitée face à un serveur qui exige la signature, le matériel réel.
 - La qualité de la source d'aléa n'a pas été mesurée.
 
 ## Révisions
@@ -80,3 +93,4 @@ Attendu et observé dans chaque essai : connexion NTLMSSP au partage `temoin`, l
 | Date | Révision |
 | --- | --- |
 | 15 décembre 2026 | Rédaction. |
+| 15 décembre 2026 | Matrice des systèmes, après correction du disque de banc en System 6.0.8. |
