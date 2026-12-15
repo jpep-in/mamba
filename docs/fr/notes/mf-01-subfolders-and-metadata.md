@@ -25,7 +25,7 @@ Même jour, même banc ; 80 contrôles sur 80, sur Plus et sur SE/30.
   - le Finder qui ouvre un dossier interroge chaque fichier ;
   - les métadonnées sont donc lues par lots de 8 fichiers du même dossier, toutes les requêtes en vol ensemble.
   - Deux obstacles sont apparus, mesurés puis corrigés :
-    - **`SMB2_MAX_VECTORS`** : chaque `smb2_pdu` porte deux tableaux de 256 iovecs, environ 6 Ko sur 68000. Un lot épuisait le bloc de libsmb2, 127 Ko sur 128. Le correctif [0002](../../../patches/libsmb2/0002-max-vectors-configurable.patch) le rend réglable, et CMake le fixe à 32. Une chaîne de Mamba en emploie une dizaine ; la boucle d'écriture de `socket.c` ne vérifie pas cette borne pour une requête composée.
+    - **`SMB2_MAX_VECTORS`** : chaque `smb2_pdu` porte deux tableaux de 256 iovecs, environ 6 Ko sur 68000. Un lot épuisait le bloc de libsmb2, 127 Ko sur 128. Le correctif [0002](https://github.com/jpep-in/mamba/blob/bf42907/patches/libsmb2/0002-max-vectors-configurable.patch) le rend réglable, et CMake le fixe à 32. Une chaîne de Mamba en emploie une dizaine ; la boucle d'écriture de `socket.c` ne vérifie pas cette borne pour une requête composée.
       - Pic après connexion : 65 → 51 Ko.
       - Pile privée utilisée : 5,3 → 2,3 Ko.
     - **Un `TCPSend` à la fois** : MacTCP envoie depuis le buffer de l'appelant et n'achève `TCPSend` qu'à l'acquittement. L'adaptateur n'acceptait donc qu'une requête par aller-retour. Il a maintenant un second tampon de 8 Ko, qui accumule pendant l'envoi en cours ([socket_shim.c](../../../src/net/socket_shim.c)).
@@ -45,3 +45,4 @@ Même jour, même banc ; 80 contrôles sur 80, sur Plus et sur SE/30.
 | 18 octobre 2026 | Classement par sujet sous le code MF-01 ; liens et noms de fichiers mis à jour. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
 | 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |
+| 15 décembre 2026 | Patch repris par libsmb2 en amont et retiré du dépôt : lien vers sa dernière version dans l'historique ([SM-14](sm-14-libsmb2-7.md)). |

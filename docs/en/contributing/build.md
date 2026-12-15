@@ -97,21 +97,20 @@ The `MambaInstaller_INSTALLER` target writes into `build/retro68/` the Installer
 
 ## libsmb2
 
-libsmb2 is the `external/libsmb2` submodule, pinned to revision `6923153` of `master`, later than release 7.0.0, whose API Mamba uses (share list through `smb2_share_enum_async`). Its sources are not modified:
+libsmb2 is the `external/libsmb2` submodule, pinned to revision `42ae6b4` of `master`, later than release 7.0.0, whose API Mamba uses (share list through `smb2_share_enum_async`). Its sources are not modified:
 
 - `src/smb2port/config.h` replaces the `config.h` usually produced by libsmb2's configuration;
 - `src/smb2port/socket_shim.h`, force-included, renames the socket functions to Mamba's implementation;
 - `src/smb2port/random_source.c` provides the random source libsmb2 does not know on the Macintosh: without it, `smb2_init_context()` fails with `ENOSYS`. Mamba registers it through `smb2_set_random_provider()` before each context; the compilation message of `init.c` reporting the lack of a native source is expected ([SM-14](../notes/sm-14-libsmb2-7.md));
-- the patches in `patches/libsmb2/` are applied by CMake to copies of the files concerned, in the build directory: a patched header comes ahead of the submodule's, a patched source file replaces the original in the library.
+- the patches in `patches/libsmb2/` are applied by CMake to copies of the files concerned, in a build folder emptied at every configuration: a patched header comes ahead of the submodule's, a patched source file replaces the original in the library.
 
 | Patch | Effect |
 | --- | --- |
-| `0001-portable-endian-big-endian.patch` | Adds the big-endian branch of `portable-endian.h` |
-| `0002-max-vectors-configurable.patch` | Makes `SMB2_MAX_VECTORS` configurable; its value is set in `CMakeLists.txt`, for the reason given in [Macintosh files](../how-it-works/macintosh-files.md) |
-| `0003-ntlmv2-server-timestamp.patch` | NTLMv2 timestamp taken from the server's challenge rather than the client clock ([SMB volume](../how-it-works/smb-volume.md)) |
 | `0004-sha256-68k-block.patch` | SHA-256: input by whole blocks and compression of one block by [sha256_68k.s](../../../src/smb2port/sha256_68k.s), in 68000 assembly, when `MAMBA_SHA256_BLOCK` is defined ([SMB volume](../how-it-works/smb-volume.md)) |
 | `0005-skip-reply-signature-check.patch` | Reply signature check skipped when `mamba_skip_reply_signatures` is set, for a mount chosen by the user ([SM-13](../notes/sm-13-unchecked-replies.md)) |
 | `0006-guest-session-unsigned.patch` | Guest or anonymous session never signed, even when the server requires signing: libsmb2 ignored the `IS_GUEST` and `IS_NULL` flags of the SESSION_SETUP reply, and the server then rejected every signed request (MS-SMB2 3.2.5.3.1, [CH-07](../notes/ch-07-guest-login.md)) |
+
+Patches 0001 to 0003, taken up by libsmb2 upstream, have been removed ([SM-14](../notes/sm-14-libsmb2-7.md)). `SMB2_MAX_VECTORS` stays set to 32 in `CMakeLists.txt`, libsmb2's default since then, for the reason given in [Macintosh files](../how-it-works/macintosh-files.md).
 
 libsmb2's `printf` family is redirected to newlib's integer versions, which avoids pulling in about 26 KB of floating-point code.
 

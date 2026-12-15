@@ -13,8 +13,8 @@ Banc : Snow v1.5.0, Plus de 4 Mo et SE/30 de 8 Mo, System 6.0.8, DaynaPORT SCSI/
   - famille `printf` redirigée vers les versions entières de newlib, comme la variante allégée de la sonde ;
   - avertissements de libsmb2 masqués (`-w`).
 - **Portage sans toucher aux sources** ([src/smb2port](../../../src/smb2port)) : `config.h` repris de la sonde, et `mamba_socket.h` (depuis renommé `socket_shim.h`), inclus d'office, qui déclare les types réseau absents du SDK et renomme `socket`, `connect`, `readv`, `writev`, `poll`, `close`, `fcntl`, `getaddrinfo`… vers leur version Mamba.
-- **Correctif** [patches/libsmb2/0002-max-vectors-configurable.patch](../../../patches/libsmb2/0002-max-vectors-configurable.patch) : `SMB2_MAX_VECTORS` réglable, fixé à 32 par CMake au lieu de 256. Mesure et raison : [MF-01](mf-01-subfolders-and-metadata.md).
-- **Correctif** [patches/libsmb2/0001-portable-endian-big-endian.patch](../../../patches/libsmb2/0001-portable-endian-big-endian.patch), appliqué par CMake à une copie de `portable-endian.h` dans le dossier de construction, placée avant les en-têtes du sous-module.
+- **Correctif** [patches/libsmb2/0002-max-vectors-configurable.patch](https://github.com/jpep-in/mamba/blob/bf42907/patches/libsmb2/0002-max-vectors-configurable.patch) : `SMB2_MAX_VECTORS` réglable, fixé à 32 par CMake au lieu de 256. Mesure et raison : [MF-01](mf-01-subfolders-and-metadata.md).
+- **Correctif** [patches/libsmb2/0001-portable-endian-big-endian.patch](https://github.com/jpep-in/mamba/blob/bf42907/patches/libsmb2/0001-portable-endian-big-endian.patch), appliqué par CMake à une copie de `portable-endian.h` dans le dossier de construction, placée avant les en-têtes du sous-module.
   - Sans plateforme reconnue, ce fichier tombe sur une branche « GCC » qui suppose un processeur petit-boutiste : sur 68000, tous les champs SMB partaient à l'envers, et Samba fermait la connexion sans répondre à la NEGOTIATE.
   - Le correctif ajoute une branche GCC gros-boutiste choisie par `__BYTE_ORDER__`. Il est proposable à l'amont.
 
@@ -81,3 +81,4 @@ La capture montre aussi que MacTCP annonce un MSS de 536 octets.
 | 18 octobre 2026 | Classement par sujet sous le code NT-02 ; liens et noms de fichiers mis à jour. |
 | 19 octobre 2026 | Mémoire du banc corrigée : la SE/30 émulée a 8 Mo. |
 | 3 novembre 2026 | Chemins du banc mis à jour : `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/` ; la sonde libsmb2 est citée par ST-02. |
+| 15 décembre 2026 | Patch repris par libsmb2 en amont et retiré du dépôt : lien vers sa dernière version dans l'historique ([SM-14](sm-14-libsmb2-7.md)). |

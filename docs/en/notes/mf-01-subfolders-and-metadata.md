@@ -25,7 +25,7 @@ Same day, same bench; 80 checks out of 80, on the Plus and on the SE/30.
   - the Finder opening a folder queries every file;
   - metadata is therefore read in batches of 8 files of the same folder, all the requests in flight together.
   - Two obstacles appeared, measured, then fixed:
-    - **`SMB2_MAX_VECTORS`**: each `smb2_pdu` carries two arrays of 256 iovecs, about 6 KB on the 68000. One batch exhausted the libsmb2 block, 127 KB of 128. Patch [0002](../../../patches/libsmb2/0002-max-vectors-configurable.patch) makes it configurable, and CMake sets it to 32. A Mamba chain uses about ten; the write loop of `socket.c` does not check this bound for a compound request.
+    - **`SMB2_MAX_VECTORS`**: each `smb2_pdu` carries two arrays of 256 iovecs, about 6 KB on the 68000. One batch exhausted the libsmb2 block, 127 KB of 128. Patch [0002](https://github.com/jpep-in/mamba/blob/bf42907/patches/libsmb2/0002-max-vectors-configurable.patch) makes it configurable, and CMake sets it to 32. A Mamba chain uses about ten; the write loop of `socket.c` does not check this bound for a compound request.
       - Peak after connection: 65 → 51 KB.
       - Private stack used: 5.3 → 2.3 KB.
     - **One `TCPSend` at a time**: MacTCP sends from the caller's buffer and completes `TCPSend` only on acknowledgement. The adapter therefore accepted only one request per round trip. It now has a second 8 KB buffer, which accumulates during the send in progress ([socket_shim.c](../../../src/net/socket_shim.c)).
@@ -45,3 +45,4 @@ Same day, same bench; 80 checks out of 80, on the Plus and on the SE/30.
 | 18 October 2026 | Filed by topic as MF-01; links and file names updated. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
 | 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |
+| 15 December 2026 | Patch taken up by libsmb2 upstream and removed from the repository: link to its last version in the history ([SM-14](sm-14-libsmb2-7.md)). |

@@ -83,6 +83,14 @@ Bench fix: `snow-bench.sh` removes the System 6 printer drivers from the base im
 | Plus | 105 of 105 | 105 of 105 | 105 of 105 |
 | SE/30 | 105 of 105 | 105 of 105 | 105 of 105 |
 
+## Patches taken up upstream
+
+Patches 0001, 0002 and 0003 were proposed to libsmb2 and merged by the maintainer on 15 December 2026: [sahlberg/libsmb2#559](https://github.com/sahlberg/libsmb2/pull/559), [#560](https://github.com/sahlberg/libsmb2/pull/560) and [#561](https://github.com/sahlberg/libsmb2/pull/561), commits `1d2fd37`, `eb25fe7` and `42ae6b4`. The maintainer then made 32 the default `SMB2_MAX_VECTORS` (`736b9eb`) and narrowed the comment of patch 0001 to Retro68 alone (`cf5ca28`): the PR wrongly named AmigaOS 3 and 4, which `portable-endian.h` handles in a branch of their own.
+
+The submodule moves to `42ae6b4`, and the three patches leave `patches/libsmb2/`. CMake now empties the folder of patched copies at every configuration: otherwise the copy of `portable-endian.h` or `libsmb2-private.h` left by a removed patch still shadowed the submodule's file. `CMakeLists.txt` keeps `SMB2_MAX_VECTORS=32` explicit, as the libsmb2 block is sized for that value.
+
+Runs on `42ae6b4`, revision `a4db1ba` plus this change, each with exit code 0: network benches (same commands as above) on the Plus and the SE/30 in the diagnostic profile, 203 checks of 203, and on the Plus in the production profile, 115 of 115, peak of the libsmb2 block at 60,408 bytes; `scripts/snow-matrix.sh`, 105 checks of 105 in each of the six cells.
+
 ## Limits
 
 - Not run: the macOS server, a guest session against a server that requires signing, real hardware.
@@ -94,3 +102,4 @@ Bench fix: `snow-bench.sh` removes the System 6 printer drivers from the base im
 | --- | --- |
 | 15 December 2026 | Written. |
 | 15 December 2026 | System matrix, after fixing the System 6.0.8 bench disk. |
+| 15 December 2026 | Patches 0001 to 0003 taken up upstream; revision `42ae6b4` and new runs. |

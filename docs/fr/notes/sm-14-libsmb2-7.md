@@ -83,6 +83,14 @@ Correction du banc : `snow-bench.sh` retire de l'image de base les pilotes d'imp
 | Plus | 105 sur 105 | 105 sur 105 | 105 sur 105 |
 | SE/30 | 105 sur 105 | 105 sur 105 | 105 sur 105 |
 
+## Patches repris en amont
+
+Les patches 0001, 0002 et 0003 ont été proposés à libsmb2 et fusionnés par le mainteneur le 15 décembre 2026 : [sahlberg/libsmb2#559](https://github.com/sahlberg/libsmb2/pull/559), [#560](https://github.com/sahlberg/libsmb2/pull/560) et [#561](https://github.com/sahlberg/libsmb2/pull/561), commits `1d2fd37`, `eb25fe7` et `42ae6b4`. Le mainteneur a ensuite fait de 32 la valeur par défaut de `SMB2_MAX_VECTORS` (`736b9eb`) et réduit le commentaire du patch 0001 au seul Retro68 (`cf5ca28`) : la PR citait à tort AmigaOS 3 et 4, que `portable-endian.h` traite dans une branche à part.
+
+Le sous-module passe à `42ae6b4`, et les trois patches quittent `patches/libsmb2/`. CMake vide désormais le dossier des copies patchées à chaque configuration : sans cela, la copie de `portable-endian.h` ou de `libsmb2-private.h` laissée par un patch retiré masquait encore le fichier du sous-module. `CMakeLists.txt` garde `SMB2_MAX_VECTORS=32` explicite, le bloc de libsmb2 étant dimensionné pour cette valeur.
+
+Essais sur `42ae6b4`, révision `a4db1ba` plus ce changement, chacun avec le code de sortie 0 : bancs réseau (mêmes commandes que plus haut) sur le Plus et la SE/30 en profil de diagnostic, 203 contrôles sur 203, et sur le Plus en profil de production, 115 sur 115, pic du bloc de libsmb2 à 60 408 octets ; `scripts/snow-matrix.sh`, 105 contrôles sur 105 dans chacune des six cases.
+
 ## Limites
 
 - Non exécutés : le serveur de macOS, une session invitée face à un serveur qui exige la signature, le matériel réel.
@@ -94,3 +102,4 @@ Correction du banc : `snow-bench.sh` retire de l'image de base les pilotes d'imp
 | --- | --- |
 | 15 décembre 2026 | Rédaction. |
 | 15 décembre 2026 | Matrice des systèmes, après correction du disque de banc en System 6.0.8. |
+| 15 décembre 2026 | Patches 0001 à 0003 repris en amont ; révision `42ae6b4` et nouveaux essais. |

@@ -13,8 +13,8 @@ Bench: Snow v1.5.0, Plus with 4 MB and SE/30 with 8 MB, System 6.0.8, DaynaPORT 
   - `printf` family redirected to newlib's integer versions, like the probe's reduced variant;
   - libsmb2 warnings hidden (`-w`).
 - **Port without touching the sources** ([src/smb2port](../../../src/smb2port)): `config.h` taken from the probe, and `mamba_socket.h` (since renamed `socket_shim.h`), force-included, which declares the network types missing from the SDK and renames `socket`, `connect`, `readv`, `writev`, `poll`, `close`, `fcntl`, `getaddrinfo`… to their Mamba versions.
-- **Patch** [patches/libsmb2/0002-max-vectors-configurable.patch](../../../patches/libsmb2/0002-max-vectors-configurable.patch): `SMB2_MAX_VECTORS` made configurable, set to 32 by CMake instead of 256. Measurement and reason: [MF-01](mf-01-subfolders-and-metadata.md).
-- **Patch** [patches/libsmb2/0001-portable-endian-big-endian.patch](../../../patches/libsmb2/0001-portable-endian-big-endian.patch), applied by CMake to a copy of `portable-endian.h` in the build directory, placed before the submodule's headers.
+- **Patch** [patches/libsmb2/0002-max-vectors-configurable.patch](https://github.com/jpep-in/mamba/blob/bf42907/patches/libsmb2/0002-max-vectors-configurable.patch): `SMB2_MAX_VECTORS` made configurable, set to 32 by CMake instead of 256. Measurement and reason: [MF-01](mf-01-subfolders-and-metadata.md).
+- **Patch** [patches/libsmb2/0001-portable-endian-big-endian.patch](https://github.com/jpep-in/mamba/blob/bf42907/patches/libsmb2/0001-portable-endian-big-endian.patch), applied by CMake to a copy of `portable-endian.h` in the build directory, placed before the submodule's headers.
   - Without a recognised platform, this file falls back on a "GCC" branch that assumes a little-endian processor: on the 68000, every SMB field went out reversed, and Samba closed the connection without answering the NEGOTIATE.
   - The patch adds a big-endian GCC branch selected by `__BYTE_ORDER__`. It can be proposed upstream.
 
@@ -81,3 +81,4 @@ The capture also shows that MacTCP announces an MSS of 536 bytes.
 | 18 October 2026 | Filed by topic as NT-02; links and file names updated. |
 | 19 October 2026 | Bench memory corrected: the emulated SE/30 has 8 MB. |
 | 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |
+| 15 December 2026 | Patch taken up by libsmb2 upstream and removed from the repository: link to its last version in the history ([SM-14](sm-14-libsmb2-7.md)). |

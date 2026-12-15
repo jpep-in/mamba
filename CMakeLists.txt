@@ -27,11 +27,11 @@ file(GLOB SMB2_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/external/libsmb2/lib/*.c)
 # which stays untouched: a patched header is placed before the submodule
 # headers, a patched source file replaces the original in the library.
 set(SMB2_PATCHED ${CMAKE_CURRENT_BINARY_DIR}/smb2-patched)
+# Emptied first: a copy left by a patch since removed would still shadow the
+# submodule's file.
+file(REMOVE_RECURSE ${SMB2_PATCHED})
 file(MAKE_DIRECTORY ${SMB2_PATCHED})
 foreach(SMB2_PAIR
-        "0001-portable-endian-big-endian.patch:include/portable-endian.h"
-        "0002-max-vectors-configurable.patch:include/libsmb2-private.h"
-        "0003-ntlmv2-server-timestamp.patch:lib/ntlmssp.c"
         "0004-sha256-68k-block.patch:lib/sha224-256.c"
         "0005-skip-reply-signature-check.patch:lib/socket.c"
         "0006-guest-session-unsigned.patch:lib/libsmb2.c")
@@ -60,8 +60,9 @@ endforeach()
 add_library(smb2mac STATIC ${SMB2_SOURCES} src/smb2port/sha256_68k.s
     src/smb2port/random_source.c)
 target_include_directories(smb2mac BEFORE PRIVATE ${SMB2_PATCHED})
-# SMB2_MAX_VECTORS: 32 instead of 256 (patch 0002); a Mamba compound request
-# (CREATE, READ, CLOSE) uses about ten.
+# SMB2_MAX_VECTORS: 32, libsmb2's default since 736b9eb, kept explicit because
+# the libsmb2 block is sized for it; a Mamba compound request (CREATE, READ,
+# CLOSE) uses about ten.
 target_compile_definitions(smb2mac PRIVATE HAVE_CONFIG_H _FILE_OFFSET_BITS=64 SMB2_MAX_VECTORS=32
     MAMBA_SHA256_BLOCK
     "_U_=__attribute__((unused))" asprintf=asiprintf vasprintf=vasiprintf

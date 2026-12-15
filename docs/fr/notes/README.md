@@ -107,7 +107,7 @@ Page : [Volume SMB](../how-it-works/smb-volume.md)
 | SM-11 | [Débit de lecture](sm-11-read-throughput.md) | Écart avec Fetch sur matériel, capture des READ, lecture anticipée de 32 Ko et READ envoyés ensemble |
 | SM-12 | [Dossiers refusés par le serveur](sm-12-denied-folders.md) | Dossiers que le compte ne peut pas lister, alerte d'accès du Finder, ACL du partage de macOS |
 | SM-13 | [Réponses non vérifiées, au choix de l'utilisateur](sm-13-unchecked-replies.md) | Case du Chooser, patch 0005, ce que la vérification protège |
-| SM-14 | [Passage à libsmb2 7](sm-14-libsmb2-7.md) | Révision `6923153`, patches vérifiés, source d'aléa, tailles, bancs réseau |
+| SM-14 | [Passage à libsmb2 7](sm-14-libsmb2-7.md) | Révisions `6923153` et `42ae6b4`, patches vérifiés, trois repris en amont, source d'aléa, tailles, bancs réseau |
 
 ## MF · Fichiers Macintosh
 
