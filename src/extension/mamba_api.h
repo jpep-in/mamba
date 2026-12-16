@@ -1,6 +1,10 @@
 /*
  * Copyright (C) 2026  Jonathan Pepin
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Unlike the rest of Mamba (GPL-3.0-or-later), this header is under
+ * GPL-2.0-or-later (LICENSE-GPL-2.0), so that GPL-2.0-only programs, such
+ * as the Clarice command in src/clarice, can drive the .Mamba driver.
  *
  * Public interface of the .Mamba driver, shared by the extension and
  * MambaTest: Control and Status codes, the connection request, the SMB
@@ -150,6 +154,21 @@ typedef struct MambaSmbStats {
     int32_t net_error;    /* last MacTCP error of the last failed connection, 0 if none */
     int16_t replies_unchecked; /* 1: reply signatures not checked for the mounted share */
 } MambaSmbStats;
+
+/* Status: csParam receives the address of the extension's version, copied
+ * at boot from the 'vers' 1 resource of the Mamba file, the one "Get Info"
+ * shows. An older Mamba answers statusErr. */
+#define kMambaCsVersion 130
+
+typedef struct MambaVersion {
+    uint8_t major;              /* BCD, as in 'vers' (Inside Macintosh, File Manager) */
+    uint8_t minor_bugfix;       /* BCD: minor in the high nibble, bug fix in the low */
+    uint8_t stage;              /* $20 development, $40 alpha, $60 beta, $80 final */
+    uint8_t non_release;        /* BCD */
+    int16_t region;
+    unsigned char short_version[32]; /* Pascal string, "0.7.1d2" */
+    unsigned char long_version[80];  /* Pascal string, "0.7.1d2 (ec5a6a5), © 2026 ..."; truncated */
+} MambaVersion;
 
 typedef struct MambaTraceEntry {
     uint16_t seq;

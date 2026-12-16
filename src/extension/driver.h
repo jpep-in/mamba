@@ -15,6 +15,10 @@
  * refnum, or 0 on failure. */
 short driver_install(void);
 
+/* Copies the 'vers' 1 resource of the Mamba file, at boot while the file is
+ * still the current resource file, for Status kMambaCsVersion. */
+void driver_record_version(void);
+
 /* dNeedTime: SystemTask then calls the driver with Control accRun
  * (csCode 65) on every pass, in application context (IM I-444, II-189). */
 void driver_request_periodic_time(int on);

@@ -103,4 +103,4 @@ For curious developers and future contributors, the [documentation index](docs/e
 
 ## License
 
-GPL-3.0-or-later, see [LICENSE](LICENSE). [libsmb2](https://github.com/sahlberg/libsmb2) is under LGPL-2.1 (see its `COPYING`).
+GPL-3.0-or-later, see [LICENSE](LICENSE). The driver interface ([mamba_api.h](src/extension/mamba_api.h)) and the command for Clarice ([src/clarice](src/clarice)) are under GPL-2.0-or-later ([LICENSE-GPL-2.0](LICENSE-GPL-2.0)). [libsmb2](https://github.com/sahlberg/libsmb2) is under LGPL-2.1 (see its `COPYING`).

@@ -39,6 +39,7 @@ Each page covers one component of Mamba. It first presents the Macintosh mechani
 | [Macintosh files](how-it-works/macintosh-files.md) | Data fork, resource fork, type and creator read from the server | Forks, resource map, Finder Info |
 | [Transport](how-it-works/transport.md) | Asynchronous TCP stream, sockets for libsmb2 | MacTCP: `.IPP` driver, streams, parameter blocks |
 | [Memory](how-it-works/memory.md) | libsmb2 block, private stack, release | Nonrelocatable blocks, application stack, temporary memory |
+| [`smb` command for Clarice](how-it-works/clarice.md) | Prototype CLX module that queries the `.Mamba` driver | `OpenDriver`, `Status`, `ioVFSID` of `PBHGetVInfo` |
 
 ### Contributing
 

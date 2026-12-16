@@ -60,6 +60,7 @@ void _start(void)
         return;
     gTraceLog.smb_ready = (int16_t)smb_volume_reserve_memory(kSmbBlockSize, kSmbStackSize);
     smb_volume_reserve_mactcp();
+    driver_record_version();
     driver_refnum = driver_install();                      /* 0 on failure */
     if (kRamVolumeEnabled)
         ram_volume_add_drive(first_free_drive(), driver_refnum);

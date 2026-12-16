@@ -39,6 +39,7 @@ Chaque page traite un composant de Mamba. Elle présente d'abord les mécanismes
 | [Fichiers Macintosh](how-it-works/macintosh-files.md) | Data fork, resource fork, type et creator lus sur le serveur | Forks, carte des ressources, Finder Info |
 | [Transport](how-it-works/transport.md) | Flux TCP asynchrone, sockets pour libsmb2 | MacTCP : driver `.IPP`, flux, parameter blocks |
 | [Mémoire](how-it-works/memory.md) | Bloc de libsmb2, pile privée, libération | Blocs non relogeables, pile d'une application, mémoire temporaire |
+| [Commande `smb` pour Clarice](how-it-works/clarice.md) | Prototype de module CLX qui interroge le driver `.Mamba` | `OpenDriver`, `Status`, `ioVFSID` de `PBHGetVInfo` |
 
 ### Contribution
 

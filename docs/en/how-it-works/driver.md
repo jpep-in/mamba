@@ -32,6 +32,7 @@ The driver is written in [driver.c](../../../src/extension/driver.c). Its code i
 | `Control` | 132 | Search for the SMB servers of the subnet ([CH-04](../notes/ch-04-server-discovery.md)) |
 | `Status` | 128 | Address of the trace log |
 | `Status` | 129 | Address of the SMB client statistics |
+| `Status` | 130 | Address of the version (`MambaVersion`), copied at boot from the `'vers'` 1 resource of the Mamba file, the one "Get Info" shows; `statusErr` if the file has none |
 | `Prime` | — | `readErr`: the driver reads no block |
 
 Codes 128 and 129 and the structures they exchange are declared in [mamba_api.h](../../../src/extension/mamba_api.h), shared by the extension and MambaTest.

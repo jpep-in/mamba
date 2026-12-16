@@ -10,6 +10,7 @@
  */
 #include <Devices.h>
 #include <Memory.h>
+#include <Resources.h>
 
 #include <string.h>
 
@@ -79,6 +80,53 @@ static struct {
 } gMediaIcon;
 
 static DCtlHandle gDCE;
+static MambaVersion gVersion;
+
+/* Copies Pascal string src, at most avail bytes left in the resource, into
+ * dst of size cap, truncated; returns the bytes it occupied in the resource. */
+static long copy_pstring(unsigned char *dst, long cap, const unsigned char *src, long avail)
+{
+    long length;
+
+    if (avail < 1)
+        return avail;
+    length = src[0];
+    if (length > avail - 1)
+        length = avail - 1;
+    if (length > cap - 1)
+        dst[0] = (unsigned char)(cap - 1);
+    else
+        dst[0] = (unsigned char)length;
+    memcpy(dst + 1, src + 1, dst[0]);
+    return 1 + length;
+}
+
+/* 'vers' layout: NumVersion (4 bytes), region code (2), short version and
+ * long version as Pascal strings (Inside Macintosh: Macintosh Toolbox
+ * Essentials, Finder Interface). The resource is purgeable: it is copied,
+ * then released. */
+void driver_record_version(void)
+{
+    Handle vers = Get1Resource('vers', 1);
+    const unsigned char *p;
+    long size, used;
+
+    if (vers == NULL || *vers == NULL)
+        return;
+    size = GetHandleSize(vers);
+    p = (const unsigned char *)*vers;
+    if (size >= 7) {
+        gVersion.major = p[0];
+        gVersion.minor_bugfix = p[1];
+        gVersion.stage = p[2];
+        gVersion.non_release = p[3];
+        gVersion.region = (int16_t)((p[4] << 8) | p[5]);
+        used = 6 + copy_pstring(gVersion.short_version, sizeof(gVersion.short_version), p + 6,
+                                size - 6);
+        copy_pstring(gVersion.long_version, sizeof(gVersion.long_version), p + used, size - used);
+    }
+    ReleaseResource(vers);
+}
 
 int mamba_driver_status(char *pb)
 {
@@ -88,6 +136,11 @@ int mamba_driver_status(char *pb)
         return noErr;
     case kMambaCsSmbStats:
         write32(pb + 28, (int32_t)smb_volume_stats());
+        return noErr;
+    case kMambaCsVersion:
+        if (gVersion.short_version[0] == 0)
+            return statusErr;                               /* no 'vers' at boot */
+        write32(pb + 28, (int32_t)&gVersion);               /* csParam */
         return noErr;
     }
     return statusErr;

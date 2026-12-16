@@ -32,6 +32,7 @@ Le driver est écrit dans [driver.c](../../../src/extension/driver.c). Son code 
 | `Control` | 132 | Recherche des serveurs SMB du sous-réseau ([CH-04](../notes/ch-04-server-discovery.md)) |
 | `Status` | 128 | Adresse du trace log |
 | `Status` | 129 | Adresse des statistiques du client SMB |
+| `Status` | 130 | Adresse de la version (`MambaVersion`), copiée au démarrage depuis la ressource `'vers'` 1 du fichier Mamba, celle que montre « Get Info » ; `statusErr` si le fichier n'en a pas |
 | `Prime` | — | `readErr` : le driver ne lit aucun bloc |
 
 Les codes 128 et 129 et les structures qu'ils échangent sont déclarés dans [mamba_api.h](../../../src/extension/mamba_api.h), commun à l'extension et à MambaTest.
