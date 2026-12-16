@@ -27,11 +27,12 @@ resource 'INIT' (128, sysheap, locked) {
  * (64 KB), libsmb2 block (128 KB), private stack (32 KB), DCE and margin,
  * plus 24 KB kept for MacTCP's first opening (smb_session.c): 536 KB. */
 #ifdef MAMBA_PRODUCTION
-/* Production profile: code and data 168 KB, BSS 48 KB (32-entry trace log,
- * no RAM volume), libsmb2 block 112 KB, private stack 12 KB, DCE and margin,
- * plus 24 KB kept for MacTCP's first opening: 384 KB. */
+/* Production profile: code and data 151 KB (libsmb2 without the text of its
+ * error messages), BSS 57 KB (32-entry trace log, node table, no RAM volume),
+ * libsmb2 block 112 KB, private stack 12 KB, DCE and margin, plus 24 KB kept
+ * for MacTCP's first opening: 344 KB (docs/en/notes/mm-04). */
 data 'sysz' (0) {
-	$"00060000"
+	$"00056000"
 };
 #else
 data 'sysz' (0) {

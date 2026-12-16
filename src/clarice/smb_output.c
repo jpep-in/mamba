@@ -68,10 +68,3 @@ int usage(const char *synopsis)
     out_fmt(2, "Usage: smb %s\n", synopsis);
     return kExitUsage;
 }
-
-void format_seconds(char *dst, long cap, long ticks)
-{
-    long tenths = (ticks * 10 + 30) / 60;
-
-    snprintf(dst, (size_t)cap, "%ld.%ld s", tenths / 10, tenths % 10);
-}

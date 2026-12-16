@@ -171,6 +171,44 @@ typedef struct MambaVersion {
     unsigned char long_version[80];  /* Pascal string, "0.7.1d2 (ec5a6a5), © 2026 ..."; truncated */
 } MambaVersion;
 
+/* Control: reset the counters of MambaSmbStats and the last transfer, to
+ * measure one operation. Peaks of the libsmb2 block and of the private
+ * stack, state and configuration fields are kept. */
+#define kMambaCsResetStats 133
+
+/* Control: empty the trace log; its other fields are kept. */
+#define kMambaCsClearTrace 134
+
+/* Status: csParam receives the address of a MambaSession, the SMB session
+ * and the last file read on the SMB volume. An older Mamba answers
+ * statusErr. */
+#define kMambaCsSession 131
+
+/* Last fork read on the SMB volume, recorded when it closes, if bytes were
+ * read: from Open to Close (ticks), and inside Mamba's reads only
+ * (read_ticks), which leaves out the time the application spends between
+ * two reads, such as writing a copy to another disk. Ticks are 1/60 s. */
+typedef struct MambaTransfer {
+    unsigned char name[32];     /* Pascal string, MacRoman; empty: none yet */
+    uint32_t bytes;             /* bytes given to the application */
+    uint32_t ticks;             /* Open to Close */
+    uint32_t read_ticks;        /* inside Mamba's Read calls */
+    uint8_t resource_fork;      /* 1: resource fork */
+    uint8_t reserved[3];
+} MambaTransfer;
+
+enum { kMambaSessionNone = 0, kMambaSessionListing = 1, kMambaSessionMounted = 2 };
+
+typedef struct MambaSession {
+    int16_t state;              /* kMambaSessionNone, Listing or Mounted */
+    uint16_t dialect;           /* negotiated, 0x0210 for SMB 2.1; 0 without a session */
+    char server[32];            /* "a.b.c.d:port", as connected */
+    char share[32];             /* UTF-8; "IPC$" while listing shares */
+    char user[32];              /* empty: guest */
+    uint32_t opened;            /* Ticks when the session was opened */
+    MambaTransfer last;         /* kept after the session ends */
+} MambaSession;
+
 typedef struct MambaTraceEntry {
     uint16_t seq;
     int16_t trap;     /* ioTrap of the parameter block */

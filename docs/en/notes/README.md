@@ -61,6 +61,7 @@ Page: [`.Mamba` driver](../how-it-works/driver.md)
 | DV-01 | [Volume icon and information, `.Mamba` driver](dv-01-volume-icon-and-driver.md) | `.Mamba` driver, `Control` 21 and 22, `sysz` resource |
 | DV-02 | [`smb` command in Clarice, version through `Status` 130](dv-02-smb-command-in-clarice.md) | CLX module, `kMambaCsVersion`, Mamba present and absent |
 | DV-03 | [Clarice's `smb` commands against the bench's Samba server](dv-03-smb-commands-against-samba.md) | `discover`, `shares`, `mount`, `umount`, `trace`, `uninstall` under Snow |
+| DV-04 | [Session information and last transfer; `sysz` margin](dv-04-session-info-and-last-transfer.md) | `Status` 131, `Control` 133 and 134, `smb info` throughputs, `sysz` raised to 392 KB |
 
 ## CH · Chooser
 
@@ -145,3 +146,4 @@ Page: [Memory](../how-it-works/memory.md)
 | MM-01 | [Libsmb2 block](mm-01-libsmb2-block.md) | Allocator on a fixed block |
 | MM-02 | [Memory on a 4 MB Plus](mm-02-memory-on-4mb-plus.md) | Cost of Mamba for applications |
 | MM-03 | [Production profile](mm-03-production-profile.md) | Production profile: RAM volume removed, stack and block sized from measurements |
+| MM-04 | [libsmb2 without the text of its error messages](mm-04-libsmb2-error-strings.md) | Cost per component, 50 KB less code and data, `sysz` from 392 to 344 KB, margin measured |

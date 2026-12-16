@@ -22,3 +22,6 @@ cc "${CFLAGS[@]}" -I "${REPO_ROOT}/src/extension" "${REPO_ROOT}/tests/host/test_
 cc "${CFLAGS[@]}" -I "${REPO_ROOT}/src/net" "${REPO_ROOT}/tests/host/test_discovery.c" \
     "${REPO_ROOT}/src/net/discovery_packets.c" -o "$OUT/test_discovery"
 "$OUT/test_discovery"
+cc "${CFLAGS[@]}" -I "${REPO_ROOT}/src/clarice" "${REPO_ROOT}/tests/host/test_smb_format.c" \
+    "${REPO_ROOT}/src/clarice/smb_format.c" -o "$OUT/test_smb_format"
+"$OUT/test_smb_format"

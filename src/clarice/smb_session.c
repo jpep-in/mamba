@@ -251,7 +251,10 @@ static void report_failure(short ref, OSErr err, const MambaConnect *request, in
     const MambaSmbStats *s = mamba_status(ref, kMambaCsSmbStats);
     long net = s != NULL ? (long)s->net_error : 0;
 
-    if (err == nsDrvErr)
+    if (err == memFullErr)
+        out_text(2, "smb: Mamba could not reserve its memory in the system heap\n"
+                    "(-108); restart, or remove other extensions.\n");
+    else if (err == nsDrvErr)
         out_text(2, "smb: Mamba is off until the next restart (smb uninstall).\n");
     else if (err == kUserNotAuthErr)
         out_fmt(2, "smb: the server refused the user name or the password (%d).\n", (int)err);
@@ -457,33 +460,14 @@ int cmd_close(int argc, char **argv)
 int cmd_umount(int argc, char **argv)
 {
     ParamBlockRec pb;
-    char name[32], given[40];
-    const char *wanted = NULL;
+    char name[32];
     short vref = 0;
-    int n;
-    size_t length;
     OSErr err;
 
-    if (argc == 3) {
-        /* "temoin", "/mnt/temoin" or "/mnt/temoin/" */
-        strncpy(given, strncmp(argv[2], "/mnt/", 5) == 0 ? argv[2] + 5 : argv[2],
-                sizeof(given) - 1);
-        given[sizeof(given) - 1] = 0;
-        length = strlen(given);
-        if (length > 0 && given[length - 1] == '/')
-            given[length - 1] = 0;
-        wanted = given;
-    } else if (argc != 2) {
+    if (argc != 2 && argc != 3)
         return usage("umount [VOLUME]");
-    }
-    for (n = 0; mamba_volume(n, name, sizeof(name), &vref) == 0; n++)
-        if (wanted == NULL || same_text(wanted, name, (long)strlen(wanted)))
-            break;
-    if (mamba_volume(n, name, sizeof(name), &vref) != 0) {
-        out_text(2, wanted ? "smb: no Mamba volume has that name.\n"
-                           : "smb: no Mamba volume is mounted.\n");
+    if (find_mamba_volume(argc == 3 ? argv[2] : NULL, name, sizeof(name), &vref))
         return kExitError;
-    }
     memset(&pb, 0, sizeof(pb));
     pb.volumeParam.ioVRefNum = vref;
     err = PBUnmountVol(&pb);

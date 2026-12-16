@@ -28,14 +28,14 @@ Mamba's resident code lives in the system heap of a Macintosh that often has onl
 
 | Item | Production (`Mamba`) | Diagnostic (`MambaTrace`) |
 | --- | ---: | ---: |
-| Code and data | 172 KB | 188 KB |
-| BSS, including the node table and the trace log | 55 KB | 76 KB |
+| Code and data | 151 KB | 208 KB |
+| BSS, including the node table and the trace log | 57 KB | 77 KB |
 | Trace log | 32 entries | 400 entries |
 | RAM volume allocation blocks | — | 64 KB |
 | libsmb2 block | 112 KB | 128 KB |
 | Private stack | 12 KB | 32 KB |
 | Room kept for MacTCP's first opening | 24 KB | 24 KB |
-| `sysz` resource | 384 KB | 536 KB |
+| `sysz` resource | 344 KB | 536 KB |
 
 ## Choices
 
@@ -43,7 +43,11 @@ Mamba's resident code lives in the system heap of a Macintosh that often has onl
 
 **Sizes set from measurements.** With the AAPL extension, the block's peak is 73 KB; without it, 98 KB. The private stack reaches 2.3 KB. The production profile uses 112 KB and 12 KB, which leaves a margin in both cases ([MM-03](../notes/mm-03-production-profile.md)). To be reconsidered after tests on other servers, whose listings may be larger.
 
-**Cost for applications.** On a 4 MB Plus with MacTCP, the production profile takes about 388 KB from applications, against 529 KB for the diagnostic profile ([MM-02](../notes/mm-02-memory-on-4mb-plus.md), [MM-03](../notes/mm-03-production-profile.md), current measurement in [CH-02](../notes/ch-02-chooser-connection.md)).
+**libsmb2 without the text of its messages in the production profile.** libsmb2 writes a message for every error, but the extension never reads it: it uses only the NT status and the error code. The production profile is linked to a second build of libsmb2 in which every call keeps the NT status but loses its text ([no_error_strings.h](../../../src/smb2port/no_error_strings.h), patch 0007). Both profiles also lose the reading of the `NTLM_USER_FILE` file, meaningless on a Macintosh, which linked stdio. Code and data go from 201 to 151 KB ([MM-04](../notes/mm-04-libsmb2-error-strings.md)). MambaTest and the diagnostic profile keep the messages. To be reconsidered if the extension ever had to show or log these messages.
+
+**Margin of the `sysz` resource.** The libsmb2 block is reserved at startup only from about 336 KB of `sysz`; the 344 KB value leaves between 8 and 16 KB of margin ([MM-04](../notes/mm-04-libsmb2-error-strings.md)). Before this change, the margin had fallen under 2 KB, and 2 KB more code had prevented any connection ([DV-04](../notes/dv-04-session-info-and-last-transfer.md)). To be reconsidered whenever the code or the BSS grows noticeably: the margin is checked with `smb stats` at startup (`memory reserved`).
+
+**Cost for applications.** On a 4 MB Plus with MacTCP, the production profile took about 388 KB from applications with a 384 KB `sysz` resource, against 529 KB for the diagnostic profile ([MM-02](../notes/mm-02-memory-on-4mb-plus.md), [MM-03](../notes/mm-03-production-profile.md), measurement in [CH-02](../notes/ch-02-chooser-connection.md)). The 344 KB resource should give about 40 KB back to applications; this cost has not been measured again.
 
 **Room kept for MacTCP.** On its first opening, MacTCP takes about 18 KB of system heap on the SE/30, 2 KB on the Plus. Opened from the Chooser, after the Finder had used part of the free space, it failed for lack of memory. The extension therefore reserves 24 KB at startup and gives them back just before opening MacTCP, with the system heap as the current zone ([CH-02](../notes/ch-02-chooser-connection.md)). To be reconsidered if MacTCP is opened by another application before the first connection: the room kept is then given back only at the next connection.
 
@@ -61,4 +65,6 @@ Mamba's resident code lives in the system heap of a Macintosh that often has onl
 - [MM-01 · Libsmb2 block](../notes/mm-01-libsmb2-block.md)
 - [MM-02 · Memory on a 4 MB Plus](../notes/mm-02-memory-on-4mb-plus.md)
 - [MM-03 · Production profile](../notes/mm-03-production-profile.md)
+- [MM-04 · libsmb2 without the text of its error messages](../notes/mm-04-libsmb2-error-strings.md)
+- [DV-04 · Session information and last transfer; `sysz` margin](../notes/dv-04-session-info-and-last-transfer.md)
 - [SM-02 · Resident SMB client](../notes/sm-02-resident-client.md)

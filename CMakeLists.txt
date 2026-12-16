@@ -34,7 +34,8 @@ file(MAKE_DIRECTORY ${SMB2_PATCHED})
 foreach(SMB2_PAIR
         "0004-sha256-68k-block.patch:lib/sha224-256.c"
         "0005-skip-reply-signature-check.patch:lib/socket.c"
-        "0006-guest-session-unsigned.patch:lib/libsmb2.c")
+        "0006-guest-session-unsigned.patch:lib/libsmb2.c"
+        "0007-no-error-strings.patch:lib/init.c")
     string(REPLACE ":" ";" SMB2_PAIR "${SMB2_PAIR}")
     list(GET SMB2_PAIR 0 SMB2_PATCH_NAME)
     list(GET SMB2_PAIR 1 SMB2_FILE)
@@ -57,21 +58,35 @@ endforeach()
 # the HMAC of signed replies bounded the reading throughput.
 # random_source.c: the random source libsmb2 asks for (smb2_set_random_provider),
 # none being known on the Macintosh.
-add_library(smb2mac STATIC ${SMB2_SOURCES} src/smb2port/sha256_68k.s
-    src/smb2port/random_source.c)
-target_include_directories(smb2mac BEFORE PRIVATE ${SMB2_PATCHED})
-# SMB2_MAX_VECTORS: 32, libsmb2's default since 736b9eb, kept explicit because
-# the libsmb2 block is sized for it; a Mamba compound request (CREATE, READ,
-# CLOSE) uses about ten.
-target_compile_definitions(smb2mac PRIVATE HAVE_CONFIG_H _FILE_OFFSET_BITS=64 SMB2_MAX_VECTORS=32
-    MAMBA_SHA256_BLOCK
-    "_U_=__attribute__((unused))" asprintf=asiprintf vasprintf=vasiprintf
-    snprintf=sniprintf vsnprintf=vsniprintf sprintf=siprintf)
-target_compile_options(smb2mac PRIVATE -Os -w -ffunction-sections -fdata-sections
-    -include ${CMAKE_CURRENT_SOURCE_DIR}/src/smb2port/socket_shim.h)
-target_include_directories(smb2mac PRIVATE src/smb2port external/libsmb2/lib
-    external/libsmb2/include/smb2)
-target_include_directories(smb2mac PUBLIC external/libsmb2/include)
+# SMB2_NO_PASSWORD_FILE (patch 0007): no NTLM_USER_FILE, which has no meaning
+# on a classic Macintosh and pulls in stdio.
+function(smb2_library name)
+    add_library(${name} STATIC ${SMB2_SOURCES} src/smb2port/sha256_68k.s
+        src/smb2port/random_source.c)
+    target_include_directories(${name} BEFORE PRIVATE ${SMB2_PATCHED})
+    # SMB2_MAX_VECTORS: 32, libsmb2's default since 736b9eb, kept explicit
+    # because the libsmb2 block is sized for it; a Mamba compound request
+    # (CREATE, READ, CLOSE) uses about ten.
+    target_compile_definitions(${name} PRIVATE HAVE_CONFIG_H _FILE_OFFSET_BITS=64 SMB2_MAX_VECTORS=32
+        MAMBA_SHA256_BLOCK SMB2_NO_PASSWORD_FILE
+        "_U_=__attribute__((unused))" asprintf=asiprintf vasprintf=vasiprintf
+        snprintf=sniprintf vsnprintf=vsniprintf sprintf=siprintf)
+    target_compile_options(${name} PRIVATE -Os -w -ffunction-sections -fdata-sections
+        -include ${CMAKE_CURRENT_SOURCE_DIR}/src/smb2port/socket_shim.h)
+    target_include_directories(${name} PRIVATE src/smb2port external/libsmb2/lib
+        external/libsmb2/include/smb2)
+    target_include_directories(${name} PUBLIC external/libsmb2/include)
+endfunction()
+# smb2mac keeps the text of the error messages, which MambaTest prints and the
+# diagnostic profile keeps for a future use; smb2mac_quiet, for the production
+# profile, drops it (patch 0007, src/smb2port/no_error_strings.h,
+# docs/en/notes/mm-04-libsmb2-error-strings.md).
+smb2_library(smb2mac)
+smb2_library(smb2mac_quiet)
+target_compile_definitions(smb2mac_quiet PRIVATE SMB2_NO_ERROR_STRINGS)
+# SHELL: keeps the option whole; CMake would merge two plain -include options.
+target_compile_options(smb2mac_quiet PRIVATE
+    "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/src/smb2port/no_error_strings.h")
 
 # Transport and memory, shared by the extension and the test application.
 set(MAMBA_NET_SOURCES src/net/tcp_stream.c src/net/socket_shim.c src/net/discovery.c
@@ -129,12 +144,12 @@ if(MAMBA_GUEST_LOGIN)
     set(MAMBA_GUEST_REZ -DMAMBA_GUEST_LOGIN)
 endif()
 
-function(mamba_init name)
+function(mamba_init name smb2_lib)
     add_executable(${name} ${EXTENSION_SOURCES} ${MAMBA_NET_SOURCES} ${MAMBA_MEMORY_SOURCES})
     target_include_directories(${name} PRIVATE ${MAMBA_INCLUDES} ${CMAKE_CURRENT_BINARY_DIR})
     add_dependencies(${name} MambaIcons)
     target_compile_definitions(${name} PRIVATE MAMBA_BLOCK_NO_LAZY ${MAMBA_GUEST_DEFINES} ${ARGN})
-    target_link_libraries(${name} smb2mac)
+    target_link_libraries(${name} ${smb2_lib})
     set_target_properties(${name} PROPERTIES OUTPUT_NAME ${name}.flt
         LINK_FLAGS "-Wl,--mac-flat -Wl,--gc-sections")
     set(rez_defines)
@@ -150,8 +165,8 @@ function(mamba_init name)
     add_custom_target(${name}_INIT ALL DEPENDS ${name}.bin)
     add_dependencies(${name}_INIT MambaVersion)
 endfunction()
-mamba_init(MambaTrace)
-mamba_init(MambaInit MAMBA_PRODUCTION)
+mamba_init(MambaTrace smb2mac)
+mamba_init(MambaInit smb2mac_quiet MAMBA_PRODUCTION)
 
 # Chooser entry: an RDEV file whose 'PACK' -4096 device package is a flat
 # code resource (src/chooser/chooser.c, Inside Macintosh IV-216); a pascal

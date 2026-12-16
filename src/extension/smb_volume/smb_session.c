@@ -191,6 +191,12 @@ static void remember_share(const char *share)
 static int gBrowsing;
 static char gBrowseServer[32], gBrowseUser[32];
 
+/* Server and user of the open session, and when it opened (Status
+ * kMambaCsSession); the password is never kept. */
+static char gSessionServer[32], gSessionUser[32];
+static uint32_t gSessionOpened;
+static MambaSession gSession;
+
 static int same_text(const char *a, const char *b)
 {
     return strcmp(a, b) == 0;
@@ -252,6 +258,11 @@ static int open_session(const MambaConnect *request, const char *share)
                                       smb_wait_callback, &wait);
     if (status == 0)
         status = smb_pump(&wait, 60 * 60L);
+    if (status == 0) {
+        strcpy(gSessionServer, request->server);            /* both 32 bytes */
+        strcpy(gSessionUser, request->user);
+        gSessionOpened = lowmem_ticks();
+    }
     if (status != 0) {
         /* -ECONNREFUSED also comes from a TCP open that failed: only the NT
          * status tells a refused login (docs/en/notes/sm-10). */
@@ -523,4 +534,39 @@ const MambaSmbStats *smb_volume_stats(void)
     gStats.connected = gSmb != NULL && !gConnectionLost;
     gStats.aapl = gAaplReadDirAttr;
     return &gStats;
+}
+
+const MambaSession *smb_volume_session(void)
+{
+    memset(&gSession, 0, sizeof(gSession));
+    if (gSmb != NULL) {
+        gSession.state = gBrowsing ? kMambaSessionListing : kMambaSessionMounted;
+        gSession.dialect = smb2_get_dialect(gSmb);
+        strcpy(gSession.server, gSessionServer);
+        strcpy(gSession.share, gBrowsing ? "IPC$" : gShare);
+        strcpy(gSession.user, gSessionUser);
+        gSession.opened = gSessionOpened;
+    }
+    gSession.last = *smb_files_last_transfer();
+    return &gSession;
+}
+
+void smb_volume_reset_stats(void)
+{
+    gStats.calls = 0;
+    gStats.requests = 0;
+    gStats.bytes = 0;
+    gStats.cached = 0;
+    gStats.mangled = 0;
+    gStats.overflows = 0;
+    gStats.finder_infos = 0;
+    gStats.evictions = 0;
+    gStats.evicted = 0;
+    gStats.id_collisions = 0;
+    gStats.lazy_valences = 0;
+    gStats.max_ticks = 0;
+    gStats.losses = 0;
+    gStats.releases = 0;
+    gStats.net_error = 0;
+    smb_files_reset_transfer();
 }

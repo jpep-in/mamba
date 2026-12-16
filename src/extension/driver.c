@@ -137,6 +137,9 @@ int mamba_driver_status(char *pb)
     case kMambaCsSmbStats:
         write32(pb + 28, (int32_t)smb_volume_stats());
         return noErr;
+    case kMambaCsSession:
+        write32(pb + 28, (int32_t)smb_volume_session());   /* csParam */
+        return noErr;
     case kMambaCsVersion:
         if (gVersion.short_version[0] == 0)
             return statusErr;                               /* no 'vers' at boot */
@@ -175,6 +178,13 @@ int mamba_driver_control(char *pb)
         return smb_volume_close_session();
     case kMambaCsDiscover:                                  /* csParam: MambaDiscovery * */
         return discovery_control((MambaDiscovery *)read32(pb + 28));
+    case kMambaCsResetStats:
+        smb_volume_reset_stats();
+        return noErr;
+    case kMambaCsClearTrace:
+        gTraceLog.count = 0;
+        gTraceLog.lost = 0;
+        return noErr;
     case kCsMediaIcon:
     case kCsDriveIcon:
         write32(pb + 28, (int32_t)&gMediaIcon);             /* csParam */

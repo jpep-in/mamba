@@ -109,6 +109,7 @@ libsmb2 is the `external/libsmb2` submodule, pinned to revision `42ae6b4` of `ma
 | `0004-sha256-68k-block.patch` | SHA-256: input by whole blocks and compression of one block by [sha256_68k.s](../../../src/smb2port/sha256_68k.s), in 68000 assembly, when `MAMBA_SHA256_BLOCK` is defined ([SMB volume](../how-it-works/smb-volume.md)) |
 | `0005-skip-reply-signature-check.patch` | Reply signature check skipped when `mamba_skip_reply_signatures` is set, for a mount chosen by the user ([SM-13](../notes/sm-13-unchecked-replies.md)) |
 | `0006-guest-session-unsigned.patch` | Guest or anonymous session never signed, even when the server requires signing: libsmb2 ignored the `IS_GUEST` and `IS_NULL` flags of the SESSION_SETUP reply, and the server then rejected every signed request (MS-SMB2 3.2.5.3.1, [CH-07](../notes/ch-07-guest-login.md)) |
+| `0007-no-error-strings.patch` | Two build options: `SMB2_NO_ERROR_STRINGS`, error messages copied without formatting, and `SMB2_NO_PASSWORD_FILE`, no reading of `NTLM_USER_FILE`. With [no_error_strings.h](../../../src/smb2port/no_error_strings.h), the production profile's `smb2mac_quiet` library loses the text of the messages and keeps the NT status ([MM-04](../notes/mm-04-libsmb2-error-strings.md)) |
 
 Patches 0001 to 0003, taken up by libsmb2 upstream, have been removed ([SM-14](../notes/sm-14-libsmb2-7.md)). `SMB2_MAX_VECTORS` stays set to 32 in `CMakeLists.txt`, libsmb2's default since then, for the reason given in [Macintosh files](../how-it-works/macintosh-files.md).
 

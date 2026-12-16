@@ -1,0 +1,57 @@
+Two build options for small clients. SMB2_NO_ERROR_STRINGS: the text of
+the error messages is dropped at every call site (with the header
+src/smb2port/no_error_strings.h), so neither the messages nor the NT status
+names nor vsnprintf are linked; the NT status is kept. The definitions of
+smb2_set_error and smb2_set_nterror name the function in parentheses so that
+such a macro does not expand them. SMB2_NO_PASSWORD_FILE: no NTLM_USER_FILE,
+which pulls in stdio and has no meaning on a classic Macintosh
+(docs/en/notes/mm-04-libsmb2-error-strings.md).
+
+--- a/lib/init.c	2026-12-16 23:42:40
++++ b/lib/init.c	2026-12-16 23:42:53
+@@ -879,6 +879,11 @@
+ #ifndef _IOP
+ static void smb2_set_error_string(struct smb2_context *smb2, const char * error_string, va_list args)
+ {
++#ifdef SMB2_NO_ERROR_STRINGS
++        /* Built without the text of the messages: nothing to format. */
++        (void)args;
++        strncpy(smb2->error_string, error_string ? error_string : "", MAX_ERROR_SIZE);
++#else
+         char errstr[MAX_ERROR_SIZE] = {0};
+ #ifdef _XBOX
+         if (_vsnprintf(errstr, MAX_ERROR_SIZE, error_string, args) < 0) {
+@@ -889,11 +894,14 @@
+                         MAX_ERROR_SIZE);
+         }
+         strncpy(smb2->error_string, errstr, MAX_ERROR_SIZE);
++#endif
+ }
+ #endif /* _IOP */
+ 
+ 
+-void smb2_set_error(struct smb2_context *smb2, const char *error_string, ...)
++/* The name in parentheses is not expanded by a function-like macro of the
++ * same name, such as the one that drops the text of the messages. */
++void (smb2_set_error)(struct smb2_context *smb2, const char *error_string, ...)
+ {
+ #ifndef _IOP
+         va_list ap;
+@@ -917,7 +925,7 @@
+         smb2->error_cb = error_cb;
+ }
+ 
+-void smb2_set_nterror(struct smb2_context *smb2, int nterror, const char *error_string, ...)
++void (smb2_set_nterror)(struct smb2_context *smb2, int nterror, const char *error_string, ...)
+ {
+         if (!smb2)
+                 return;
+@@ -1055,7 +1063,7 @@
+ 
+ void smb2_set_password_from_file(struct smb2_context *smb2)
+ {
+-#if !defined(_XBOX) && !defined(_IOP) && !defined(__amigaos4__) && !defined(__AMIGA__) && !defined(__AROS__)
++#if !defined(_XBOX) && !defined(_IOP) && !defined(__amigaos4__) && !defined(__AMIGA__) && !defined(__AROS__) && !defined(SMB2_NO_PASSWORD_FILE)
+         char *name = NULL;
+         FILE *fh;
+         char buf[256];

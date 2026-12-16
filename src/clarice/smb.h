@@ -12,6 +12,7 @@
 #include <Devices.h>
 
 #include "mamba_api.h"
+#include "smb_format.h"
 
 enum { kExitOk = 0, kExitError = 1, kExitUsage = 2 };
 
@@ -23,8 +24,6 @@ extern int cli_isatty(int fd);
 /* smb_output.c */
 int out_text(int fd, const char *text);
 int out_fmt(int fd, const char *format, ...) __attribute__((format(printf, 2, 3)));
-/* A duration in ticks (1/60 s) as seconds with one decimal, "2.9 s". */
-void format_seconds(char *dst, long cap, long ticks);
 /* Pascal string src as a C string in dst of size cap, truncated. */
 void pstring_to_c(char *dst, long cap, const unsigned char *src);
 /* One line of standard input without its end of line; its length, or -1 at
@@ -43,10 +42,15 @@ OSErr report_mamba(short *ref);
 /* Volume name of the n-th Mamba volume (from 0), as a C string, and its
  * volume reference number if vref is not NULL; 0 if found. */
 int mamba_volume(int n, char *name, long cap, short *vref);
+/* The Mamba volume a command names, "temoin", "/mnt/temoin" or
+ * "/mnt/temoin/", without regard to case; the only one if given is NULL.
+ * 0 if found; otherwise a message is written and -1 returned. */
+int find_mamba_volume(const char *given, char *name, long cap, short *vref);
 
 /* Commands */
 int cmd_status(int argc, char **argv);
 int cmd_stats(int argc, char **argv);
+int cmd_info(int argc, char **argv);
 int cmd_trace(int argc, char **argv);
 int cmd_discover(int argc, char **argv);
 int cmd_shares(int argc, char **argv);

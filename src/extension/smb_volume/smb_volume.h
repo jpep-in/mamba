@@ -51,4 +51,11 @@ int smb_volume_handles(long d0, char *pb, long d1, char *wdcb, short *result);
  * measured by the call, by looking for the pattern laid down at reserve. */
 const MambaSmbStats *smb_volume_stats(void);
 
+/* Session and last transfer (Status kMambaCsSession). */
+const MambaSession *smb_volume_session(void);
+
+/* Control kMambaCsResetStats: counters and last transfer back to zero;
+ * peaks, state and configuration kept. */
+void smb_volume_reset_stats(void);
+
 #endif

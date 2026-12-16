@@ -30,12 +30,15 @@ The driver is written in [driver.c](../../../src/extension/driver.c). Its code i
 | `Control` | 130 | Session on `IPC$` and list of the shares, session kept for the next `Control` 129 ([CH-03](../notes/ch-03-shares-and-discovery.md)) |
 | `Control` | 131 | Closing of the session opened by `Control` 130 |
 | `Control` | 132 | Search for the SMB servers of the subnet ([CH-04](../notes/ch-04-server-discovery.md)) |
+| `Control` | 133 | Reset of the SMB client counters and of the last transfer; peaks, state and configuration kept ([DV-04](../notes/dv-04-session-info-and-last-transfer.md)) |
+| `Control` | 134 | Emptying of the trace log ([DV-04](../notes/dv-04-session-info-and-last-transfer.md)) |
 | `Status` | 128 | Address of the trace log |
 | `Status` | 129 | Address of the SMB client statistics |
 | `Status` | 130 | Address of the version (`MambaVersion`), copied at boot from the `'vers'` 1 resource of the Mamba file, the one "Get Info" shows; `statusErr` if the file has none |
+| `Status` | 131 | Address of the session (`MambaSession`): state, dialect, server, share, user, opening time, and last file read on the SMB volume (`MambaTransfer`) |
 | `Prime` | — | `readErr`: the driver reads no block |
 
-Codes 128 and 129 and the structures they exchange are declared in [mamba_api.h](../../../src/extension/mamba_api.h), shared by the extension and MambaTest.
+The codes and the structures they exchange are declared in [mamba_api.h](../../../src/extension/mamba_api.h), shared by the extension and MambaTest.
 
 **Connection.** `Control` 129 receives the address of a `MambaConnect` structure: server (IPv4 address and port), share, user and password. The driver reserves the libsmb2 block and the private stack if needed, opens the session on the private stack, wipes the password from the structure at once, then mounts the volume through a `PBMountVol` on its drive, which the hook serves. The structure receives the connection result, the mount result and the total duration. The call returns `noErr`, `afpUserNotAuth` (-5023) when the server refuses the name or the password (`STATUS_LOGON_FAILURE`), as an AppleShare server does, or `ioErr` for any other connection failure ([SM-10](../notes/sm-10-intermittent-connection-refusal.md)).
 
@@ -61,5 +64,6 @@ Codes 128 and 129 and the structures they exchange are declared in [mamba_api.h]
 - [DV-01 · Volume icon and information, `.Mamba` driver](../notes/dv-01-volume-icon-and-driver.md)
 - [DV-02 · `smb` command in Clarice, version through `Status` 130](../notes/dv-02-smb-command-in-clarice.md)
 - [DV-03 · Clarice's `smb` commands against the bench's Samba server](../notes/dv-03-smb-commands-against-samba.md)
+- [DV-04 · Session information and last transfer; `sysz` margin](../notes/dv-04-session-info-and-last-transfer.md)
 - [FN-02 · Unmounting from the Finder: `Eject` before `UnmountVol`](../notes/fn-02-eject-before-unmountvol.md)
 - [SM-06 · Disconnection, release of the libsmb2 block and network loss](../notes/sm-06-disconnection-and-network-loss.md)

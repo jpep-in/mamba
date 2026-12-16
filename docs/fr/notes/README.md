@@ -61,6 +61,7 @@ Page : [Driver `.Mamba`](../how-it-works/driver.md)
 | DV-01 | [Icône et informations du volume, driver `.Mamba`](dv-01-volume-icon-and-driver.md) | Driver `.Mamba`, `Control` 21 et 22, ressource `sysz` |
 | DV-02 | [Commande `smb` dans Clarice, version par `Status` 130](dv-02-smb-command-in-clarice.md) | Module CLX, `kMambaCsVersion`, présence et absence de Mamba |
 | DV-03 | [Commandes `smb` de Clarice contre le serveur Samba du banc](dv-03-smb-commands-against-samba.md) | `discover`, `shares`, `mount`, `umount`, `trace`, `uninstall` sous Snow |
+| DV-04 | [Informations de session et dernier transfert ; marge de `sysz`](dv-04-session-info-and-last-transfer.md) | `Status` 131, `Control` 133 et 134, débits de `smb info`, `sysz` porté à 392 Ko |
 
 ## CH · Chooser
 
@@ -145,3 +146,4 @@ Page : [Mémoire](../how-it-works/memory.md)
 | MM-01 | [Bloc de libsmb2](mm-01-libsmb2-block.md) | Allocateur sur un bloc fixe |
 | MM-02 | [Mémoire sur un Plus de 4 Mo](mm-02-memory-on-4mb-plus.md) | Coût de Mamba pour les applications |
 | MM-03 | [Profil de production](mm-03-production-profile.md) | Profil de production : volume en mémoire retiré, pile et bloc ajustés aux mesures |
+| MM-04 | [libsmb2 sans le texte de ses messages d'erreur](mm-04-libsmb2-error-strings.md) | Coût par composant, 50 Ko de code et de données en moins, `sysz` de 392 à 344 Ko, marge mesurée |

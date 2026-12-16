@@ -27,7 +27,8 @@ static const char manual[] =
     "\n"
     "SYNOPSIS\n"
     "    smb\n"
-    "    smb status | stats | trace [-n COUNT]\n"
+    "    smb status | info [VOLUME]\n"
+    "    smb stats [--reset] | trace [-n COUNT | --clear]\n"
     "    smb discover [-t SECONDS] [ADDRESS[:PORT][/mdns|/nbns]...]\n"
     "    smb shares SERVER [-u USER --password-stdin]\n"
     "    smb mount SERVER [SHARE] [-u USER --password-stdin]\n"
@@ -46,9 +47,12 @@ static const char manual[] =
     "COMMANDS\n"
     "    status    The driver, the mounted SMB volumes and a\n"
     "              summary of the SMB client.\n"
-    "    stats     Every statistic of the SMB client.\n"
+    "    info      The session of a mounted share and the last\n"
+    "              file read, with its size, time and throughput.\n"
+    "    stats     Every statistic of the SMB client; --reset\n"
+    "              sets the counters back to zero.\n"
     "    trace     The last File Manager calls Mamba served,\n"
-    "              16 unless -n is given.\n"
+    "              16 unless -n is given; --clear empties the log.\n"
     "    discover  Search the subnet, or the addresses given, for\n"
     "              SMB servers, by mDNS (Bonjour) and NetBIOS,\n"
     "              waiting 2 seconds for replies unless -t is given.\n"
@@ -111,7 +115,8 @@ static const struct {
     const char *name;
     int (*run)(int, char **);
 } commands[] = {
-    { "status", cmd_status },     { "stats", cmd_stats },     { "trace", cmd_trace },
+    { "status", cmd_status },     { "info", cmd_info },
+    { "stats", cmd_stats },       { "trace", cmd_trace },
     { "discover", cmd_discover }, { "shares", cmd_shares },   { "mount", cmd_mount },
     { "umount", cmd_umount },     { "servers", cmd_servers }, { "close", cmd_close },
     { "uninstall", cmd_uninstall },
@@ -129,7 +134,7 @@ int clarice_main(int argc, char **argv)
         if (strcmp(argv[1], commands[i].name) == 0)
             return commands[i].run(argc, argv);
     out_fmt(2, "smb: unknown command: %s\n", argv[1]);
-    out_text(2, "Usage: smb [status | stats | trace | discover | shares | mount |\n"
-                "            umount | servers | close | uninstall | --help]\n");
+    out_text(2, "Usage: smb [status | info | stats | trace | discover | shares |\n"
+                "            mount | umount | servers | close | uninstall | --help]\n");
     return kExitUsage;
 }

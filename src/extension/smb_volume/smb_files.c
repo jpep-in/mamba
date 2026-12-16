@@ -14,6 +14,10 @@
  *
  * The resource fork of a file with an AppleDouble companion is read in the
  * "._name" file, from the offset its header gives (smb_metadata.c).
+ *
+ * Each open fork counts the bytes it gives and the ticks spent in its reads;
+ * its Close records them as the last transfer (MambaTransfer), from which
+ * smb info computes a throughput.
  */
 #include <fcntl.h>
 
@@ -40,7 +44,11 @@ static struct {
     int16_t refnum;
     struct smb2fh *handle;
     uint32_t base;                     /* fork offset in the server file */
+    uint32_t opened;                   /* Ticks at Open */
+    uint32_t bytes, read_ticks;        /* given to the caller, time in Read */
 } gOpenFiles[kMaxOpenFiles];
+
+static MambaTransfer gLastTransfer;
 
 static struct {
     int16_t refnum;
@@ -131,6 +139,9 @@ short smb_open(char *pb, int rsrc, char *free_fcb)
         gOpenFiles[slot].refnum = (int16_t)(free_fcb - fcb_table());
         gOpenFiles[slot].handle = handle;
         gOpenFiles[slot].base = rsrc && n->apple_double ? n->resource_offset : 0;
+        gOpenFiles[slot].opened = lowmem_ticks();
+        gOpenFiles[slot].bytes = 0;
+        gOpenFiles[slot].read_ticks = 0;
     }
     gSmbVCB.vcbAtrb |= kVolumeBusyBit;
     return noErr;
@@ -292,7 +303,11 @@ short smb_read(char *pb, char *fcb, int16_t refnum)
         }
         done = n;
     } else {
+        uint32_t start = lowmem_ticks();
+
         done = read_through_cache(slot, refnum, buf, pos, n, eof, newline);
+        gOpenFiles[slot].read_ticks += lowmem_ticks() - start;
+        gOpenFiles[slot].bytes += (uint32_t)done;
     }
     write32(pb + 40, done);                                 /* ioActCount */
     set_mark(pb, fcb, pos + done);
@@ -312,10 +327,23 @@ short smb_close(char *fcb, int16_t refnum)
     if (slot >= 0) {
         static SmbWait wait;
 
+        if (gOpenFiles[slot].bytes > 0) {
+            int n = (unsigned char)fcb[kFcbName];
+
+            if (n > 31)
+                n = 31;
+            gLastTransfer.name[0] = (unsigned char)n;
+            memcpy(gLastTransfer.name + 1, fcb + kFcbName + 1, (size_t)n);
+            gLastTransfer.bytes = gOpenFiles[slot].bytes;
+            gLastTransfer.read_ticks = gOpenFiles[slot].read_ticks;
+            gLastTransfer.resource_fork = (fcb[kFcbFlags] & kFcbResource) != 0;
+        }
         memset(&wait, 0, sizeof(wait));
         if (!gConnectionLost &&
             smb2_close_async(gSmb, gOpenFiles[slot].handle, smb_wait_callback, &wait) == 0)
             smb_pump(&wait, 10 * 60L);
+        if (gOpenFiles[slot].bytes > 0)                     /* Close included */
+            gLastTransfer.ticks = lowmem_ticks() - gOpenFiles[slot].opened;
         gOpenFiles[slot].refnum = 0;
         gOpenFiles[slot].handle = NULL;
         gOpenFiles[slot].base = 0;
@@ -333,4 +361,21 @@ void smb_files_forget(void)
 {
     free(gReadAhead.buffer);
     memset(&gReadAhead, 0, sizeof(gReadAhead));
+}
+
+const MambaTransfer *smb_files_last_transfer(void)
+{
+    return &gLastTransfer;
+}
+
+void smb_files_reset_transfer(void)
+{
+    int i;
+
+    memset(&gLastTransfer, 0, sizeof(gLastTransfer));
+    for (i = 0; i < kMaxOpenFiles; i++) {               /* forks open now count afresh */
+        gOpenFiles[i].opened = lowmem_ticks();
+        gOpenFiles[i].bytes = 0;
+        gOpenFiles[i].read_ticks = 0;
+    }
 }

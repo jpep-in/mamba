@@ -105,3 +105,42 @@ int mamba_volume(int n, char *name, long cap, short *vref)
         }
     }
 }
+
+static int same_name(const char *a, const char *b, size_t length)
+{
+    size_t i;
+
+    if (strlen(b) != length)
+        return 0;
+    for (i = 0; i < length; i++) {
+        char x = a[i], y = b[i];
+
+        if (x >= 'A' && x <= 'Z')
+            x = (char)(x - 'A' + 'a');
+        if (y >= 'A' && y <= 'Z')
+            y = (char)(y - 'A' + 'a');
+        if (x != y)
+            return 0;
+    }
+    return 1;
+}
+
+int find_mamba_volume(const char *given, char *name, long cap, short *vref)
+{
+    size_t length = 0;
+    int n;
+
+    if (given != NULL) {
+        if (strncmp(given, "/mnt/", 5) == 0)
+            given += 5;
+        length = strlen(given);
+        if (length > 0 && given[length - 1] == '/')
+            length--;
+    }
+    for (n = 0; mamba_volume(n, name, cap, vref) == 0; n++)
+        if (given == NULL || same_name(given, name, length))
+            return 0;
+    out_text(2, given ? "smb: no Mamba volume has that name.\n"
+                      : "smb: no Mamba volume is mounted.\n");
+    return -1;
+}

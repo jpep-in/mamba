@@ -50,7 +50,7 @@ CLARICE_DIR=/path/to/Clarice scripts/build-clarice-smb.sh
 Every output below is the real output of one test, run from start to finish on 16 December 2026:
 
 - a Macintosh Plus emulated by Snow, 4 MB, System 6.0.8, MacTCP;
-- Clarice 0.9.1 and Mamba 0.7.1d15;
+- Clarice 0.9.1 and Mamba 0.7.1d16;
 - the Samba server of Mamba's test bench, reached at `192.168.1.175`. Its SMB port goes through a relay on port 1446, its NetBIOS port on port 1137;
 - a `mamba` account and read-only shares;
 - a Windows 11 virtual machine, `WINMAMBA`, at `192.168.1.20`.
@@ -63,14 +63,15 @@ Without an argument, `smb` says whether Mamba is installed and its version, then
 
 ```
 ~ > smb
-Mamba 0.7.1d15 (033b39d-dirty) is installed.
+Mamba 0.7.1d16 (2f2c1cf-dirty) is installed.
 
 NAME
     smb - use the Mamba SMB extension from Clarice
 
 SYNOPSIS
     smb
-    smb status | stats | trace [-n COUNT]
+    smb status | info [VOLUME]
+    smb stats [--reset] | trace [-n COUNT | --clear]
     smb discover [-t SECONDS] [ADDRESS[:PORT][/mdns|/nbns]...]
     smb shares SERVER [-u USER --password-stdin]
     smb mount SERVER [SHARE] [-u USER --password-stdin]
@@ -89,9 +90,12 @@ DESCRIPTION
 COMMANDS
     status    The driver, the mounted SMB volumes and a
               summary of the SMB client.
-    stats     Every statistic of the SMB client.
+    info      The session of a mounted share and the last
+              file read, with its size, time and throughput.
+    stats     Every statistic of the SMB client; --reset
+              sets the counters back to zero.
     trace     The last File Manager calls Mamba served,
-              16 unless -n is given.
+              16 unless -n is given; --clear empties the log.
     discover  Search the subnet, or the addresses given, for
               SMB servers, by mDNS (Bonjour) and NetBIOS,
               waiting 2 seconds for replies unless -t is given.
@@ -144,17 +148,17 @@ Installer, then restart.
 
 ### `smb status`: state of the extension
 
-The driver, Mamba's volume, the session and a summary of the SMB client. Before any connection:
+The driver, Mamba's volume, the session, a summary of the SMB client and, once a file has been read, the last file with its throughput. Before any connection:
 
 ```
 ~ > smb status
-Mamba 0.7.1d15 (033b39d-dirty) is installed.
+Mamba 0.7.1d16 (2f2c1cf-dirty) is installed.
 driver: .Mamba, refnum -13
 volume: none mounted
 session: none
 requests: 0 File Manager, 0 SMB
 received: 0 bytes, 0 from read-ahead
-block: 0 of 114688 bytes at peak
+block: 0 of 114684 bytes at peak
 ```
 
 ### `smb discover`: discover servers
@@ -236,13 +240,14 @@ Fichier temoin Mamba.
 
 ```
 ~ > smb status
-Mamba 0.7.1d15 (033b39d-dirty) is installed.
+Mamba 0.7.1d16 (2f2c1cf-dirty) is installed.
 driver: .Mamba, refnum -13
 volume: /mnt/temoin
 session: connected
 requests: 47 File Manager, 6 SMB
 received: 22 bytes, 22 from read-ahead
-block: 89256 of 114688 bytes at peak
+block: 89256 of 114684 bytes at peak
+last file: Lisez-moi.txt, 22 bytes in 0.2 s, 0.1 KB/s
 ```
 
 Mamba mounts one share at a time. A second mount is refused, and so is listing shares, with status 1:
@@ -258,9 +263,80 @@ unmount it first (smb umount) to list shares.
 
 `--no-reply-check` mounts without checking the signatures of the server's replies: faster, but for a trusted network only.
 
+### `smb info`: the session and the last file read
+
+`smb info` describes the session of the mounted share: server, share, user, negotiated SMB dialect, signature checking and how long it has been connected. It also gives the last file read on the volume, with its size and two throughput measures:
+- **open to close**: from opening the file to closing it, the throughput the application got;
+- **in Mamba reads**: only the time spent in Mamba's reads, that is the network and the SMB client. The difference between the two is the time the application spent elsewhere, for instance writing a copy to another disk.
+
+A file is counted only when it closes, and only if bytes were read. Durations come from the system clock, to the sixtieth of a second: a file read in under a second gives an approximate throughput. `VOLUME` is optional, since Mamba mounts one share.
+
+```
+~ > smb info
+volume:      /mnt/temoin
+server:      192.168.1.175:1446
+share:       temoin
+user:        mamba
+dialect:     SMB 2.1
+signatures:  replies checked
+connected:   53 s
+last file:   Lisez-moi.txt, 22 bytes
+  open to close  0.2 s, 0.1 KB/s
+  in Mamba reads 0.1 s, 0.3 KB/s
+```
+
+Here, the last file read is `Lisez-moi.txt`, shown above by `cat`.
+
+### `smb stats --reset` and `smb trace --clear`: measure one operation
+
+`smb stats --reset` sets the SMB client's counters and the last file read back to zero. Memory peaks and the session's state are kept. `smb trace --clear` empties the call log. Together they isolate one operation: reset, run it, then read `smb info`, `smb stats` and `smb trace`.
+
+```
+~ > smb stats --reset
+SMB counters reset.
+~ > smb trace --clear
+Trace log cleared.
+```
+
+Reading the 64 KB file to `/dev/null`, where nothing is written: the two measures are close.
+
+```
+~ > cat /mnt/temoin/temoin-64k.txt > /dev/null
+~ > smb info
+volume:      /mnt/temoin
+server:      192.168.1.175:1446
+share:       temoin
+user:        mamba
+dialect:     SMB 2.1
+signatures:  replies checked
+connected:   1 min 32 s
+last file:   temoin-64k.txt, 65536 bytes
+  open to close  1.8 s, 36.6 KB/s
+  in Mamba reads 1.6 s, 40.0 KB/s
+```
+
+Copying the same file to the startup disk: Mamba's time does not change, but writing the copy lengthens the total time.
+
+```
+~ > cp /mnt/temoin/temoin-64k.txt copie.txt
+~ > smb info
+volume:      /mnt/temoin
+server:      192.168.1.175:1446
+share:       temoin
+user:        mamba
+dialect:     SMB 2.1
+signatures:  replies checked
+connected:   2 min 0 s
+last file:   temoin-64k.txt, 65536 bytes
+  open to close  2.2 s, 28.9 KB/s
+  in Mamba reads 1.6 s, 40.9 KB/s
+```
+
+These throughputs are those of the Snow emulator: they compare two tests, they do not predict those of a real Macintosh.
+
 ### `smb trace`: last calls served
 
-The log of File Manager calls addressed to Mamba, most recent last, 16 by default. The columns give:
+The log of File Manager calls addressed to Mamba, most recent last, 16 by default. The first number counts the calls since startup or since `smb trace --clear`; the log keeps only the last 32. The columns give:
 - the sequence number and the trap;
 - `answer`, Mamba's answer, or 1 if the call was passed on to the File Manager;
 - `result`, the `ioResult` field of the parameter block as the log recorded it;
@@ -268,40 +344,40 @@ The log of File Manager calls addressed to Mamba, most recent last, 16 by defaul
 
 ```
 ~ > smb trace -n 6
-52 calls logged, 32 kept (capacity 32)
+90 calls logged, 32 kept (capacity 32)
   seq trap answer result  vref   ref name
-   46 A207      0      1   -78     0 temoin
-   47 A207      0      1   -78     0 temoin
-   48 A207      0      1   -78     0 temoin
-   49 A207      0      1   -78     0 temoin
-   50 A207      0      1   -78     0 temoin
-   51 A207      0      1   -78     0 temoin
+   84 A207      0      1   -78     0 temoin
+   85 A207      0      1   -78     0 temoin
+   86 A207      0      1   -78     0 temoin
+   87 A207      0      1   -78     0 temoin
+   88 A207      0      1   -78     0 temoin
+   89 A207      0      1   -78     0 temoin
 ```
 
 ### `smb stats`: SMB client statistics
 
-Every counter of the client, useful for a bug report. They are defined in [mamba_api.h](../extension/mamba_api.h) (`MambaSmbStats`).
+Every counter of the client, useful for a bug report. These are read after the reset and the two reads of the 64 KB file: 131,072 bytes received. The counters are defined in [mamba_api.h](../extension/mamba_api.h) (`MambaSmbStats`).
 
 ```
 ~ > smb stats
 session            connected
 reply signatures   checked
-File Manager calls 57
+File Manager calls 100
 SMB requests       6
-bytes received     22
-read-ahead bytes   22
-longest request    0.8 s
+bytes received     131072
+read-ahead bytes   131072
+longest request    0.7 s
 names shortened    0
 listings refused   0
-Finder Info kept   4
+Finder Info kept   0
 AAPL readdirattr   yes
 node evictions     0 (0 file nodes)
 ID collisions      0
-lazy valences      4
-private stack      2436 of 12288 bytes used
-libsmb2 block      87996 in use, 89256 at peak, 114688 bytes
+lazy valences      0
+private stack      2456 of 12288 bytes used
+libsmb2 block      87996 in use, 89384 at peak, 114684 bytes
 memory reserved    126976 bytes
-block releases     1
+block releases     0
 connections lost   0
 last network error 0
 ```
@@ -366,19 +442,20 @@ A session without a volume is that of a share listing in progress: between the l
 Mamba is off until the next restart: no share can be mounted,
 from smb or the Chooser. Restart to turn it on again.
 ~ > smb status
-Mamba 0.7.1d15 (033b39d-dirty) is installed.
+Mamba 0.7.1d16 (2f2c1cf-dirty) is installed.
 driver: .Mamba, refnum -13
 volume: none mounted
 session: none
-requests: 113 File Manager, 14 SMB
-received: 22 bytes, 22 from read-ahead
-block: 59384 of 114688 bytes at peak
+requests: 153 File Manager, 14 SMB
+received: 131072 bytes, 131072 from read-ahead
+block: 59384 of 114684 bytes at peak
 last network error: -23012
+last file: temoin-64k.txt, 65536 bytes in 2.2 s, 28.9 KB/s
 ~ > cat /mnt/Sys*/pw | smb mount -s 1 --password-stdin
 smb: Mamba is off until the next restart (smb uninstall).
 ```
 
-`smb status` still finds the driver, left in memory. `last network error` keeps the MacTCP error of the guest connection refused above.
+`smb status` still finds the driver, left in memory. `last network error` keeps the MacTCP error of the guest connection refused above, and `last file` the last file read.
 
 ### Unknown command
 
@@ -387,8 +464,8 @@ Like most commands with subcommands, such as `git` or `apt`, `smb` names the sub
 ```
 ~ > smb mout
 smb: unknown command: mout
-Usage: smb [status | stats | trace | discover | shares | mount |
-            umount | servers | close | uninstall | --help]
+Usage: smb [status | info | stats | trace | discover | shares |
+            mount | umount | servers | close | uninstall | --help]
 ```
 
 ## Limits

@@ -6,7 +6,7 @@
 
 Mamba is a native SMB2/3 client for the classic Macintosh. This System 6 extension mounts an SMB file share as a Finder volume: the share appears on the desktop next to the startup disk, and applications open its documents through ordinary File Manager calls. The Macintosh talks to the server directly, over MacTCP, with no gateway or translation server.
 
-Mamba is built on [libsmb2](https://github.com/sahlberg/libsmb2), Ronnie Sahlberg's SMB2/3 client library, which implements the protocol: negotiation, NTLMv2 authentication, signing, and every request to the server go through it. Mamba compiles it for the 68000 with six small patches ([patches/libsmb2](patches/libsmb2)), gives it a MacTCP transport and its memory, and turns its replies into a Finder volume.
+Mamba is built on [libsmb2](https://github.com/sahlberg/libsmb2), Ronnie Sahlberg's SMB2/3 client library, which implements the protocol: negotiation, NTLMv2 authentication, signing, and every request to the server go through it. Mamba compiles it for the 68000 with four small patches ([patches/libsmb2](patches/libsmb2)), gives it a MacTCP transport and its memory, and turns its replies into a Finder volume.
 
 Targets: Macintosh Plus (68000, 8 MHz) and Mac SE/30, under **System 6.0.8**; System 6.0.7 and 7.0.1 serve as controls, and System 7.5.3 is tried with Open Transport.
 

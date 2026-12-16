@@ -129,6 +129,8 @@ int32_t smb_resource_size(SmbNode *n);
 short smb_open(char *pb, int rsrc, char *free_fcb);
 short smb_read(char *pb, char *fcb, int16_t refnum);
 short smb_close(char *fcb, int16_t refnum);
+const MambaTransfer *smb_files_last_transfer(void);
+void smb_files_reset_transfer(void);
 void smb_files_forget(void);
 
 #endif
