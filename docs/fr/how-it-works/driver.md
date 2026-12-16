@@ -59,5 +59,7 @@ Les codes 128 et 129 et les structures qu'ils échangent sont déclarés dans [m
 ## Notes
 
 - [DV-01 · Icône et informations du volume, driver `.Mamba`](../notes/dv-01-volume-icon-and-driver.md)
+- [DV-02 · Commande `smb` dans Clarice, version par `Status` 130](../notes/dv-02-smb-command-in-clarice.md)
+- [DV-03 · Commandes `smb` de Clarice contre le serveur Samba du banc](../notes/dv-03-smb-commands-against-samba.md)
 - [FN-02 · Démontage depuis le Finder : `Eject` avant `UnmountVol`](../notes/fn-02-eject-before-unmountvol.md)
 - [SM-06 · Déconnexion, libération du bloc de libsmb2 et perte réseau](../notes/sm-06-disconnection-and-network-loss.md)

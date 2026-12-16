@@ -115,7 +115,11 @@ def local_targets(path):
             if language_of(resolved):
                 resolved = os.path.join("docs", "*", *rel(resolved).split(os.sep)[2:])
             name = rel(resolved) if os.path.isabs(resolved) else resolved
-            out.add("README.md" if name == "README.fr.md" else name)    # root README pair
+            # A README pair outside docs/ (the root one, src/clarice): README.md
+            # and README.fr.md count as the same target.
+            if os.path.basename(name) == "README.fr.md":
+                name = os.path.join(os.path.dirname(name), "README.md")
+            out.add(name)
     return out
 
 

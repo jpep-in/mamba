@@ -33,7 +33,7 @@ The `sysz` resource of [mamba_init.r](../../../src/extension/mamba_init.r) cover
 
 ### Uninstall
 
-Uninstalling is requested through `Control` 128 of the driver. It is refused with `fBsyErr` while a Mamba volume is mounted or an asynchronous call is pending. Otherwise the drives are removed from the drive queue and the hook becomes transparent: it passes every request on without serving it.
+Uninstalling is requested through `Control` 128 of the driver. It is refused with `fBsyErr` while a Mamba volume is mounted or an asynchronous call is pending. Otherwise the drives are removed from the drive queue and the hook becomes transparent: it passes every request on without serving it. Afterwards, the driver refuses connecting and listing shares (`Control` 129 and 130) with `nsDrvErr`: without a drive, no volume could be mounted, and the session opened would stay without a volume to close it ([DV-03](../notes/dv-03-smb-commands-against-samba.md)).
 
 A hook knows only its predecessor; no system mechanism removes a hook from the middle of the chain. Mamba therefore gives the old value back to `ToExtFS` only if `ToExtFS` still designates it. If another hook has chained itself above, Mamba stays in the chain, transparent. In both cases, the code and the driver stay resident, since other parts of the system may still refer to them ([tests](../notes/fs-07-uninstall-and-appleshare.md)).
 

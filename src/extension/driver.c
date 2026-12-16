@@ -158,8 +158,17 @@ int mamba_driver_control(char *pb)
         return err;
     }
     case kMambaCsConnect:                                   /* csParam: MambaConnect * */
-        return smb_volume_connect((MambaConnect *)read32(pb + 28));
     case kMambaCsListShares:            /* csParam: MambaConnect *, MambaShareList * */
+        if (mamba_uninstalled()) {
+            /* No drive left to mount on: refuse before opening a session
+             * that no volume would ever close. */
+            MambaConnect *request = (MambaConnect *)read32(pb + 28);
+
+            memset(request->password, 0, sizeof(request->password));
+            return nsDrvErr;
+        }
+        if (read16(pb + 26) == kMambaCsConnect)
+            return smb_volume_connect((MambaConnect *)read32(pb + 28));
         return smb_volume_list_shares((MambaConnect *)read32(pb + 28),
                                       (MambaShareList *)read32(pb + 32));
     case kMambaCsCloseSession:

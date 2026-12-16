@@ -32,7 +32,8 @@
 /* Control: uninstall (volumes unmounted). On return csParam[0] is 1 if the
  * hook was removed (old value restored in ToExtFS), 0 if another hook is
  * chained above: Mamba then stays in the chain and passes every request on.
- * The code stays resident in both cases. */
+ * The code stays resident in both cases. Afterwards, connecting and listing
+ * shares return nsDrvErr (-56): Mamba's drive has left the drive queue. */
 #define kMambaCsUninstall 128
 
 /* Control: connect to an SMB share. csParam holds the address of a

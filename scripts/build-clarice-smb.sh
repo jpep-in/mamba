@@ -28,11 +28,16 @@ mkdir -p "$out"
 
 # Same flags and partial link as Clarice's own CLX builds (scripts/build-rsrc.sh
 # there): 68000 code, unused sections dropped, libgcc for 32-bit arithmetic.
-"$gcc" -m68000 -Os -ffunction-sections -fdata-sections \
-    -Wall -Wextra -Wno-multichar -Werror=implicit-function-declaration \
-    -I "$root/src/extension" \
-    -c "$root/src/clarice/smb.c" -o "$out/smb.o"
-"$ld" -r --gc-sections -u clarice_main "$out/smb.o" \
+objects=""
+for source in "$root"/src/clarice/*.c; do
+    object="$out/$(basename "$source" .c).o"
+    "$gcc" -m68000 -Os -ffunction-sections -fdata-sections \
+        -Wall -Wextra -Wno-multichar -Werror=implicit-function-declaration \
+        -I "$root/src/extension" -c "$source" -o "$object"
+    objects="$objects $object"
+done
+# shellcheck disable=SC2086 # one word per object file
+"$ld" -r --gc-sections -u clarice_main $objects \
     "$("$gcc" -print-libgcc-file-name)" -o "$out/linked.o"
 
 # Runtime 1.9 is the Core of Clarice 0.9.1 (README, hexdump example).

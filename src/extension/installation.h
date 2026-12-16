@@ -13,4 +13,7 @@
  * Code and data stay resident: a hook chained above may still call Mamba. */
 short mamba_uninstall(int *unhooked);
 
+/* Whether mamba_uninstall has succeeded since boot. */
+int mamba_uninstalled(void);
+
 #endif

@@ -59,6 +59,8 @@ Page: [`.Mamba` driver](../how-it-works/driver.md)
 | Code | Note | Subject |
 | --- | --- | --- |
 | DV-01 | [Volume icon and information, `.Mamba` driver](dv-01-volume-icon-and-driver.md) | `.Mamba` driver, `Control` 21 and 22, `sysz` resource |
+| DV-02 | [`smb` command in Clarice, version through `Status` 130](dv-02-smb-command-in-clarice.md) | CLX module, `kMambaCsVersion`, Mamba present and absent |
+| DV-03 | [Clarice's `smb` commands against the bench's Samba server](dv-03-smb-commands-against-samba.md) | `discover`, `shares`, `mount`, `umount`, `trace`, `uninstall` under Snow |
 
 ## CH · Chooser
 

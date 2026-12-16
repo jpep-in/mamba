@@ -73,6 +73,11 @@ void _start(void)
         gTraceLog.boot_mount = ram_volume_mount_at_boot();
 }
 
+int mamba_uninstalled(void)
+{
+    return gUninstalled;
+}
+
 short mamba_uninstall(int *unhooked)
 {
     if ((kRamVolumeEnabled && (ram_volume_mounted() || deferred_completion_pending())) ||

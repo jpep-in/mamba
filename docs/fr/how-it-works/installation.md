@@ -33,7 +33,7 @@ La ressource `sysz` de [mamba_init.r](../../../src/extension/mamba_init.r) couvr
 
 ### Désinstallation
 
-La désinstallation est demandée par le `Control` 128 du driver. Elle est refusée avec `fBsyErr` tant qu'un volume Mamba est monté ou qu'un appel asynchrone est en attente. Sinon, les drives sont retirés de la drive queue et le hook devient transparent : il transmet toute requête sans la servir.
+La désinstallation est demandée par le `Control` 128 du driver. Elle est refusée avec `fBsyErr` tant qu'un volume Mamba est monté ou qu'un appel asynchrone est en attente. Sinon, les drives sont retirés de la drive queue et le hook devient transparent : il transmet toute requête sans la servir. Ensuite, le driver refuse la connexion et la liste des partages (`Control` 129 et 130) avec `nsDrvErr` : sans drive, aucun volume ne pourrait être monté, et la session ouverte resterait sans volume pour la fermer ([DV-03](../notes/dv-03-smb-commands-against-samba.md)).
 
 Un hook ne connaît que son prédécesseur ; aucun mécanisme du système ne retire un hook situé au milieu de la chaîne. Mamba ne rend donc l'ancienne valeur à `ToExtFS` que si `ToExtFS` le désigne encore. Si un autre hook s'est chaîné au-dessus, Mamba reste dans la chaîne, transparent. Dans les deux cas, le code et le driver restent résidents, car d'autres parties du système peuvent encore y faire référence ([essais](../notes/fs-07-uninstall-and-appleshare.md)).
 
