@@ -46,12 +46,42 @@ On the real SE/30, the guest login to a Mac under macOS 15.7.4 gave nothing. Rep
 
 `sysadminctl` confirms SMB guest access and the guest account are on. Unverified hypothesis: the shared folder sits inside the home folder, mode `750`, which the guest cannot traverse; macOS would then hide the share from guests. A shared folder outside the home folder, in `/Users/Shared`, would settle it.
 
+### Shared folder outside the home folder
+
+Run of 16 December 2026, macOS 27.2.1, Mamba `f137267`, libsmb2 `42ae6b4`. The home folder is now mode `700`, and `smbutil view -g //127.0.0.1` still lists only `IPC$`. A folder `/Users/Shared/Mamba Invite`, created with `sharing -a "/Users/Shared/Mamba Invite" -S "Mamba Invite" -s 001 -g 001 -R 1`, appears to a guest in `smbutil view -g`: the hypothesis above is confirmed.
+
+From the host, libsmb2's `smb2-ls` with user `guest` and the empty password, in SMB 2.1 and 3: without a patch, "Session setup reply is not signed but signing is required"; with the upstream candidate described below, the share list and the reading of `Lisez-moi.txt`, 18 correct bytes; with the `sign` argument, an explicit refusal.
+
+Under Snow, Plus, System 6.0.8, Mamba built with `MAMBA_GUEST_LOGIN`, through the Chooser as "Guest" at the Mac's address (`MAMBA_NO_SAMBA=1 MAMBA_CHOOSER=1 scripts/network-bench.sh` with the clicks of the Trial section), exit code 0: with the repository's patch 0006 as with the candidate, the "Mamba Invite" volume appears on the desktop and its window lists `Lisez-moi.txt`. The Finder cannot open that file, created under macOS without a Macintosh type, for lack of an application on the bench disk: reading a file through the volume is therefore still not checked under Snow.
+
+**Upstream candidate.** It tells the signing the application asked for (`sign_requested`) from the signing the server requires: only the former has SESSION_SETUP announce `SIGNING_REQUIRED` (MS-SMB2 3.2.4.2.3); a guest session fails if the application asked for signing, and is not signed otherwise; an anonymous session, NTLMSSP without a password, is never signed (3.2.5.3.1). Against a Samba 4.19 set to `server signing = mandatory` with a share open to guests, it gives the same results as against macOS, and Mamba mounts and lists the volume with either version. Neither Samba nor macOS imposes signing on a guest that announces `SIGNING_REQUIRED`; a server following 3.3.5.5.3 to the letter would, nor does Windows 11 (next section). Without the guest option, the network bench with this version passes: 203 checks of 203 on the Plus and the SE/30, 115 of 115 in the production profile.
+
+### Windows 11
+
+Run of 16 December 2026 against Windows 11 Pro, build 26300, ARM64, in a UTM virtual machine on the development Mac, on a bridged network. The SMB server requires signing (`RequireSecuritySignature` true, the default). The `Mamba` share (`C:\MambaPartage`) is read-only for Everyone. For the guest, three settings of the virtual machine are changed: Guest account enabled, Guest removed from the "Deny access to this computer from the network" right, `LimitBlankPasswordUse` set to 0.
+
+From the host, libsmb2's `smb2-ls`, in SMB 2.1, 3.0 and 3.1.1:
+
+| Case | Without patch (`43095d9`) | Candidate (`9be7de6`) |
+| --- | --- | --- |
+| Account, with or without `sign` | lists | lists |
+| Guest | "Session setup reply is not signed but signing is required" | lists |
+| Guest with `sign` | same refusal | "Guest session refused: signing was requested" |
+| Anonymous | `STATUS_ACCESS_DENIED` | `STATUS_ACCESS_DENIED` |
+
+Under Snow, Plus, System 6.0.8, Snow reaching only the host, Mamba goes through a temporary `scripts/tcp-relay.py` relay from the host (port 1449) to port 445 of the virtual machine:
+
+- with an account, `MAMBA_NO_SAMBA=1 MAMBA_SMB_PORT=1449 MAMBA_SMB_ACCOUNT=… MAMBA_SHARE=Mamba MAMBA_FINDER=1 scripts/network-bench.sh`, the repository's diagnostic profile, exit code 0: volume mounted, window of two items, `Lisez-moi.txt` opened by TeachText with its text;
+- as guest, Mamba built with `MAMBA_GUEST_LOGIN`, through the Chooser at address `host:1449`, exit code 0: with the repository's patch 0006 as with the candidate, the "Mamba" volume appears and its window lists `Dossier` and `Lisez-moi.txt`.
+
+Windows 11 too therefore accepts an unsigned guest session from a client that announces `SIGNING_REQUIRED`, although the server requires signing: none of the three servers tried applies 3.3.5.5.3 to the letter, and the repository's patch 0006 is enough against each.
+
 ## Limits
 
-- Works against Samba; not yet against macOS (previous section), nor against a NAS.
-- In SMB 3.1.1, libsmb2 always signs TREE_CONNECT; a guest session would still fail there. Mamba negotiates SMB 2.1 and is not affected.
-- Only the mount and the share list are checked as guest; reading a file through the mounted volume is not, under Snow.
-- Patch 0006 has not been exercised against a server that requires signing.
+- Works against Samba, against macOS with a shared folder outside the home folder, and against Windows 11 once guest access is enabled; not yet tried against a NAS.
+- In SMB 3.1.1, libsmb2 always signs TREE_CONNECT; a guest session still fails there against Samba, not against Windows 11. Mamba negotiates SMB 2.1 and is not affected.
+- As guest, only the mount and the list are checked; reading a file through the mounted volume is checked under Snow only with an account against Windows 11.
+- The upstream candidate is not in the repository, which keeps the original patch 0006, enough against Samba, macOS and Windows 11.
 
 ## Revisions
 
@@ -60,3 +90,4 @@ On the real SE/30, the guest login to a Mac under macOS 15.7.4 gave nothing. Rep
 | 21 October 2026 | Written. |
 | 25 October 2026 | Build option `MAMBA_GUEST_LOGIN`, off by default; runs against macOS file sharing. |
 | 3 November 2026 | Bench paths updated: `scripts/samba.sh`, `scripts/samba/`, `scripts/netatalk/`; the libsmb2 probe is cited through ST-02. |
+| 16 December 2026 | Guest against macOS with a folder outside the home folder, and against a Samba that requires signing; upstream candidate of 0006; Windows 11 with an account and as guest. |
